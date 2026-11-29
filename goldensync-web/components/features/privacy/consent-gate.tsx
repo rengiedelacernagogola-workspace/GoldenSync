@@ -26,7 +26,24 @@ type ConsentStatus = {
 
 type AgeBand = "adult" | "under18";
 
+/** Suspense boundary required: usePathname() during static prerender. */
 export function ConsentGate({ children }: { children: React.ReactNode }) {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex min-h-[40dvh] items-center justify-center px-space-4">
+          <p className="text-body-sm text-text-muted">
+            Checking privacy settings…
+          </p>
+        </div>
+      }
+    >
+      <ConsentGateInner>{children}</ConsentGateInner>
+    </React.Suspense>
+  );
+}
+
+function ConsentGateInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [status, setStatus] = React.useState<ConsentStatus | null>(null);
   const [loading, setLoading] = React.useState(true);
