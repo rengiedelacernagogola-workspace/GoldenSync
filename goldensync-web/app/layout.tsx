@@ -32,10 +32,19 @@ const robotoMono = Roboto_Mono({
   subsets: ["latin"],
 });
 
-// WHAT: Browser tab title and short description (SEO / bookmarks). EDIT: title and description strings. RISK: Low
+// WHAT: Browser tab title, description, and favicon (not the Next.js “N”). RISK: Low
 export const metadata: Metadata = {
   title: "GoldenSync",
   description: "Personal semester, subject, and grade tracker",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon.png", type: "image/png", sizes: "48x48" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }],
+  },
 };
 
 // WHAT: Mobile screen scaling rules. HOW: Tells phones to use device width and allow notch-safe layout. KEEP: Usually leave as-is. RISK: Medium

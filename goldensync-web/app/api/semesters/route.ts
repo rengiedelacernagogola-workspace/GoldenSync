@@ -6,7 +6,7 @@
  */
 
 import { unauthenticated, withApi } from "@/lib/http";
-import { requireIdempotencyKey } from "@/lib/http/idempotency";
+import { runIdempotent } from "@/lib/http/idempotency";
 import {
   createSemester,
   listSemestersForUser,
@@ -19,13 +19,19 @@ export const GET = withApi({ auth: "required", rateLimit: "read" }, async (ctx) 
   return listSemestersForUser(ctx.userId);
 });
 
-// WHAT: POST — create semester; requires idempotency key header.
+// WHAT: POST — create semester; requires idempotency key header + persist/replay.
 export const POST = withApi(
   { auth: "required", body: createSemesterSchema, rateLimit: "write" },
   async (ctx) => {
     if (!ctx.userId) throw unauthenticated();
-    requireIdempotencyKey(ctx.request);
     ctx.log.info("semester_create");
-    return createSemester(ctx.userId, ctx.body);
+    return runIdempotent({
+      userId: ctx.userId,
+      request: ctx.request,
+      requestId: ctx.requestId,
+      route: "POST /api/semesters",
+      body: ctx.body,
+      execute: () => createSemester(ctx.userId!, ctx.body),
+    });
   },
 );

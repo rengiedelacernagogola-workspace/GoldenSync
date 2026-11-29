@@ -33,12 +33,18 @@ export function yearLevelShort(yearLevel: number): string {
   return `Year ${yearLevel}`;
 }
 
-/** Display: `Year N · {label}`. */
+/**
+ * WHAT: Label shown in the semester picker / subject cards (no year number prefix).
+ * HOW: Returns the semester name only; year level stays in the dropdown via yearLevelName.
+ * SCREEN: e.g. "New semester" instead of "1 · New semester" / "Year 1 · …".
+ * EDIT: Pass yearLevel for callers that still have it; unused so labels stay clean.
+ * RISK: Low
+ */
 export function formatSemesterDisplayLabel(
   label: string,
-  yearLevel: number,
+  _yearLevel: number,
 ): string {
-  return `${yearLevelShort(yearLevel)} · ${label}`;
+  return label;
 }
 
 /** Today as UTC midnight for the Asia/Manila calendar date. */

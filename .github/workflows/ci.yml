@@ -36,6 +36,10 @@ jobs:
       - name: Install
         run: npm ci
 
+      # Block merge when production dependency tree has High or Critical advisories.
+      - name: Production dependency audit
+        run: npm run audit:prod
+
       - name: Lint
         run: npm run lint
 

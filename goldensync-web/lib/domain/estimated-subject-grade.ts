@@ -32,6 +32,8 @@ export type EstimatedSubjectGrade = {
   percentLabel: string;
   scaleLabel: string | null;
   hasScores: boolean;
+  /** Numerical grade (1.0–5.0 scale) when scores exist; used for semester GWA. */
+  numerical: number | null;
 };
 
 /** CO pass counts from the same calculator snapshot as dashboard grades. */
@@ -88,6 +90,10 @@ export function estimateSubjectGrade(
     maxScores,
   });
   const percent = clampPercent(snapshot.finalAverage);
+  const numericalRaw =
+    snapshot.anyScoreEntered && snapshot.grade
+      ? Number(snapshot.grade.numerical)
+      : NaN;
   return {
     percent,
     percentLabel: snapshot.anyScoreEntered ? `${formatPct(percent)}%` : "—",
@@ -96,6 +102,7 @@ export function estimateSubjectGrade(
         ? `${snapshot.grade.numerical} (${snapshot.grade.letter})`
         : null,
     hasScores: snapshot.anyScoreEntered,
+    numerical: Number.isFinite(numericalRaw) ? numericalRaw : null,
   };
 }
 

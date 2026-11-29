@@ -32,6 +32,12 @@ const createAssessmentSeedSchema = z.object({
   position: z.number().int().min(0).max(500).optional(),
 });
 
+export const syllabusAttributionSchema = z.object({
+  syllabusSource: z.string().trim().max(200).optional().nullable(),
+  syllabusAuthor: z.string().trim().max(200).optional().nullable(),
+  syllabusPermission: z.string().trim().max(200).optional().nullable(),
+});
+
 export const createSubjectSchema = z.object({
   semesterId: z.string().min(1),
   courseCode: z.string().trim().min(1).max(32),
@@ -47,6 +53,9 @@ export const createSubjectSchema = z.object({
   faculty: z.unknown().optional(),
   outcomes: z.array(createOutcomeSchema).max(150).optional(),
   assessments: z.array(createAssessmentSeedSchema).max(150).optional(),
+  syllabusSource: z.string().trim().max(200).optional().nullable(),
+  syllabusAuthor: z.string().trim().max(200).optional().nullable(),
+  syllabusPermission: z.string().trim().max(200).optional().nullable(),
 });
 
 export const patchSubjectSchema = z
@@ -61,6 +70,9 @@ export const patchSubjectSchema = z
     grading: z.unknown().optional(),
     policies: z.unknown().optional(),
     faculty: z.unknown().optional(),
+    syllabusSource: z.string().trim().max(200).nullable().optional(),
+    syllabusAuthor: z.string().trim().max(200).nullable().optional(),
+    syllabusPermission: z.string().trim().max(200).nullable().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, {
     message: "At least one field is required.",

@@ -5,17 +5,23 @@
  */
 
 import { unauthenticated, withApi } from "@/lib/http";
-import { requireIdempotencyKey } from "@/lib/http/idempotency";
+import { runIdempotent } from "@/lib/http/idempotency";
 import { replaceSubject } from "@/lib/services/replace-subject";
 import { replaceSubjectSchema } from "@/lib/validation/replace";
 
-// WHAT: POST — replace flow; needs idempotency key.
+// WHAT: POST — replace flow; idempotency key persist/replay.
 export const POST = withApi(
   { auth: "required", body: replaceSubjectSchema, rateLimit: "write" },
   async (ctx) => {
     if (!ctx.userId) throw unauthenticated();
-    requireIdempotencyKey(ctx.request);
     ctx.log.info("subject_replace", { subjectId: ctx.params.id });
-    return replaceSubject(ctx.userId, ctx.params.id, ctx.body);
+    return runIdempotent({
+      userId: ctx.userId,
+      request: ctx.request,
+      requestId: ctx.requestId,
+      route: "POST /api/subjects/:id/replace",
+      body: { subjectId: ctx.params.id, ...ctx.body },
+      execute: () => replaceSubject(ctx.userId!, ctx.params.id, ctx.body),
+    });
   },
 );

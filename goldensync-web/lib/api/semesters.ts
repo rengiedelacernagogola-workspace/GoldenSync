@@ -30,6 +30,9 @@ export type SubjectDto = {
   grading?: unknown;
   policies?: unknown;
   faculty?: unknown;
+  syllabusSource?: string | null;
+  syllabusAuthor?: string | null;
+  syllabusPermission?: string | null;
   archivedAt: string | null;
   createdAt: string;
 };

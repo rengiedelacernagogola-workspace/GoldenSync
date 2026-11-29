@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
+import { BrandLogo } from "@/components/brand/brand-logo";
+import { BrandWordmark } from "@/components/brand/brand-wordmark";
 import { Button } from "@/components/core/button";
 import { NavItem } from "@/components/core/nav-item";
 import {
@@ -129,8 +131,9 @@ export function Sidebar({
       className={cn(
         "relative flex flex-col gap-space-4 overflow-hidden bg-bg-elevated",
         "text-ui antialiased",
+        /* WHAT: Drawer is fluid under --gs-drawer-max; desktop stays fixed w-56 / w-14. RISK: Low */
         isDrawer
-          ? "h-full w-[375px] items-stretch p-space-4"
+          ? "h-full w-full max-w-[min(100%,var(--gs-drawer-max))] items-stretch p-space-4"
           : collapsed
             ? "h-full w-14 items-center border-r border-border-subtle px-space-2 py-space-3"
             : "h-full w-56 items-stretch border-r border-border-subtle px-space-4 py-space-3",
@@ -138,31 +141,28 @@ export function Sidebar({
       )}
       {...props}
     >
-      {/* Logo row */}
+      {/* Logo row — mark + dual-color wordmark (collapsed: mark + toggle stacked). */}
       <div
         data-slot="gs-sidebar-logo-row"
         className={cn(
-          "relative flex h-8 w-full shrink-0 items-center gap-space-2",
-          collapsed ? "justify-center" : "justify-start",
+          "relative flex w-full shrink-0 gap-space-2",
+          collapsed
+            ? "h-auto flex-col items-center justify-center"
+            : "h-8 items-center justify-start",
         )}
       >
+        <BrandLogo size={20} className="size-5" />
         {!collapsed ? (
-          <>
-            <span className="flex size-4 shrink-0 items-center justify-center rounded-md bg-accent-primary text-ui-sm font-semibold text-text-inverse">
-              G
-            </span>
-            <span className="text-ui font-semibold antialiased whitespace-nowrap text-text-primary">
-              GoldenSync
-            </span>
-          </>
+          <BrandWordmark className="text-ui antialiased whitespace-nowrap" />
         ) : null}
         <Button
           variant="IconOnly"
           size="md"
           aria-label={toggleLabel}
           className={cn(
-            "absolute top-1/2 -translate-y-1/2",
-            collapsed ? "left-1/2 -translate-x-1/2" : "right-0",
+            collapsed
+              ? "relative"
+              : "absolute top-1/2 right-0 -translate-y-1/2",
           )}
           onClick={isDrawer ? onCloseDrawer : onToggleCollapse}
         >

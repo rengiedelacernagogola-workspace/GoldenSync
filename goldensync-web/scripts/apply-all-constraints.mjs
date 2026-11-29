@@ -41,6 +41,8 @@ const files = [
   "2026-11-29-manual-checklist-due-at.sql",
   // WHAT: ScheduleClass.colorKey for My Schedule 15-color picker.
   "2026-11-29-schedule-class-color-key.sql",
+  // WHAT: Consent fields, ConsentRecord, SecurityIncident, syllabus attribution columns.
+  "2026-11-29-legal-consent-and-incidents.sql",
 ];
 
 const client = new pg.Client({

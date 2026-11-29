@@ -99,6 +99,10 @@ export async function replaceSubject(
       units: unitsToDecimalString(input.units),
       prerequisite: input.prerequisite ?? null,
       effectivity: input.effectivity ?? null,
+      syllabusSource: input.syllabusSource ?? "user_provided",
+      syllabusAuthor: input.syllabusAuthor ?? null,
+      syllabusPermission:
+        input.syllabusPermission ?? "user_attested_personal_use",
     });
     newId = created.id;
 

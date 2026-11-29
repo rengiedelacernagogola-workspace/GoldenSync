@@ -1,9 +1,9 @@
 "use client";
 
-// WHAT: Dashboard glance strip — plan week, next class, grade estimate.
+// WHAT: Dashboard glance strip — plan week, next class, semester GWA.
 // SCREEN: Above subject grid on /dashboard when semester has subjects.
-// HOW: Presentational; parents pass summaries from this-week-strip + estimate helpers.
-// KEEP: Label grades as Grade Calculator / local scores — not server grade-engine.
+// HOW: Presentational; parents pass summaries from this-week-strip + semester-gwa.
+// KEEP: GWA uses local Grade Calculator scores — not server grade-engine.
 // RISK: Low.
 
 /**
@@ -14,7 +14,7 @@ import { BookOpen, CalendarClock, GraduationCap } from "lucide-react";
 import * as React from "react";
 
 import { Card } from "@/components/core";
-import type { EstimatedSubjectGrade } from "@/lib/domain/estimated-subject-grade";
+import type { SemesterGwaSummary } from "@/lib/domain/semester-gwa";
 import type {
   ThisWeekClassSummary,
   ThisWeekPlanSummary,
@@ -24,7 +24,9 @@ import { cn } from "@/lib/utils";
 export type ThisWeekStripProps = {
   plan: ThisWeekPlanSummary;
   nextClass: ThisWeekClassSummary;
-  grade: EstimatedSubjectGrade | null;
+  /** Active semester display name for the GWA cell label. */
+  semesterLabel: string;
+  gwa: SemesterGwaSummary;
   onOpenPlan?: () => void;
   onOpenSchedule?: () => void;
   onOpenCalculator?: () => void;
@@ -35,6 +37,7 @@ function Cell({
   icon,
   label,
   headline,
+  headlineClassName,
   detail,
   footer,
   onClick,
@@ -42,6 +45,7 @@ function Cell({
   icon: React.ReactNode;
   label: string;
   headline: string;
+  headlineClassName?: string;
   detail: string | null;
   footer?: string | null;
   onClick?: () => void;
@@ -53,9 +57,16 @@ function Cell({
         <span className="text-text-secondary" aria-hidden>
           {icon}
         </span>
-        {label}
+        <span className="min-w-0 truncate">{label}</span>
       </div>
-      <p className="text-body-sm font-semibold text-text-primary">{headline}</p>
+      <p
+        className={cn(
+          "text-body-sm font-semibold text-text-primary",
+          headlineClassName,
+        )}
+      >
+        {headline}
+      </p>
       {detail ? (
         <p className="text-caption text-text-secondary line-clamp-2">{detail}</p>
       ) : null}
@@ -92,24 +103,34 @@ function Cell({
 export function ThisWeekStrip({
   plan,
   nextClass,
-  grade,
+  semesterLabel,
+  gwa,
   onOpenPlan,
   onOpenSchedule,
   onOpenCalculator,
   className,
 }: ThisWeekStripProps) {
-  const gradeHeadline = grade
-    ? grade.hasScores
-      ? grade.percentLabel
-      : "No scores yet"
-    : "No grading template";
-  const gradeDetail = grade?.hasScores
-    ? grade.scaleLabel
-      ? `Scale ${grade.scaleLabel}`
-      : "From Grade Calculator scores"
-    : grade
-      ? "Enter scores in Grade Calculator"
-      : "Add a grading template to estimate";
+  /*
+   * WHAT: Semester GWA cell — unit-weighted from all subject estimates.
+   * HOW: Green when passing (≤ 3.0), red when failing; muted when no scores.
+   * SCREEN: Overline = semester name; headline = GWA value.
+   * EDIT: Pass threshold in semester-gwa.ts (SEMESTER_GWA_PASS_MAX).
+   * RISK: Low
+   */
+  const gwaHeadline =
+    gwa.gwa != null ? `GWA ${gwa.gwaLabel}` : "GWA —";
+  const gwaHeadlineClass =
+    gwa.passing === true
+      ? "text-status-success"
+      : gwa.passing === false
+        ? "text-status-error"
+        : "text-text-muted";
+  const gwaDetail =
+    gwa.gwa != null
+      ? `${gwa.subjectsWithGrades}/${gwa.subjectsTotal} subjects · unit-weighted`
+      : gwa.subjectsTotal > 0
+        ? "Enter scores in Grade Calculator"
+        : "Add subjects to estimate GWA";
 
   return (
     <Card
@@ -135,9 +156,10 @@ export function ThisWeekStrip({
         />
         <Cell
           icon={<GraduationCap className="size-3.5" />}
-          label="Grade estimate"
-          headline={gradeHeadline}
-          detail={gradeDetail}
+          label={semesterLabel.trim() || "Semester"}
+          headline={gwaHeadline}
+          headlineClassName={gwaHeadlineClass}
+          detail={gwaDetail}
           footer="Local Grade Calculator scores"
           onClick={onOpenCalculator}
         />

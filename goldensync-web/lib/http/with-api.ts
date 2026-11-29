@@ -15,10 +15,13 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import type { ZodType } from "zod";
 
 import { ensureUser } from "@/lib/auth/ensure-user";
-import { parseSoftLockAtFromHeader } from "@/lib/auth/soft-lock";
 import { limits } from "@/lib/config/limits";
 import { AppError, unauthenticated, validationFailed } from "@/lib/http/errors";
-import { checkRateLimit } from "@/lib/http/rate-limit";
+import { enforceRateLimit } from "@/lib/http/rate-limit";
+import {
+  assertNotSoftLocked,
+  assertSameOrigin,
+} from "@/lib/http/request-guards";
 import { errorToResponse, jsonOk } from "@/lib/http/response";
 import { createLogger, newRequestId } from "@/lib/observability/logger";
 
@@ -43,26 +46,6 @@ export type ApiContext<TBody, TParams extends Record<string, string>> = {
 };
 
 type RouteContext = { params: Promise<Record<string, string>> };
-
-/** Reject cross-origin mutations (architecture §6.7). */
-function assertSameOrigin(request: Request) {
-  const method = request.method.toUpperCase();
-  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return;
-
-  const site = request.headers.get("sec-fetch-site");
-  if (site === "same-origin" || site === "none" || site === null) {
-    /* same-origin or non-browser / same-site missing — check Origin when present */
-  } else if (site === "cross-site") {
-    throw new AppError("UNAUTHENTICATED", "Cross-origin request blocked.");
-  }
-
-  const origin = request.headers.get("origin");
-  if (!origin) return;
-  const expected = new URL(request.url).origin;
-  if (origin !== expected) {
-    throw new AppError("UNAUTHENTICATED", "Cross-origin request blocked.");
-  }
-}
 
 /**
  * Wrap a Route Handler with auth, validation, and error mapping.
@@ -95,15 +78,8 @@ export function withApi<
         }
         // WHAT: Soft-lock cookie present → treat as logged out for APIs until Continue or hard logout.
         // KEEP: Blocks data access while the UI looks signed out but Clerk session is still warm.
-        if (
-          clerkUserId &&
-          parseSoftLockAtFromHeader(request.headers.get("cookie")) != null
-        ) {
-          throw unauthenticated(
-            "Session is locked. Sign in again to continue.",
-          );
-        }
         if (clerkUserId) {
+          assertNotSoftLocked(request.headers.get("cookie"));
           const clerk = await currentUser();
           const email =
             clerk?.primaryEmailAddress?.emailAddress ??
@@ -127,13 +103,25 @@ export function withApi<
           rateMode === "write"
             ? limits.WRITE_RATE_PER_MINUTE
             : limits.READ_RATE_PER_MINUTE;
-        const rl = checkRateLimit(
-          `${rateMode}:${identity}`,
-          perMin,
-          60_000,
-        );
-        if (!rl.allowed) {
-          throw new AppError("RATE_LIMITED", "Too many requests. Try again shortly.");
+        try {
+          const rl = await enforceRateLimit(
+            `${rateMode}:${identity}`,
+            perMin,
+            60_000,
+          );
+          if (!rl.allowed) {
+            throw new AppError(
+              "RATE_LIMITED",
+              "Too many requests. Try again shortly.",
+            );
+          }
+        } catch (err) {
+          if (err instanceof AppError) throw err;
+          // Upstash configured but unreachable — fail closed (F-03).
+          throw new AppError(
+            "RATE_LIMITED",
+            "Too many requests. Try again shortly.",
+          );
         }
       }
 

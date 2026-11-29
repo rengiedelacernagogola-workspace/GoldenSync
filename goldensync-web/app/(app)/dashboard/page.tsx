@@ -51,6 +51,7 @@ import {
   type SubjectDetailDto,
 } from "@/lib/api/subjects";
 import { estimateSubjectGrade } from "@/lib/domain/estimated-subject-grade";
+import { computeSemesterGwa } from "@/lib/domain/semester-gwa";
 import {
   formatInstructorName,
   latestOngoingTask,
@@ -339,14 +340,13 @@ function DashboardBody() {
       : (goldenSyncSeed.semester.skippedWeeks ?? []),
   });
   const thisWeekClass = summarizeNextClass(scheduleRows);
-  const thisWeekGrade = active
-    ? (active.estimatedGrade ??
-      estimateSubjectGrade(
-        active.id,
-        activeDetail?.grading ?? null,
-        showLiveShell ? undefined : { allowDefaultTemplate: true },
-      ))
-    : null;
+  /* WHAT: Semester GWA from all subject estimates (unit-weighted). HOW: numerical × units. RISK: Low */
+  const semesterGwa = computeSemesterGwa(
+    gridSubjects.map((s) => ({
+      units: s.units,
+      numerical: s.estimatedGrade?.numerical ?? null,
+    })),
+  );
   /* Loading skeleton via ?loading=1 — avoid setState-in-effect */
   const loading =
     searchParams.get("loading") === "1" || (showLiveShell && !live.ready);
@@ -493,7 +493,8 @@ function DashboardBody() {
           <ThisWeekStrip
             plan={thisWeekPlan}
             nextClass={thisWeekClass}
-            grade={thisWeekGrade}
+            semesterLabel={semester}
+            gwa={semesterGwa}
             className="mb-space-4 w-full"
             onOpenPlan={() => {
               if (!active?.id) return;

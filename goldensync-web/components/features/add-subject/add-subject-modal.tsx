@@ -32,6 +32,7 @@ import {
   type SubjectFormStepIndex,
   type SubjectFormValues,
 } from "@/components/features/add-subject/subject-form-steps";
+import { SyllabusLegalNotice } from "@/components/legal/syllabus-legal-notice";
 import { appendixA } from "@/copy";
 import { ApiClientError } from "@/lib/api/client";
 import {
@@ -152,6 +153,15 @@ export function AddSubjectModal({
   const [replaceSummary, setReplaceSummary] = React.useState<string | null>(
     null,
   );
+  /* WHAT: Phone-width full-bleed dialog (same 639px cut as schedule forms). HOW: matchMedia. RISK: Low */
+  const [isNarrow, setIsNarrow] = React.useState(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   // WHAT: True when save should hit the real API (signed in + active semester).
   // RISK: Medium — without semesterId, create stays on proto/demo path only.
@@ -194,12 +204,36 @@ export function AddSubjectModal({
     setPhase("upload");
   }
 
+  /**
+   * WHAT: Every open starts on Upload | Manual choice (not stuck in Manual form).
+   * HOW: When `open` becomes true, reset to upload phase + Upload tab.
+   * SCREEN: User left Manual empty → reopen Add Subject → both Sync and Manual again.
+   * RISK: Low
+   */
+  React.useEffect(() => {
+    if (!open) return;
+    resetForAnotherSubject();
+    // Only when the dialog opens — not on every render of helpers above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional open-edge reset
+  }, [open]);
+
   function enterForm(pdf: boolean, patch?: Partial<SubjectFormValues>) {
     setFromPdf(pdf);
     if (!pdf) clearIngestDraft();
     setValues({ ...defaultSubjectFormValues(pdf), ...patch });
     setStep(1);
     setPhase("form");
+  }
+
+  /** Leave Manual/PDF form without saving — back to Sync | Manual tabs (do not close). */
+  function returnToChoice() {
+    clearIngestDraft();
+    setFromPdf(false);
+    setStep(1);
+    setValues(defaultSubjectFormValues(false));
+    setShowValidation(false);
+    setTab("Upload");
+    setPhase("upload");
   }
 
   /** Build Outcome rows from form peos/pos text + ingest draft (Sync-found). */
@@ -583,6 +617,9 @@ export function AddSubjectModal({
                   },
                 }
               : {}),
+            syllabusSource: file ? "pdf_upload" : "manual_entry",
+            syllabusAuthor: facultyName || null,
+            syllabusPermission: "user_attested_personal_use",
           });
           nextId = created.id;
           setSubjectCount(Math.min(MAX_SUBJECTS, subjectCount + 1));
@@ -646,13 +683,31 @@ export function AddSubjectModal({
     <>
     <div data-slot="gs-add-subject-modal" className="fixed inset-0 z-50">
       <Backdrop onDismiss={onClose} />
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-space-4">
-        <div className="pointer-events-auto w-full max-w-[960px]">
+      {/* WHAT: Fluid Add Subject — Figma 960 cap on desktop; full-bleed Mobile under 640px. EDIT: --gs-modal-wide-max. RISK: Low */}
+      <div
+        className={
+          isNarrow
+            ? "pointer-events-none absolute inset-0 flex items-stretch justify-stretch p-0"
+            : "pointer-events-none absolute inset-0 flex items-center justify-center p-space-4"
+        }
+      >
+        <div
+          className={
+            isNarrow
+              ? "pointer-events-auto flex h-full w-full max-w-none flex-col"
+              : "pointer-events-auto w-full max-w-[min(100%,var(--gs-modal-wide-max))]"
+          }
+        >
           <Modal
+            variant={isNarrow ? "Mobile" : "Desktop"}
             title="Add Subject"
             hasDescription={false}
             onClose={onClose}
-            className="w-full max-w-[960px]"
+            className={
+              isNarrow
+                ? "h-full max-h-none w-full max-w-none"
+                : "w-full max-w-[min(100%,var(--gs-modal-wide-max))]"
+            }
             footer={
               viewPhase === "upload" && tab === "Upload" ? (
                 <>
@@ -687,7 +742,8 @@ export function AddSubjectModal({
                     variant="Secondary"
                     size="md"
                     onClick={() => {
-                      if (step === 1) onClose?.();
+                      /* Step 1 Cancel → choice tabs again (Sync + Manual), not stuck in form. */
+                      if (step === 1) returnToChoice();
                       else setStep((s) => (s - 1) as SubjectFormStepIndex);
                     }}
                   >
@@ -767,19 +823,22 @@ export function AddSubjectModal({
                   ) : null}
 
                   {tab === "Upload" && viewPhase === "upload" ? (
-                    <DropZone
-                      state={dropState}
-                      fileName={fileName}
-                      onFile={(f) => {
-                        setPdfOutcome("ok");
-                        setFile(f);
-                        setFileName(f.name);
-                      }}
-                      onRemoveFile={() => {
-                        setFile(undefined);
-                        setFileName(undefined);
-                      }}
-                    />
+                    <>
+                      <SyllabusLegalNotice />
+                      <DropZone
+                        state={dropState}
+                        fileName={fileName}
+                        onFile={(f) => {
+                          setPdfOutcome("ok");
+                          setFile(f);
+                          setFileName(f.name);
+                        }}
+                        onRemoveFile={() => {
+                          setFile(undefined);
+                          setFileName(undefined);
+                        }}
+                      />
+                    </>
                   ) : null}
 
                   {viewPhase === "processing" ? (

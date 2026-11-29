@@ -518,7 +518,8 @@ export function SchedulePanel({
                       — {row.courseTitle}
                     </span>
                   </p>
-                  <div className="grid w-full min-w-0 grid-cols-[5.5rem_1fr] gap-x-space-2 gap-y-0.5 text-left">
+                  {/* WHAT: Instructor/topic meta — time-ish label col scales with %. RISK: Low */}
+                  <div className="grid w-full min-w-0 grid-cols-[minmax(4.5rem,22%)_minmax(0,1fr)] gap-x-space-2 gap-y-0.5 text-left">
                     <span className="text-ui-sm text-text-muted">Instructor</span>
                     <span className="min-w-0 truncate text-ui text-text-secondary">
                       {instructor}

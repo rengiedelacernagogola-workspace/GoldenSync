@@ -5,6 +5,8 @@
 import { SignUp } from "@clerk/nextjs";
 import { Suspense } from "react";
 
+import { LegalFooterLinks } from "@/components/legal/legal-footer-links";
+
 /**
  * Clerk Sign Up — default registration entry (CDEC-016).
  * Suspense required with cacheComponents.
@@ -20,29 +22,32 @@ export default function SignUpPage() {
           <p className="text-body-sm text-text-muted">Loading sign up…</p>
         }
       >
-        <SignUp
-          appearance={{
-            variables: {
-              colorPrimary: "var(--accent-primary)",
-              colorBackground: "var(--bg-muted)",
-              colorForeground: "var(--text-primary)",
-              colorMutedForeground: "var(--text-muted)",
-              colorNeutral: "var(--border-default)",
-              colorInput: "var(--bg-base)",
-              colorInputForeground: "var(--text-primary)",
-              borderRadius: "0.5rem",
-            },
-            elements: {
-              rootBox: "mx-auto",
-              card: "bg-bg-muted border border-border-strong shadow-hover",
-              socialButtonsBlockButton:
-                "border border-border-default bg-bg-base text-text-primary hover:bg-bg-subtle",
-              socialButtonsBlockButtonText:
-                "text-text-primary font-medium",
-              socialButtonsProviderIcon: "brightness-100",
-            },
-          }}
-        />
+        <div className="flex w-full max-w-md flex-col gap-space-4">
+          <SignUp
+            appearance={{
+              variables: {
+                colorPrimary: "var(--accent-primary)",
+                colorBackground: "var(--bg-muted)",
+                colorForeground: "var(--text-primary)",
+                colorMutedForeground: "var(--text-muted)",
+                colorNeutral: "var(--border-default)",
+                colorInput: "var(--bg-base)",
+                colorInputForeground: "var(--text-primary)",
+                borderRadius: "0.5rem",
+              },
+              elements: {
+                rootBox: "mx-auto w-full",
+                card: "bg-bg-muted border border-border-strong shadow-hover",
+                socialButtonsBlockButton:
+                  "border border-border-default bg-bg-base text-text-primary hover:bg-bg-subtle",
+                socialButtonsBlockButtonText:
+                  "text-text-primary font-medium",
+                socialButtonsProviderIcon: "brightness-100",
+              },
+            }}
+          />
+          <LegalFooterLinks showDisclaimer />
+        </div>
       </Suspense>
     </div>
   );

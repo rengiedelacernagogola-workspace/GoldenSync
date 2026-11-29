@@ -24,7 +24,8 @@ export const appendixA = {
   },
   addSubject: {
     capReached: "Subject limit reached.",
-    uploadPrompt: "Select or drop the syllabus PDF (CSU F-CID-009).",
+    uploadPrompt:
+      "Select or drop the syllabus PDF (CSU F-CID-009 format). Unofficial copy — may be outdated.",
     scannedOrTimeout:
       "PARSE_TIMEOUT or PDF_SCANNED (looks like a scan). Retry, or use the Manual tab.",
     rejectedFileCodes:

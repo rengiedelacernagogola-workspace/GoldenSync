@@ -3,6 +3,7 @@
  */
 
 // WHAT: Loads provider that shares live subject data across dashboard pages. RISK: Medium — data for whole app area.
+import { ConsentGate } from "@/components/features/privacy/consent-gate";
 import { AppChrome } from "@/components/providers/app-chrome";
 import { AppLiveDataProvider } from "@/components/providers/live-data-provider";
 
@@ -14,7 +15,9 @@ export default function AppSegmentLayout({
 }) {
   return (
     <AppLiveDataProvider>
-      <AppChrome>{children}</AppChrome>
+      <ConsentGate>
+        <AppChrome>{children}</AppChrome>
+      </ConsentGate>
     </AppLiveDataProvider>
   );
 }

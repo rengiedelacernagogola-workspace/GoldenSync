@@ -1,5 +1,5 @@
 /**
- * Auth left panel — brand + short capability highlights (sign-in / sign-up).
+ * Auth marketing panel — brand + short capability highlights (sign-in).
  */
 
 // WHAT: Icons for the feature bullet list. EDIT: Change icons or add items in FEATURES. RISK: Low
@@ -10,7 +10,10 @@ import {
   StickyNote,
 } from "lucide-react";
 
-// WHAT: Marketing bullets shown on sign-in left column. EDIT: text strings only for copy changes. RISK: Low
+import { BrandLogo } from "@/components/brand/brand-logo";
+import { BrandWordmark } from "@/components/brand/brand-wordmark";
+
+// WHAT: Marketing bullets shown on sign-in. EDIT: text strings only for copy changes. RISK: Low
 const FEATURES = [
   {
     icon: BookOpen,
@@ -30,28 +33,28 @@ const FEATURES = [
   },
 ] as const;
 
-/** Minimal marketing column for the split auth layout. */
-// WHAT: Left marketing column on sign-in. SCREEN: Headline, subtitle, four feature rows with icons. RISK: Low
+/** Full-width marketing block above the sign-in form. */
+// WHAT: Full-width marketing on sign-in. SCREEN: Headline, subtitle, four feature rows with icons. RISK: Low
 export function AuthMarketingPanel() {
   return (
     <section
       data-slot="gs-auth-marketing"
-      className="relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col justify-center overflow-hidden px-space-5 py-space-6 sm:min-h-[42dvh] sm:px-space-10 sm:py-space-10 lg:min-h-dvh lg:px-space-12 xl:px-space-16"
+      className="relative flex w-full min-w-0 flex-col overflow-hidden px-space-5 py-space-6 sm:px-space-10 sm:py-space-10 lg:px-space-12 lg:py-space-12 xl:px-space-16"
     >
       {/* WHAT: Decorative gradient blobs (not readable content). */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,color-mix(in_oklab,var(--accent-primary)_18%,transparent),transparent_55%),radial-gradient(ellipse_at_80%_90%,color-mix(in_oklab,var(--accent-primary)_10%,transparent),transparent_50%)]"
       />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-px bg-border-subtle lg:block"
-      />
 
-      <div className="relative z-10 flex w-full max-w-2xl flex-col gap-space-4 sm:gap-space-8 lg:max-w-none">
-        <p className="text-overline uppercase tracking-[0.14em] text-accent-primary">
-          GoldenSync
-        </p>
+      <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col gap-space-4 sm:gap-space-8">
+        <div className="flex items-center gap-space-2">
+          <BrandLogo size={36} className="size-9" priority />
+          <BrandWordmark
+            as="p"
+            className="text-overline uppercase tracking-[0.14em]"
+          />
+        </div>
 
         <div className="flex flex-col gap-space-2 sm:gap-space-4">
           <h1 className="text-display-sm text-balance text-text-primary sm:text-display-md lg:text-display-lg">

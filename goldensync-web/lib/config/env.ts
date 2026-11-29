@@ -24,6 +24,9 @@ const serverEnvSchema = z.object({
   CLERK_WEBHOOK_SECRET: z.string().optional(),
   TRIGGER_SECRET_KEY: z.string().optional(),
   TRIGGER_PROJECT_REF: z.string().optional(),
+  /** Optional shared rate-limit backend (F-03). Both must be set together. */
+  UPSTASH_REDIS_REST_URL: z.string().optional().default(""),
+  UPSTASH_REDIS_REST_TOKEN: z.string().optional().default(""),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -41,7 +44,17 @@ export function getServerEnv(): ServerEnv {
     CLERK_WEBHOOK_SECRET: process.env.CLERK_WEBHOOK_SECRET,
     TRIGGER_SECRET_KEY: process.env.TRIGGER_SECRET_KEY,
     TRIGGER_PROJECT_REF: process.env.TRIGGER_PROJECT_REF,
+    UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL ?? "",
+    UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN ?? "",
   });
+}
+
+/** True when shared Upstash rate limiting can run. */
+export function isUpstashConfigured(): boolean {
+  return Boolean(
+    process.env.UPSTASH_REDIS_REST_URL?.trim() &&
+      process.env.UPSTASH_REDIS_REST_TOKEN?.trim(),
+  );
 }
 
 /** True when Blob client uploads can be issued. */
