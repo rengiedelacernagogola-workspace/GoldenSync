@@ -30,6 +30,9 @@ export type SubjectDto = {
   grading: unknown;
   policies: unknown;
   faculty: unknown;
+  syllabusSource: string | null;
+  syllabusAuthor: string | null;
+  syllabusPermission: string | null;
   archivedAt: string | null;
   createdAt: string;
 };
@@ -144,6 +147,9 @@ export function mapSubject(row: {
   grading: unknown;
   policies: unknown;
   faculty: unknown;
+  syllabusSource?: string | null;
+  syllabusAuthor?: string | null;
+  syllabusPermission?: string | null;
   archivedAt: unknown;
   createdAt: unknown;
 }): SubjectDto {
@@ -159,6 +165,9 @@ export function mapSubject(row: {
     grading: row.grading ?? null,
     policies: row.policies ?? null,
     faculty: row.faculty ?? null,
+    syllabusSource: row.syllabusSource ?? null,
+    syllabusAuthor: row.syllabusAuthor ?? null,
+    syllabusPermission: row.syllabusPermission ?? null,
     archivedAt: row.archivedAt ? toIso(row.archivedAt) : null,
     createdAt: toIso(row.createdAt),
   };

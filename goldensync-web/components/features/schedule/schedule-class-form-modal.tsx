@@ -396,9 +396,10 @@ export function ScheduleClassFormModal({
         <div
           className={cn(
             "pointer-events-auto flex min-h-0 w-full flex-col",
+            /* WHAT: Narrow = full bleed; desktop = fluid under modal cap (max-w-lg ≈ 32rem). RISK: Low */
             isNarrow
               ? "h-full max-w-none"
-              : "max-h-[min(90dvh,720px)] max-w-lg",
+              : "max-h-[min(90dvh,720px)] max-w-[min(100%,var(--gs-modal-max),32rem)]",
           )}
         >
           <Modal
@@ -406,7 +407,7 @@ export function ScheduleClassFormModal({
             className={cn(
               isNarrow
                 ? "h-full max-h-none max-w-none"
-                : "max-h-full overflow-hidden",
+                : "max-h-full max-w-[min(100%,var(--gs-modal-max))] overflow-hidden",
             )}
             title={title}
             description="Pick a subject to suggest code and title, or type your own."

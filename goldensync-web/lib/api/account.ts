@@ -19,6 +19,14 @@ export function fetchArchivedSubjects() {
   return apiFetch<ArchivedSubjectDto[]>("/api/me/archived-subjects");
 }
 
+/** DELETE /api/me — wipe account after email confirmation. */
+export async function deleteAccount(confirmEmail: string): Promise<void> {
+  await apiFetch<null>("/api/me", {
+    method: "DELETE",
+    body: { confirmEmail },
+  });
+}
+
 /** GET /api/me/export — download account JSON. */
 // WHAT: Download JSON backup — returns filename + Blob for save-as in browser.
 export async function downloadAccountExport(): Promise<{

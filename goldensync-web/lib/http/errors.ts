@@ -23,6 +23,7 @@ export type ErrorCode =
   | "PDF_TOO_LARGE"
   | "PDF_ENCRYPTED"
   | "FORBIDDEN_DOMAIN"
+  | "CONSENT_REQUIRED"
   | "INTERNAL"
   | "CONFIG_ERROR";
 
@@ -40,6 +41,7 @@ const HTTP_BY_CODE: Record<ErrorCode, number> = {
   PDF_TOO_LARGE: 422,
   PDF_ENCRYPTED: 422,
   FORBIDDEN_DOMAIN: 403,
+  CONSENT_REQUIRED: 403,
   INTERNAL: 500,
   CONFIG_ERROR: 500,
 };
@@ -77,4 +79,11 @@ export function validationFailed(
   details?: unknown,
 ): AppError {
   return new AppError("VALIDATION_FAILED", message, details);
+}
+
+/** 403 — signed in but core privacy consent not granted. */
+export function consentRequired(
+  message = "Accept the Privacy Notice to use GoldenSync.",
+): AppError {
+  return new AppError("CONSENT_REQUIRED", message);
 }

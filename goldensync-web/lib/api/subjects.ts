@@ -273,6 +273,9 @@ export function replaceSubject(
     units: number | string;
     prerequisite?: string | null;
     effectivity?: string | null;
+    syllabusSource?: string | null;
+    syllabusAuthor?: string | null;
+    syllabusPermission?: string | null;
   },
 ) {
   return apiFetch<{

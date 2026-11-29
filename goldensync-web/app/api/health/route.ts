@@ -1,16 +1,17 @@
-// WHAT: Public health check — uptime JSON; optional ?deep=1 tests database.
-// HOW: withApi auth "none" — no login. Deep path queries User row + grade scale flag.
-// RISK: High — exposes service/env hints; KEEP rateLimit none only if intentional.
+// WHAT: Public health check — uptime JSON; optional ?deep=1 tests database (ops secret).
+// HOW: withApi auth "none"; deep requires Authorization Bearer CRON_SECRET.
+// RISK: High — deep mode probes DB; keep public body minimal.
 
 /**
- * GET /api/health — liveness (+ optional DB check via ?deep=1).
+ * GET /api/health — liveness (+ optional DB check via ?deep=1, cron-secret gated).
  */
 
 import { db } from "@/lib/db";
 import { withApi } from "@/lib/http";
+import { assertCronAuthorized } from "@/lib/http/cron-auth";
 import { isGradeScaleConfirmed } from "@/lib/queries/grade-scale";
 
-// WHAT: GET /api/health — returns ok + timestamp; deep mode adds db status.
+// WHAT: GET /api/health — shallow ok; deep needs CRON_SECRET and returns db status.
 export const GET = withApi(
   { auth: "none", rateLimit: "none" },
   async (ctx) => {
@@ -21,16 +22,18 @@ export const GET = withApi(
       ok: true as const,
       service: "goldensync-web",
       time: new Date().toISOString(),
-      env: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "unknown",
     };
 
     if (!deep) return base;
+
+    assertCronAuthorized(ctx.request);
 
     try {
       await db.orm.public.User.where({}).first();
       const gradeScaleConfirmed = await isGradeScaleConfirmed();
       return {
         ...base,
+        env: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "unknown",
         db: "ok" as const,
         gradeScaleConfirmed,
       };

@@ -150,7 +150,13 @@ export function AppShell({
           data-slot="gs-app-shell-main"
           className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-8 overflow-x-hidden overflow-y-auto px-space-3 pt-space-4 pb-space-10 sm:gap-space-10 sm:px-space-6 sm:pt-space-6 sm:pb-space-12 lg:gap-space-12 lg:px-space-8"
         >
-          {children}
+          {/* WHAT: Centered fluid content column — grows with viewport up to --gs-content-max. HOW: mx-auto + w-full. EDIT: --gs-content-max in globals.css. RISK: Low */}
+          <div
+            data-slot="gs-content-column"
+            className="mx-auto flex w-full min-w-0 max-w-[var(--gs-content-max)] flex-1 flex-col gap-space-8 sm:gap-space-10 lg:gap-space-12"
+          >
+            {children}
+          </div>
         </main>
       </div>
     </div>

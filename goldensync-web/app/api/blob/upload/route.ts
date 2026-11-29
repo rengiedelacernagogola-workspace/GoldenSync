@@ -1,10 +1,10 @@
 // WHAT: Issues upload token for private PDF syllabus files (Vercel Blob).
-// HOW: Clerk session → ensure local user → rate limit → pathname must be ingest/{userId}/*.pdf.
+// HOW: Same-origin + soft-lock → Clerk session → ensure local user → rate limit → pathname ingest/{userId}/*.pdf.
 // RISK: High — file storage + auth; never loosen pathname rules.
 
 /**
  * POST /api/blob/upload — Vercel Blob client-upload token (architecture §8.3).
- * FLOW: Clerk auth → rate limit → pathname must be ingest/{userId}/*.pdf → handleUpload.
+ * FLOW: origin/soft-lock → Clerk auth → rate limit → pathname must be ingest/{userId}/*.pdf → handleUpload.
  */
 
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
@@ -14,10 +14,40 @@ import { NextResponse } from "next/server";
 import { ensureUser } from "@/lib/auth/ensure-user";
 import { limits } from "@/lib/config/limits";
 import { isValidIngestPathname } from "@/lib/domain/ingest-path";
-import { checkRateLimit } from "@/lib/http/rate-limit";
+import { AppError } from "@/lib/http/errors";
+import { enforceRateLimit } from "@/lib/http/rate-limit";
+import {
+  assertNotSoftLocked,
+  assertSameOrigin,
+} from "@/lib/http/request-guards";
+
+function errorJson(err: unknown, fallbackStatus = 400): NextResponse {
+  if (err instanceof AppError) {
+    return NextResponse.json(
+      { error: { code: err.code, message: err.message } },
+      { status: err.status },
+    );
+  }
+  return NextResponse.json(
+    {
+      error: {
+        code: "VALIDATION_FAILED",
+        message: err instanceof Error ? err.message : String(err),
+      },
+    },
+    { status: fallbackStatus },
+  );
+}
 
 // WHAT: POST /api/blob/upload — returns Blob client upload JSON or error envelope.
 export async function POST(request: Request): Promise<NextResponse> {
+  try {
+    assertSameOrigin(request);
+    assertNotSoftLocked(request.headers.get("cookie"));
+  } catch (err) {
+    return errorJson(err, 401);
+  }
+
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     return NextResponse.json(
       {
@@ -60,12 +90,25 @@ export async function POST(request: Request): Promise<NextResponse> {
     name: clerk?.fullName ?? clerk?.firstName ?? null,
   });
 
-  const rl = checkRateLimit(
-    `upload-token:${local.id}`,
-    limits.UPLOAD_TOKENS_PER_HOUR,
-    60 * 60 * 1000,
-  );
-  if (!rl.allowed) {
+  try {
+    const rl = await enforceRateLimit(
+      `upload-token:${local.id}`,
+      limits.UPLOAD_TOKENS_PER_HOUR,
+      60 * 60 * 1000,
+    );
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "RATE_LIMITED",
+            message: "Upload token rate limit exceeded.",
+          },
+        },
+        { status: 429, headers: { "Retry-After": "60" } },
+      );
+    }
+  } catch {
+    // Upstash configured but unreachable — fail closed (F-03).
     return NextResponse.json(
       {
         error: {
@@ -104,14 +147,6 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     return NextResponse.json(jsonResponse);
   } catch (err) {
-    return NextResponse.json(
-      {
-        error: {
-          code: "VALIDATION_FAILED",
-          message: err instanceof Error ? err.message : String(err),
-        },
-      },
-      { status: 400 },
-    );
+    return errorJson(err, 400);
   }
 }

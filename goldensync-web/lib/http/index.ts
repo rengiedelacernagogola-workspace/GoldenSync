@@ -13,3 +13,5 @@ export type { ErrorCode } from "./errors";
 export { errorToResponse, jsonError, jsonOk } from "./response";
 export { withApi } from "./with-api";
 export type { ApiContext, AuthMode, WithApiOptions } from "./with-api";
+export { assertNotSoftLocked, assertSameOrigin } from "./request-guards";
+export { secretsEqual } from "./secret-compare";

@@ -262,7 +262,8 @@ export function SubjectFormSteps({
               placeholder="(editable)"
             />
           </label>
-          <div className="grid grid-cols-[110px_minmax(0,1fr)] items-start gap-space-3">
+          {/* WHAT: Fluid label column under Figma-ish 110px share. EDIT: minmax %. RISK: Low */}
+          <div className="grid grid-cols-1 items-start gap-space-3 sm:grid-cols-[minmax(5rem,28%)_minmax(0,1fr)]">
             <label className="flex min-w-0 flex-col gap-space-1">
               <span className="text-ui font-medium text-text-secondary">
                 Title

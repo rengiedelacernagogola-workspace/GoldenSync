@@ -30,6 +30,9 @@ export type SubjectDto = {
   grading?: unknown;
   policies?: unknown;
   faculty?: unknown;
+  syllabusSource?: string | null;
+  syllabusAuthor?: string | null;
+  syllabusPermission?: string | null;
   archivedAt: string | null;
   createdAt: string;
 };
@@ -89,6 +92,9 @@ export function createSubject(body: {
     maxScore?: string | number | null;
     position?: number;
   }>;
+  syllabusSource?: string | null;
+  syllabusAuthor?: string | null;
+  syllabusPermission?: string | null;
 }) {
   return apiFetch<SubjectDto>("/api/subjects", {
     method: "POST",

@@ -234,7 +234,8 @@ export function SyllabusResyncModal({ onDone }: SyllabusResyncModalProps) {
           }
           hasDescription
           onClose={close}
-          className="w-full max-w-[640px]"
+          /* WHAT: Fluid under Figma 640 modal cap. EDIT: --gs-modal-max in globals.css. RISK: Low */
+          className="w-full max-w-[min(100%,var(--gs-modal-max))]"
           footer={
             phase === "review" ? (
               <>

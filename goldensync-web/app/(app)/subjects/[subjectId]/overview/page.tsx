@@ -23,6 +23,7 @@ import {
 import { CourseSpecCard } from "@/components/features/overview/course-spec-card";
 import { OverviewCoProgress } from "@/components/features/overview/overview-co-progress";
 import { SubjectNotesPanel } from "@/components/features/overview/subject-notes-panel";
+import { SyllabusLegalNotice } from "@/components/legal/syllabus-legal-notice";
 import {
   AccountContentEmpty,
   isAccountContentBlocked,
@@ -150,6 +151,8 @@ function OverviewBody() {
             ) : null}
 
             <div className="flex w-full min-w-0 flex-col gap-space-4 sm:gap-space-6">
+              <SyllabusLegalNotice courseCode={subject.code} />
+
               <CourseSpecCard
                 subjectId={subject.id}
                 live={subject.live}

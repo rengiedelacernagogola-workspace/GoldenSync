@@ -85,6 +85,9 @@ export async function createSubject(
     units: unitsToDecimalString(input.units),
     prerequisite: input.prerequisite ?? null,
     effectivity: input.effectivity ?? null,
+    syllabusSource: input.syllabusSource ?? "user_provided",
+    syllabusAuthor: input.syllabusAuthor ?? null,
+    syllabusPermission: input.syllabusPermission ?? "user_attested_personal_use",
     ...(input.grading !== undefined
       ? { grading: structuredClone(input.grading) as never }
       : {}),
@@ -201,6 +204,15 @@ export async function updateSubject(
       : {}),
     ...(input.faculty !== undefined
       ? { faculty: structuredClone(input.faculty) as never }
+      : {}),
+    ...(input.syllabusSource !== undefined
+      ? { syllabusSource: input.syllabusSource }
+      : {}),
+    ...(input.syllabusAuthor !== undefined
+      ? { syllabusAuthor: input.syllabusAuthor }
+      : {}),
+    ...(input.syllabusPermission !== undefined
+      ? { syllabusPermission: input.syllabusPermission }
       : {}),
   });
 

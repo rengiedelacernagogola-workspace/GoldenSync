@@ -45,7 +45,7 @@ export function SetupEmptyWizard({
         icon={<BookOpen />}
         title="Create your first semester"
         body="Start with a semester window, then add subjects and generate study weeks."
-        actionLabel="1 · New semester"
+        actionLabel="New semester"
         onAction={() => openSemesterCreateDialog()}
       />
     );
@@ -63,7 +63,7 @@ export function SetupEmptyWizard({
             : "Sync a syllabus PDF or enter the subject manually. Study weeks can be generated next."
         }
         hasAction={!live.isActiveSemesterPast}
-        actionLabel="2 · Add Subject"
+        actionLabel="Add Subject"
         onAction={() => openAddSubjectModal()}
       />
     );
@@ -75,7 +75,7 @@ export function SetupEmptyWizard({
       icon={<BookOpen />}
       title="Generate study weeks"
       body="Build a blank week skeleton from the semester dates, then fill topics in Checklist Plan."
-      actionLabel={busy ? "Generating…" : "3 · Generate study weeks"}
+      actionLabel={busy ? "Generating…" : "Generate study weeks"}
       hasAction={Boolean(subjectId) && !busy}
       onAction={() => {
         if (!subjectId) return;

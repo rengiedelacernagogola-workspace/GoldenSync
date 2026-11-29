@@ -2,7 +2,7 @@
 
 /**
  * WHAT: Sign-in page soft-lock resume — Continue without password within 10 minutes.
- * HOW: Within grace + Clerk still signed in → clear cookie and go to dashboard; past grace → hard signOut then show SignIn.
+ * HOW: Within grace + Clerk still signed in → clear cookie and go to dashboard; past grace or “Use another account” → hard signOut then show SignIn.
  * SCREEN: Optional “Continue as signed-in user” card above the Clerk form.
  * EDIT: Grace from limits.SOFT_LOCK_GRACE_MINUTES; copy strings below.
  * KEEP: After hard logout, Clerk SignIn must require password + email OTP (Dashboard MFA).
@@ -33,6 +33,7 @@ export function SignInResume({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = React.useState(false);
   const [showContinue, setShowContinue] = React.useState(false);
   const [signOutError, setSignOutError] = React.useState<string | null>(null);
+  const [switchingAccount, setSwitchingAccount] = React.useState(false);
   const graceMs = softLockGraceMs(limits.SOFT_LOCK_GRACE_MINUTES);
 
   React.useEffect(() => {
@@ -100,6 +101,26 @@ export function SignInResume({ children }: { children: React.ReactNode }) {
     router.replace("/dashboard");
   }
 
+  // WHAT: Shared-device path — end current Clerk session so another account can sign in.
+  function handleUseAnotherAccount() {
+    if (switchingAccount) return;
+    setSwitchingAccount(true);
+    setSignOutError(null);
+    void signOut({ redirectUrl: "/sign-in" })
+      .then(() => {
+        clearSoftLock();
+        setShowContinue(false);
+      })
+      .catch(() => {
+        setSignOutError(
+          "Could not end the previous session. Check your connection and try again.",
+        );
+      })
+      .finally(() => {
+        setSwitchingAccount(false);
+      });
+  }
+
   if (!ready) {
     return (
       <p className="text-body-sm text-text-muted">Checking session…</p>
@@ -132,8 +153,18 @@ export function SignInResume({ children }: { children: React.ReactNode }) {
             size="md"
             className="w-full"
             onClick={handleContinue}
+            disabled={switchingAccount}
           >
             Continue
+          </Button>
+          <Button
+            variant="Ghost"
+            size="md"
+            className="w-full"
+            onClick={handleUseAnotherAccount}
+            disabled={switchingAccount}
+          >
+            {switchingAccount ? "Switching…" : "Use another account"}
           </Button>
         </div>
       ) : null}

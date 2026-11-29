@@ -34,19 +34,27 @@ native_enum ScheduleMode {
 }
 
 model User {
-  id          String             @id @onCreate(cuid(2))
-  clerkUserId String             @unique
-  email       String
-  name        String?
-  consentAt   DateTime?
-  createdAt   DateTime           @default(now()) @onCreate(now())
-  updatedAt   temporal.UpdatedAt
-  semesters   Semester[]
-  ingestJobs  IngestJob[]
-  drafts      Draft[]
-  activities  ActivityEvent[]
-  idempotency IdempotencyKey[]
-  scheduleClasses ScheduleClass[]
+  id                    String             @id @onCreate(cuid(2))
+  clerkUserId           String             @unique
+  email                 String
+  name                  String?
+  consentAt             DateTime?
+  /// Privacy notice version accepted with consentAt (re-consent when bumped).
+  consentNoticeVersion  String?
+  consentWithdrawnAt    DateTime?
+  /// adult | under18 — age attestation for child-oriented transparency.
+  ageBand               String?
+  /// Optional product-updates consent timestamp (null = declined / withdrawn).
+  optionalUpdatesAt     DateTime?
+  createdAt             DateTime           @default(now()) @onCreate(now())
+  updatedAt             temporal.UpdatedAt
+  semesters             Semester[]
+  ingestJobs            IngestJob[]
+  drafts                Draft[]
+  activities            ActivityEvent[]
+  idempotency           IdempotencyKey[]
+  scheduleClasses       ScheduleClass[]
+  consentRecords        ConsentRecord[]
 }
 
 model Semester {
@@ -79,6 +87,10 @@ model Subject {
   grading         Json?
   policies        Json?
   faculty         Json?
+  /// Syllabus provenance — who provided / authored / permission basis.
+  syllabusSource      String?
+  syllabusAuthor      String?
+  syllabusPermission  String?
   archivedAt      DateTime?
   createdAt       DateTime              @default(now()) @onCreate(now())
   updatedAt       temporal.UpdatedAt
@@ -331,6 +343,36 @@ model AuditLog {
   createdAt DateTime @default(now()) @onCreate(now())
 
   @@index([userId, createdAt])
+}
+
+/// Versioned consent grant/withdraw rows (who, what, when, notice version).
+model ConsentRecord {
+  id            String   @id @onCreate(cuid(2))
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  noticeVersion String
+  purpose       String
+  granted       Boolean
+  ageBand       String?
+  createdAt     DateTime @default(now()) @onCreate(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, purpose])
+}
+
+/// Insert-only security incident log to support breach process / evidence.
+model SecurityIncident {
+  id           String    @id @onCreate(cuid(2))
+  title        String
+  summary      String
+  status       String
+  evidenceNote String?
+  reportedAt   DateTime?
+  metadata     Json?
+  createdAt    DateTime  @default(now()) @onCreate(now())
+
+  @@index([createdAt])
+  @@index([status])
 }
 
 // Autosave draft (7-day TTL).

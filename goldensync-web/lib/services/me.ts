@@ -17,7 +17,18 @@ import { notFound } from "@/lib/http/errors";
 /** Load the signed-in user's local row (must already be ensured). */
 export async function getMe(userId: string) {
   const user = await db.orm.public.User.where({ id: userId })
-    .select("id", "clerkUserId", "email", "name", "consentAt", "createdAt")
+    .select(
+      "id",
+      "clerkUserId",
+      "email",
+      "name",
+      "consentAt",
+      "consentNoticeVersion",
+      "consentWithdrawnAt",
+      "ageBand",
+      "optionalUpdatesAt",
+      "createdAt",
+    )
     .first();
 
   if (!user) throw notFound();
@@ -28,6 +39,10 @@ export async function getMe(userId: string) {
     email: user.email,
     name: user.name,
     consentAt: user.consentAt,
+    consentNoticeVersion: user.consentNoticeVersion,
+    consentWithdrawnAt: user.consentWithdrawnAt,
+    ageBand: user.ageBand,
+    optionalUpdatesAt: user.optionalUpdatesAt,
     createdAt: user.createdAt,
   };
 }

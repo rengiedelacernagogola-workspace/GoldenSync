@@ -65,9 +65,10 @@ export function Modal({
         /* Solid elevated fill — opaque over dimmed dashboard (not translucent glass) */
         "border border-border-strong bg-bg-muted shadow-hover gs-overlay-in",
         "shadow-[0_16px_64px_#00000099,0_0_0_1px_#ffffff14]",
+        /* WHAT: Fluid under Figma caps — full width until drawer/modal max. EDIT: --gs-drawer-max / --gs-modal-max in globals.css. RISK: Low */
         isMobile
-          ? "h-full w-full max-w-[375px] rounded-none border-0"
-          : "w-full max-w-[640px] rounded-xl",
+          ? "h-full w-full max-w-[min(100%,var(--gs-drawer-max))] rounded-none border-0"
+          : "w-full max-w-[min(100%,var(--gs-modal-max))] rounded-xl",
         className,
       )}
       {...props}

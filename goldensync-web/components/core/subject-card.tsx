@@ -55,8 +55,9 @@ function progressValue(weeksDone: number, weeksTotal: number): number {
 
 // WHAT: Small label + value row in the card footer details section.
 function DetailRow({ label, value }: { label: string; value: string }) {
+  // WHAT: Label/value row — label column fluid % under a rem floor. EDIT: minmax floors. RISK: Low
   return (
-    <div className="grid w-full grid-cols-[88px_1fr] gap-space-2 text-left">
+    <div className="grid w-full grid-cols-[minmax(4.5rem,30%)_minmax(0,1fr)] gap-space-2 text-left">
       <span className="text-ui-sm font-medium text-text-muted">
         {label}
       </span>
