@@ -29,6 +29,7 @@ import {
   type OutcomesListItem,
   type OutcomesSyllabusDoc,
 } from "@/lib/domain/outcomes-syllabus";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 export type OutcomesSyllabusPanelProps = {
@@ -109,11 +110,13 @@ function EditableProse({
   value,
   onChange,
   rows = 4,
+  placeholder,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   rows?: number;
+  placeholder?: string;
 }) {
   return (
     <div className="flex w-full min-w-0 flex-col gap-space-2">
@@ -123,6 +126,7 @@ function EditableProse({
         onChange={(e) => onChange(e.target.value)}
         rows={rows}
         aria-label={label}
+        placeholder={placeholder}
         className="w-full min-w-0"
       />
     </div>
@@ -198,7 +202,7 @@ function EditableList({
                 }
                 rows={3}
                 aria-label={`${title} description ${index + 1}`}
-                placeholder="(editable)"
+                placeholder={FIELD_PLACEHOLDERS.outcomeDescription}
                 className="w-full min-w-0"
               />
             </li>
@@ -367,12 +371,14 @@ export function OutcomesSyllabusPanel({
               value={draft.vision}
               onChange={(vision) => setDraft((d) => ({ ...d, vision }))}
               rows={5}
+              placeholder={FIELD_PLACEHOLDERS.vision}
             />
             <EditableProse
               label="Mission"
               value={draft.mission}
               onChange={(mission) => setDraft((d) => ({ ...d, mission }))}
               rows={5}
+              placeholder={FIELD_PLACEHOLDERS.mission}
             />
             <EditableProse
               label="Graduate attributes"
@@ -381,11 +387,12 @@ export function OutcomesSyllabusPanel({
                 setDraft((d) => ({ ...d, graduateAttributes }))
               }
               rows={5}
+              placeholder={FIELD_PLACEHOLDERS.graduateAttributes}
             />
             <EditableList
               title="Institutional outcomes"
               items={draft.institutionalOutcomes}
-              codePlaceholder="(editable)"
+              codePlaceholder={FIELD_PLACEHOLDERS.outcomeCode}
               onChange={(institutionalOutcomes) =>
                 setDraft((d) => ({ ...d, institutionalOutcomes }))
               }
@@ -393,19 +400,19 @@ export function OutcomesSyllabusPanel({
             <EditableList
               title="Program educational objectives (PEO)"
               items={draft.peos}
-              codePlaceholder="(editable)"
+              codePlaceholder={FIELD_PLACEHOLDERS.outcomeCode}
               onChange={(peos) => setDraft((d) => ({ ...d, peos }))}
             />
             <EditableList
               title="Program outcomes (PO)"
               items={draft.pos}
-              codePlaceholder="(editable)"
+              codePlaceholder={FIELD_PLACEHOLDERS.outcomeCode}
               onChange={(pos) => setDraft((d) => ({ ...d, pos }))}
             />
             <EditableList
               title="Course outcomes (CO)"
               items={draft.cos}
-              codePlaceholder="(editable)"
+              codePlaceholder={FIELD_PLACEHOLDERS.outcomeCode}
               onChange={(cos) => setDraft((d) => ({ ...d, cos }))}
             />
           </>

@@ -9,7 +9,7 @@
  * New semester opens an anchored create panel under the trigger.
  */
 
-import { Plus, Trash2 } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
@@ -287,23 +287,30 @@ export function SemesterSwitcher({
                     role="option"
                     aria-selected={selected}
                     className={cn(
-                      "flex min-w-0 flex-1 flex-col items-start gap-0.5 px-space-3 py-space-2 text-left",
+                      "flex min-w-0 flex-1 items-start gap-space-2 px-space-3 py-space-2 text-left",
                       "hover:bg-bg-muted",
                       selected && "bg-accent-glass-bg",
                     )}
                     onClick={() => void handleSelect(s.id)}
                   >
-                    <span className="w-full truncate text-body-sm font-medium text-text-primary">
-                      {display}
+                    <span className="min-w-0 flex-1">
+                      <span className="block w-full truncate text-body-sm font-medium text-text-primary">
+                        {display}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-space-2 text-[11px] text-text-muted">
+                        <span>{yearLevelName(s.yearLevel)}</span>
+                        {past ? (
+                          <span className="rounded-full border border-border-default px-space-2 py-0.5 text-[10px] text-text-secondary">
+                            Past
+                          </span>
+                        ) : null}
+                      </span>
                     </span>
-                    <span className="flex flex-wrap items-center gap-space-2 text-[11px] text-text-muted">
-                      <span>{yearLevelName(s.yearLevel)}</span>
-                      {past ? (
-                        <span className="rounded-full border border-border-default px-space-2 py-0.5 text-[10px] text-text-secondary">
-                          Past
-                        </span>
-                      ) : null}
-                    </span>
+                    {selected ? (
+                      <span className="pt-0.5 text-status-success">
+                        <Check className="size-4" aria-hidden />
+                      </span>
+                    ) : null}
                   </button>
                   <button
                     type="button"

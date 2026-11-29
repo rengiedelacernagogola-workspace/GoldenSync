@@ -30,6 +30,7 @@ import {
 } from "@/lib/domain/schedule-subject-color";
 import type { ScheduleClassDto } from "@/lib/api/schedule";
 import { compactSelectClass } from "@/lib/ui/compact-field";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 export type ScheduleFormValues = {
@@ -479,7 +480,7 @@ export function ScheduleClassFormModal({
                 inputProps={{
                   value: values.courseCode,
                   onChange: (e) => setField("courseCode", e.target.value),
-                  placeholder: "e.g. ITE 14",
+                  placeholder: FIELD_PLACEHOLDERS.scheduleCode,
                   autoComplete: "off",
                   hasTrailingIcon: true,
                   trailingIcon: <FieldHint>Code</FieldHint>,
@@ -493,7 +494,7 @@ export function ScheduleClassFormModal({
                 inputProps={{
                   value: values.courseTitle,
                   onChange: (e) => setField("courseTitle", e.target.value),
-                  placeholder: "e.g. Integrative Programming",
+                  placeholder: FIELD_PLACEHOLDERS.scheduleTitle,
                   autoComplete: "off",
                   hasTrailingIcon: true,
                   trailingIcon: <FieldHint>Title</FieldHint>,
@@ -641,7 +642,7 @@ export function ScheduleClassFormModal({
                 inputProps={{
                   value: values.location,
                   onChange: (e) => setField("location", e.target.value),
-                  placeholder: "e.g. Lab 3 / Meet link",
+                  placeholder: FIELD_PLACEHOLDERS.scheduleRoom,
                   autoComplete: "off",
                   hasTrailingIcon: true,
                   trailingIcon: <FieldHint>Room</FieldHint>,

@@ -128,7 +128,7 @@ export function SignInResume({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex w-full max-w-md flex-col gap-space-6">
+    <div className="flex w-full max-w-md flex-col gap-space-4">
       {signOutError ? (
         <p className="text-ui text-status-error" role="alert">
           {signOutError}
@@ -137,35 +137,39 @@ export function SignInResume({ children }: { children: React.ReactNode }) {
       {showContinue ? (
         <div
           data-slot="gs-soft-lock-resume"
-          className="flex w-full flex-col gap-space-3 rounded-lg border border-border-strong bg-bg-muted p-space-5 shadow-hover"
+          className="flex w-full flex-col gap-space-4 rounded-lg border border-border-strong bg-bg-muted p-space-5 shadow-hover sm:p-space-6"
         >
-          <p className="text-heading-sm text-text-primary">Welcome back</p>
-          <p className="text-body-sm text-text-secondary">
-            You signed out less than {limits.SOFT_LOCK_GRACE_MINUTES} minutes
-            ago
-            {user?.primaryEmailAddress?.emailAddress
-              ? ` (${user.primaryEmailAddress.emailAddress})`
-              : ""}
-            . Continue without entering your password.
-          </p>
-          <Button
-            variant="Primary"
-            size="md"
-            className="w-full"
-            onClick={handleContinue}
-            disabled={switchingAccount}
-          >
-            Continue
-          </Button>
-          <Button
-            variant="Ghost"
-            size="md"
-            className="w-full"
-            onClick={handleUseAnotherAccount}
-            disabled={switchingAccount}
-          >
-            {switchingAccount ? "Switching…" : "Use another account"}
-          </Button>
+          <div className="flex flex-col gap-space-2 text-left">
+            <p className="text-heading-sm text-text-primary">Welcome back</p>
+            <p className="text-body-sm text-text-secondary">
+              You signed out less than {limits.SOFT_LOCK_GRACE_MINUTES} minutes
+              ago
+              {user?.primaryEmailAddress?.emailAddress
+                ? ` (${user.primaryEmailAddress.emailAddress})`
+                : ""}
+              . Continue without entering your password.
+            </p>
+          </div>
+          <div className="flex flex-col gap-space-2">
+            <Button
+              variant="Primary"
+              size="md"
+              className="w-full"
+              onClick={handleContinue}
+              disabled={switchingAccount}
+            >
+              Continue
+            </Button>
+            <Button
+              variant="Ghost"
+              size="md"
+              className="w-full"
+              onClick={handleUseAnotherAccount}
+              disabled={switchingAccount}
+            >
+              {switchingAccount ? "Switching…" : "Use another account"}
+            </Button>
+          </div>
         </div>
       ) : null}
       {/* WHAT: Clerk SignIn — used after hard logout (password + email OTP when MFA email is on). */}

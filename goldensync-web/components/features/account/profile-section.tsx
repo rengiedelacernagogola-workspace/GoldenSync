@@ -15,6 +15,7 @@ import { UserProfile, useUser } from "@clerk/nextjs";
 import * as React from "react";
 
 import { Button, Input } from "@/components/core";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 
 function birthdayFromMetadata(raw: unknown): string {
   if (raw == null || typeof raw !== "object" || Array.isArray(raw)) return "";
@@ -139,6 +140,7 @@ export function ProfileSection() {
               value={birthday}
               onChange={(e) => setBirthday(e.target.value)}
               aria-label="Birthday"
+              placeholder={FIELD_PLACEHOLDERS.dateOfBirth}
             />
           </label>
           <Button

@@ -19,16 +19,19 @@ export function LegalFooterLinks({
   return (
     <div
       data-slot="gs-legal-footer"
-      className={cn("flex flex-col gap-space-2", className)}
+      className={cn(
+        "flex w-full flex-col items-center gap-space-3 text-center",
+        className,
+      )}
     >
       {showDisclaimer ? (
-        <p className="text-pretty text-caption text-text-muted">
+        <p className="max-w-sm text-pretty text-caption text-text-muted">
           {INDEPENDENT_APP_DISCLAIMER}
         </p>
       ) : null}
       <nav
         aria-label="Legal"
-        className="flex flex-wrap items-center gap-x-space-3 gap-y-space-1 text-caption text-text-muted"
+        className="flex flex-wrap items-center justify-center gap-x-space-2 text-caption text-text-muted"
       >
         <Link
           href="/privacy"
@@ -36,6 +39,9 @@ export function LegalFooterLinks({
         >
           Privacy Notice
         </Link>
+        <span aria-hidden className="text-text-muted/60">
+          ·
+        </span>
         <Link
           href="/terms"
           className="underline-offset-2 hover:text-text-secondary hover:underline"
@@ -43,6 +49,7 @@ export function LegalFooterLinks({
           Terms of Use
         </Link>
       </nav>
+      <p className="text-caption text-text-muted">2026 GoldenSync</p>
     </div>
   );
 }

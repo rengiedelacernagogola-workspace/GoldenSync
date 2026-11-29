@@ -82,7 +82,7 @@ export function TopBar({
             onClick={onMenuClick}
             className="shrink-0"
           >
-            <Menu className="size-4" />
+            <Menu className="size-6" strokeWidth={2} />
           </Button>
         ) : null}
         <h1 className="truncate text-heading-xl text-text-primary sm:text-display-sm md:text-display-md">
@@ -102,7 +102,7 @@ export function TopBar({
             onClick={() => (onSearchClick ? onSearchClick() : openCommandPalette())}
             className="shrink-0"
           >
-            <Search className="size-4" />
+            <Search className="size-6" strokeWidth={2} />
           </Button>
         ) : null}
         <NotificationsMenu refreshKey={notificationsRefreshKey} />
@@ -117,8 +117,9 @@ export function TopBar({
             <SemesterPicker
               label={semesterLabel}
               open={semesterOpen}
+              iconOnly
               onClick={onSemesterClick}
-              className="max-w-[min(140px,32vw)] sm:max-w-[min(280px,40vw)]"
+              className="shrink-0"
             />
           )
         ) : null}
@@ -129,7 +130,7 @@ export function TopBar({
             onClick={onAddSubject}
             className="hidden md:inline-flex"
           >
-            <Plus className="size-4" aria-hidden />
+            <Plus className="size-5" aria-hidden />
             Add Subject
           </Button>
         ) : null}

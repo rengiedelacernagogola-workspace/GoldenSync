@@ -34,6 +34,7 @@ import { useLiveData } from "@/hooks/use-live-data";
 import { pushActivity } from "@/lib/activity/activity-log";
 import { fetchAllPlanNotes } from "@/lib/api/notes";
 import { isSemesterPast } from "@/lib/domain/semester-year";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import {
   appendSavedNote,
   archiveSavedNote,
@@ -291,7 +292,7 @@ function NotesBody() {
                       </label>
                       <Input
                         size="Compact"
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.noteTitle}
                         value={noteTitle}
                         onChange={(e) => {
                           setNotesSaved(false);
@@ -301,7 +302,7 @@ function NotesBody() {
                       />
                       <Input
                         size="Compact"
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.noteTopic}
                         value={topicName}
                         onChange={(e) => {
                           setNotesSaved(false);
@@ -316,7 +317,7 @@ function NotesBody() {
                         setNotesSaved(false);
                         setNotes(e.target.value);
                       }}
-                      placeholder="(editable)"
+                      placeholder={FIELD_PLACEHOLDERS.noteBody}
                       rows={6}
                       aria-label="Note body"
                     />

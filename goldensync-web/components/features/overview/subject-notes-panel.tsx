@@ -36,6 +36,7 @@ import {
   patchPlanNote,
   type PlanNoteDto,
 } from "@/lib/api/notes";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 type SortMode = "time" | "size";
@@ -357,7 +358,7 @@ export function SubjectNotesPanel({
             />
             <input
               type="search"
-              placeholder="Search notes…"
+              placeholder={FIELD_PLACEHOLDERS.notesSearch}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               disabled={!live}
@@ -448,14 +449,14 @@ export function SubjectNotesPanel({
               size="Compact"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.noteTitle}
               aria-label="New note title"
             />
             <Textarea
               rows={3}
               value={newBody}
               onChange={(e) => setNewBody(e.target.value)}
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.noteBody}
               aria-label="New note body"
             />
             <div className="flex gap-space-2">
@@ -515,12 +516,14 @@ export function SubjectNotesPanel({
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         aria-label="Edit note title"
+                        placeholder={FIELD_PLACEHOLDERS.noteTitle}
                       />
                       <Textarea
                         rows={4}
                         value={editBody}
                         onChange={(e) => setEditBody(e.target.value)}
                         aria-label="Edit note body"
+                        placeholder={FIELD_PLACEHOLDERS.noteBody}
                       />
                       <div className="flex gap-space-2">
                         <Button

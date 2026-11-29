@@ -23,6 +23,7 @@ import {
   serializeFaculty,
   type FacultyTitle,
 } from "@/lib/domain/faculty";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { compactSelectClass } from "@/lib/ui/compact-field";
 import { cn } from "@/lib/utils";
 
@@ -246,7 +247,7 @@ export function FacultyPanel({
                   disabled={saving}
                   onChange={(e) => setDraftName(e.target.value)}
                   aria-label="Instructor name"
-                  placeholder="(editable)"
+                  placeholder={FIELD_PLACEHOLDERS.instructorName}
                   className="w-full min-w-0"
                 />
               </label>
@@ -264,7 +265,7 @@ export function FacultyPanel({
               disabled={saving}
               onChange={(e) => setDraftCollege(e.target.value)}
               aria-label="College"
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.college}
               className="w-full min-w-0"
             />
           ) : (
@@ -280,7 +281,7 @@ export function FacultyPanel({
               disabled={saving}
               onChange={(e) => setDraftConsultation(e.target.value)}
               aria-label="Consultation"
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.consultationTime}
               className="w-full min-w-0"
             />
           ) : (
@@ -299,7 +300,7 @@ export function FacultyPanel({
               disabled={saving}
               onChange={(e) => setDraftHours(e.target.value)}
               aria-label="Estimated contact hours"
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.contactHours}
               className="w-full min-w-0"
             />
           ) : (

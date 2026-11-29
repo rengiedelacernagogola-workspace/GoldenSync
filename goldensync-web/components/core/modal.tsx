@@ -107,7 +107,7 @@ export function Modal({
           onClick={onClose}
           className="shrink-0"
         >
-          <X className="size-4" aria-hidden />
+          <X className="size-5" aria-hidden />
         </Button>
       </div>
 

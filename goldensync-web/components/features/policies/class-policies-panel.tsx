@@ -21,6 +21,7 @@ import {
   parsePoliciesDoc,
   serializePoliciesDoc,
 } from "@/lib/domain/course-spec";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 
 export type ClassPoliciesPanelProps = {
   subjectId: string;
@@ -143,7 +144,7 @@ export function ClassPoliciesPanel({
             disabled={saving}
             onChange={(e) => setDraft(e.target.value)}
             aria-label="Class policies"
-            placeholder="(editable)"
+            placeholder={FIELD_PLACEHOLDERS.policies}
             className="w-full min-w-0"
           />
         ) : (

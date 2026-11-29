@@ -33,6 +33,7 @@ import {
   type FacultyTitle,
 } from "@/lib/domain/faculty";
 import { compactSelectClass } from "@/lib/ui/compact-field";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 
 export type SubjectCardEditValues = {
   title: string;
@@ -293,6 +294,7 @@ export function SubjectCardEditModal({
                     required
                     inputProps={{
                       value: title,
+                      placeholder: FIELD_PLACEHOLDERS.subjectTitle,
                       onChange: (e) => setTitle(e.target.value),
                     }}
                   />
@@ -304,6 +306,7 @@ export function SubjectCardEditModal({
                       min: 0,
                       step: "0.5",
                       value: units,
+                      placeholder: FIELD_PLACEHOLDERS.units,
                       onChange: (e) => setUnits(e.target.value),
                     }}
                   />
@@ -311,7 +314,7 @@ export function SubjectCardEditModal({
                     label="Prerequisite"
                     inputProps={{
                       value: prerequisite,
-                      placeholder: "e.g. ITE 13",
+                      placeholder: FIELD_PLACEHOLDERS.prerequisite,
                       onChange: (e) => setPrerequisite(e.target.value),
                     }}
                   />
@@ -320,7 +323,7 @@ export function SubjectCardEditModal({
                     helper="Optional label (semester dates come from the semester)."
                     inputProps={{
                       value: effectivity,
-                      placeholder: "e.g. AY 2026–2027",
+                      placeholder: FIELD_PLACEHOLDERS.effectivity,
                       onChange: (e) => setEffectivity(e.target.value),
                     }}
                   />
@@ -347,6 +350,7 @@ export function SubjectCardEditModal({
                       label="Instructor name"
                       inputProps={{
                         value: facultyName,
+                        placeholder: FIELD_PLACEHOLDERS.instructorName,
                         onChange: (e) => setFacultyName(e.target.value),
                       }}
                     />
@@ -355,6 +359,7 @@ export function SubjectCardEditModal({
                     label="College"
                     inputProps={{
                       value: college,
+                      placeholder: FIELD_PLACEHOLDERS.college,
                       onChange: (e) => setCollege(e.target.value),
                     }}
                   />
@@ -362,7 +367,7 @@ export function SubjectCardEditModal({
                     label="Consultation time"
                     inputProps={{
                       value: consultation,
-                      placeholder: "e.g. Mon 1–3 PM",
+                      placeholder: FIELD_PLACEHOLDERS.consultationTime,
                       onChange: (e) => setConsultation(e.target.value),
                     }}
                   />
@@ -374,7 +379,7 @@ export function SubjectCardEditModal({
                       min: 0,
                       step: "1",
                       value: hours,
-                      placeholder: "e.g. 54",
+                      placeholder: FIELD_PLACEHOLDERS.contactHours,
                       onChange: (e) => setHours(e.target.value),
                     }}
                   />

@@ -50,9 +50,9 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       onClick={() => setMode(toggleTheme())}
     >
       {mode === "dark" ? (
-        <Sun className="size-4" aria-hidden />
+        <Sun className="size-6" strokeWidth={2} aria-hidden />
       ) : (
-        <Moon className="size-4" aria-hidden />
+        <Moon className="size-6" strokeWidth={2} aria-hidden />
       )}
     </Button>
   );

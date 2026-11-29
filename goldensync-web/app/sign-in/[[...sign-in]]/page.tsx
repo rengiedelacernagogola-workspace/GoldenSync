@@ -3,7 +3,6 @@ import { SignIn } from "@clerk/nextjs";
 import { Suspense } from "react";
 
 import { SignInResume } from "@/components/auth/sign-in-resume";
-import { AuthMarketingPanel } from "@/components/features/auth/auth-marketing-panel";
 import { LegalFooterLinks } from "@/components/legal/legal-footer-links";
 
 /**
@@ -15,11 +14,8 @@ import { LegalFooterLinks } from "@/components/legal/legal-footer-links";
 export default function SignInPage() {
   return (
     <div className="bg-ambient flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden bg-bg-base">
-      {/* SCREEN: Brand story and feature bullets — full viewport width. */}
-      <AuthMarketingPanel />
-
       {/* WHAT: Soft-lock resume + Clerk-hosted sign-in. HOW: appearance vars match GoldenSync tokens. */}
-      <div className="flex w-full min-w-0 flex-1 items-start justify-center px-space-4 pb-space-8 sm:px-space-8 sm:pb-space-10">
+      <div className="flex w-full min-w-0 flex-1 items-center justify-center px-space-4 py-space-8 sm:px-space-8 sm:py-space-10">
         <Suspense
           fallback={
             <p className="text-body-sm text-text-muted">Loading sign in…</p>

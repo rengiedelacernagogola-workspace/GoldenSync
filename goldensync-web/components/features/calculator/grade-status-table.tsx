@@ -19,11 +19,12 @@ import {
   DEFAULT_GRADING_TEMPLATE,
   type GradeStatusRow,
 } from "@/lib/domain/grading-template";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 const cellTextarea = cn(
   "box-border w-full min-w-0 max-w-full min-h-[2.5rem] resize-y rounded-sm border border-transparent bg-transparent px-1.5 py-1",
-  "text-[11px] font-medium leading-snug tracking-tight break-words text-text-primary outline-none",
+  "text-ui font-medium leading-snug tracking-tight break-words text-text-primary outline-none",
   "transition-[border-color,background-color] placeholder:text-text-muted",
   "hover:border-border-subtle focus:border-border-focus focus:bg-bg-subtle",
 );
@@ -76,10 +77,10 @@ export function GradeStatusTable({ rows, onChange }: GradeStatusTableProps) {
         <table className="w-full table-fixed border-collapse text-left">
           <thead>
             <tr className="border-b border-border-subtle bg-bg-subtle">
-              <th className="w-[42%] px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+              <th className="w-[42%] px-space-2 py-space-2 text-overline font-semibold text-text-muted">
                 Grade Status
               </th>
-              <th className="w-[42%] px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+              <th className="w-[42%] px-space-2 py-space-2 text-overline font-semibold text-text-muted">
                 Disposition
               </th>
               <th className="w-10 px-space-1 py-space-2" aria-label="Actions" />
@@ -96,7 +97,7 @@ export function GradeStatusTable({ rows, onChange }: GradeStatusTableProps) {
                     aria-label="Grade status"
                     className={cellTextarea}
                     value={row.status}
-                    placeholder="(editable)"
+                    placeholder={FIELD_PLACEHOLDERS.gradeStatus}
                     onChange={(e) =>
                       updateRow(row.id, { status: e.target.value })
                     }
@@ -108,7 +109,7 @@ export function GradeStatusTable({ rows, onChange }: GradeStatusTableProps) {
                     aria-label="Disposition"
                     className={cellTextarea}
                     value={row.disposition}
-                    placeholder="(editable)"
+                    placeholder={FIELD_PLACEHOLDERS.gradeDisposition}
                     onChange={(e) =>
                       updateRow(row.id, { disposition: e.target.value })
                     }

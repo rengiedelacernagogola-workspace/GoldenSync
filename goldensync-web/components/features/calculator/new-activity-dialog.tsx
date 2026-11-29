@@ -19,6 +19,7 @@ import { Chip } from "@/components/core/chip";
 import { FormField } from "@/components/core/form-field";
 import { Modal } from "@/components/core/modal";
 import { appendixA } from "@/copy";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 
 // WHAT: Fixed course-outcome codes shown as selectable Chips in the form.
 const OUTCOMES = ["CO1", "CO2", "CO3", "CO4"] as const;
@@ -97,6 +98,7 @@ export function NewActivityDialog({
                 required
                 inputProps={{
                   value: label,
+                  placeholder: FIELD_PLACEHOLDERS.activityLabel,
                   onChange: (e) => setLabel(e.target.value),
                 }}
               />
@@ -106,6 +108,7 @@ export function NewActivityDialog({
                 inputProps={{
                   value: maxScore,
                   inputMode: "decimal",
+                  placeholder: FIELD_PLACEHOLDERS.activityMax,
                   onChange: (e) => setMaxScore(e.target.value),
                 }}
               />

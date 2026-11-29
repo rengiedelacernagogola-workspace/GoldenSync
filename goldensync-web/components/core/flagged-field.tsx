@@ -3,20 +3,21 @@
 // WHAT: Text field marked doubtful after PDF import — user can fix the value.
 // SCREEN: Add Subject review rows with warning tint and "Check this value".
 // HOW: Core Input + alert icon; caption always visible (never color alone).
-// KEEP: Expose a real input; placeholder "(editable)" when empty.
+// KEEP: Expose a real input; example placeholder when empty.
 // EDIT: Warning styles and flagCaption here — not in add-subject feature code.
 // RISK: Medium — must keep visible text for the flag (a11y).
 
 /**
  * FlaggedField — PDF-prefilled doubtful field (Figma `40:1411`, UI-048).
  * FLOW: Add Subject review → warning tint + "Check this value" (never color alone).
- * RULE: Input exposed; Empty placeholder "(editable)".
+ * RULE: Input exposed; empty shows example guide placeholder.
  */
 
 import { TriangleAlert } from "lucide-react";
 import * as React from "react";
 
 import { Input } from "@/components/core/input";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 export interface FlaggedFieldProps
@@ -36,7 +37,7 @@ export function FlaggedField({
   flagCaption = "Check this value",
   id: idProp,
   disabled,
-  placeholder = "(editable)",
+  placeholder = FIELD_PLACEHOLDERS.prerequisite,
   ...props
 }: FlaggedFieldProps) {
   const reactId = React.useId();
@@ -53,7 +54,7 @@ export function FlaggedField({
     >
       <label
         htmlFor={inputId}
-        className="text-body-sm font-medium text-text-secondary"
+        className="text-ui font-medium text-text-secondary"
       >
         {label}
       </label>

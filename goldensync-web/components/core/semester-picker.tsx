@@ -22,6 +22,8 @@ export interface SemesterPickerProps
   label?: string;
   /** Open popover state (Figma Active). */
   open?: boolean;
+  /** Compact trigger: calendar icon only (no text/chevron). */
+  iconOnly?: boolean;
 }
 
 /**
@@ -32,24 +34,31 @@ export function SemesterPicker({
   className,
   label = "1st Semester AY 2026–2027",
   open = false,
+  iconOnly = false,
   disabled = false,
   type = "button",
   ...props
 }: SemesterPickerProps) {
+  const buttonLabel = iconOnly ? "Open semester list" : label;
+
   return (
     <button
       type={type}
       disabled={disabled}
       aria-haspopup="listbox"
       aria-expanded={open}
+      aria-label={buttonLabel}
+      title={buttonLabel}
       data-slot="gs-semester-picker"
       data-state={open ? "open" : "closed"}
       className={cn(
-        "inline-flex min-h-11 w-[280px] max-w-full items-center gap-space-2",
+        "inline-flex min-h-11 max-w-full items-center gap-space-2",
         "rounded-md border px-space-3 py-space-2 outline-none",
         "transition-[background-color,border-color,opacity] duration-150 ease-out",
         "text-body-sm font-medium text-text-primary",
         "focus-visible:border-2 focus-visible:border-border-focus",
+        iconOnly && "size-11 min-w-11 justify-center px-0",
+        !iconOnly && "w-[280px]",
         disabled
           ? "cursor-not-allowed border-border-default bg-bg-subtle opacity-40"
           : open
@@ -64,12 +73,16 @@ export function SemesterPicker({
         className="size-4 shrink-0 text-text-secondary"
         strokeWidth={1.75}
       />
-      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-      <ChevronsUpDown
-        aria-hidden
-        className="size-4 shrink-0 text-text-muted"
-        strokeWidth={1.75}
-      />
+      {!iconOnly ? (
+        <>
+          <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+          <ChevronsUpDown
+            aria-hidden
+            className="size-4 shrink-0 text-text-muted"
+            strokeWidth={1.75}
+          />
+        </>
+      ) : null}
     </button>
   );
 }

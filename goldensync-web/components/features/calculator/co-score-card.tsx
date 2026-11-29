@@ -18,11 +18,12 @@ import {
   formatPct,
   type CoScoreResult,
 } from "@/lib/domain/co-grade-calculator";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 const cellInput = cn(
   "box-border w-full min-w-0 max-w-full rounded-sm border border-transparent bg-transparent px-1 py-0.5",
-  "text-[11px] font-medium leading-snug tracking-tight text-text-primary outline-none",
+  "text-ui font-medium leading-snug tracking-tight text-text-primary outline-none",
   "transition-[border-color,background-color] placeholder:text-text-muted",
   "hover:border-border-subtle focus:border-border-focus focus:bg-bg-subtle",
 );
@@ -58,19 +59,19 @@ export function CoScoreCard({
           <table className="w-full min-w-[560px] table-fixed border-collapse text-left">
             <thead>
               <tr className="border-b border-border-subtle bg-bg-subtle">
-                <th className="min-w-0 px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <th className="min-w-0 px-space-2 py-space-2 text-overline font-semibold text-text-muted">
                   Assessment Task
                 </th>
-                <th className="w-[88px] px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <th className="w-[88px] px-space-2 py-space-2 text-overline font-semibold text-text-muted">
                   Max Score
                 </th>
-                <th className="w-[88px] px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <th className="w-[88px] px-space-2 py-space-2 text-overline font-semibold text-text-muted">
                   Your Score
                 </th>
-                <th className="w-[88px] px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <th className="w-[88px] px-space-2 py-space-2 text-overline font-semibold text-text-muted">
                   Weight
                 </th>
-                <th className="w-[100px] px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <th className="w-[100px] px-space-2 py-space-2 text-overline font-semibold text-text-muted">
                   Weighted Score
                 </th>
               </tr>
@@ -84,7 +85,7 @@ export function CoScoreCard({
                     key={task.taskId}
                     className="border-b border-border-subtle align-middle last:border-b-0"
                   >
-                    <td className="min-w-0 px-space-2 py-space-2 text-[11px] font-medium text-text-primary">
+                    <td className="min-w-0 px-space-2 py-space-2 text-ui font-medium text-text-primary">
                       {task.task || "—"}
                     </td>
                     <td className="min-w-0 p-space-1">
@@ -114,21 +115,21 @@ export function CoScoreCard({
                             "border-status-error focus:border-status-error",
                         )}
                         value={yourScores[task.taskId] ?? ""}
-                        placeholder="0"
+                        placeholder={FIELD_PLACEHOLDERS.scoreZero}
                         onChange={(e) =>
                           onYourScoreChange(task.taskId, e.target.value)
                         }
                       />
                       {overMax ? (
-                        <p className="mt-0.5 text-[10px] text-status-error">
+                        <p className="mt-0.5 text-ui-sm text-status-error">
                           Max {task.maxScore}
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-space-2 py-space-2 text-[11px] text-text-secondary">
+                    <td className="px-space-2 py-space-2 text-ui text-text-secondary">
                       {formatPct(task.weightPercent, 2)}%
                     </td>
-                    <td className="px-space-2 py-space-2 text-[11px] font-medium tabular-nums text-text-primary">
+                    <td className="px-space-2 py-space-2 text-ui font-medium tabular-nums text-text-primary">
                       {formatPct(task.weightedScore)}
                     </td>
                   </tr>
@@ -139,7 +140,7 @@ export function CoScoreCard({
         </div>
 
         <div className="flex w-full min-w-0 flex-col gap-space-3 rounded-md border border-border-subtle bg-bg-subtle/50 p-space-3">
-          <div className="flex flex-wrap items-center gap-x-space-4 gap-y-space-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-x-space-4 gap-y-space-2 text-ui">
             <p className="text-text-secondary">
               CO Average:{" "}
               <span className="font-semibold tabular-nums text-text-primary">

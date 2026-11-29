@@ -10,6 +10,8 @@
  * Button — Figma `Button` `5:161`.
  * UI-010: Variant Primary|Secondary|Ghost|Destructive|IconOnly · Size sm 36 / md 44 / lg 52.
  * Hierarchy: Primary = highest contrast fill; Secondary = clear outline; Destructive = red outline.
+ * Icons: Lucide/SVG glyphs default size-5 (20×20) for sm/md/lg — hit targets stay 36/44/52.
+ * Exception: TopBar chrome (search/bell/theme/menu/streak) may use size-6 for clarity.
  * IconOnly is md only (Figma omits sm/lg). Loading keeps width; spinner replaces label.
  */
 
@@ -50,8 +52,8 @@ const buttonVariants = cva(
       },
       size: {
         /* sm: comfortable 36px + extra-small horizontal pad around centered label */
-        sm: "h-9 min-h-9 px-space-3 text-ui [&_svg:not([class*='size-'])]:size-3.5",
-        md: "h-11 min-h-11 px-space-4 text-body-sm [&_svg:not([class*='size-'])]:size-4",
+        sm: "h-9 min-h-9 px-space-3 text-ui [&_svg:not([class*='size-'])]:size-5",
+        md: "h-11 min-h-11 px-space-4 text-body-sm [&_svg:not([class*='size-'])]:size-5",
         lg: "h-[52px] min-h-[52px] px-space-6 text-body-md [&_svg:not([class*='size-'])]:size-5",
       },
     },
@@ -125,7 +127,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {loading ? (
           <Loader2
-            className="size-4 animate-spin"
+            className="size-5 animate-spin"
             aria-hidden
             data-testid="button-spinner"
           />

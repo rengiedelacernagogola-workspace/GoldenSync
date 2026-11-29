@@ -21,12 +21,13 @@ import {
   DEFAULT_GRADING_TEMPLATE,
   type CoAssessmentGroup,
 } from "@/lib/domain/grading-template";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 // WHAT: Shared input styling for table cells (hover/focus borders).
 const cellInput = cn(
   "box-border w-full min-w-0 max-w-full rounded-sm border border-transparent bg-transparent px-1 py-0.5",
-  "text-[11px] font-medium leading-snug tracking-tight text-text-primary outline-none",
+  "text-ui font-medium leading-snug tracking-tight text-text-primary outline-none",
   "transition-[border-color,background-color] placeholder:text-text-muted",
   "hover:border-border-subtle focus:border-border-focus focus:bg-bg-subtle",
 );
@@ -162,7 +163,7 @@ export function CoAssessmentTable({
                   <th
                     key={col.full || `a-${i}`}
                     className={cn(
-                      "px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap text-text-muted",
+                      "px-space-2 py-space-2 text-overline font-semibold whitespace-nowrap text-text-muted",
                       (i === 0 || i === 1) &&
                         "w-[72px] px-space-1 text-center",
                       i === 2 && "min-w-0",
@@ -203,7 +204,7 @@ export function CoAssessmentTable({
                                 "w-14 text-center font-semibold",
                               )}
                               value={group.code}
-                              placeholder="(editable)"
+                              placeholder={FIELD_PLACEHOLDERS.coCode}
                               onChange={(e) =>
                                 updateGroup(group.id, { code: e.target.value })
                               }
@@ -238,7 +239,7 @@ export function CoAssessmentTable({
                               "mx-auto block w-14 text-center",
                             )}
                             value={group.weightPercent}
-                            placeholder="(editable)"
+                            placeholder={FIELD_PLACEHOLDERS.coWeight}
                             onChange={(e) =>
                               updateGroup(group.id, {
                                 weightPercent: e.target.value,
@@ -253,7 +254,7 @@ export function CoAssessmentTable({
                         aria-label="Assessment task"
                         className={cellInput}
                         value={task.task}
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.taskName}
                         onChange={(e) =>
                           updateTask(group.id, task.id, {
                             task: e.target.value,
@@ -266,7 +267,7 @@ export function CoAssessmentTable({
                         aria-label="Task weight"
                         className={cellInput}
                         value={task.weight}
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.taskWeight}
                         onChange={(e) =>
                           updateTask(group.id, task.id, {
                             weight: e.target.value,
@@ -279,7 +280,7 @@ export function CoAssessmentTable({
                         aria-label="Final weight"
                         className={cellInput}
                         value={task.finalWeight}
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.finalWeight}
                         onChange={(e) =>
                           updateTask(group.id, task.id, {
                             finalWeight: e.target.value,
@@ -292,7 +293,7 @@ export function CoAssessmentTable({
                         aria-label="Domain C/P/A"
                         className={cn(cellInput, "text-center")}
                         value={task.domain}
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.domainCpa}
                         onChange={(e) =>
                           updateTask(group.id, task.id, {
                             domain: e.target.value,
@@ -326,7 +327,7 @@ export function CoAssessmentTable({
               "rounded-md border border-border-subtle px-space-2 py-space-2 italic",
             )}
             value={domainNote}
-            placeholder="(editable)"
+            placeholder={FIELD_PLACEHOLDERS.domainNote}
             onChange={(e) => onChangeDomainNote(e.target.value)}
             aria-label="Domain evaluation note"
           />

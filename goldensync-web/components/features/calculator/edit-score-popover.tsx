@@ -20,6 +20,7 @@ import { Input } from "@/components/core/input";
 import { Popover } from "@/components/core/menu";
 import { appendixA } from "@/copy";
 import { isAcceptableYourScoreInput } from "@/lib/domain/co-grade-calculator";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 export interface EditScorePopoverProps {
@@ -117,7 +118,7 @@ export function EditScorePopover({
             value={score}
             invalid={isInvalid}
             inputMode="decimal"
-            placeholder="—"
+            placeholder={FIELD_PLACEHOLDERS.scoreValue}
             className="flex-1 text-center font-mono"
             onChange={(e) => {
               const next = e.target.value;

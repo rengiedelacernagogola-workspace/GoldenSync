@@ -33,6 +33,7 @@ import { Card } from "@/components/core/card";
 import { MenuItem } from "@/components/core/menu-item";
 import { Popover } from "@/components/core/menu";
 import { limits } from "@/lib/config/limits";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 export interface PlanNoteItem {
@@ -299,7 +300,7 @@ export function NotesLibraryCard({
                   aria-selected={selected}
                   className={cn(
                     "flex min-w-0 flex-1 items-center justify-center gap-space-1 rounded-md px-space-2 py-space-2",
-                    "text-[10px] font-medium tracking-tight outline-none transition-colors",
+                    "text-ui-sm font-medium tracking-tight outline-none transition-colors",
                     "hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus",
                     selected
                       ? "bg-bg-muted text-accent-primary"
@@ -320,7 +321,7 @@ export function NotesLibraryCard({
           </div>
           {view !== "active" ? (
             <div className="flex items-center justify-between gap-space-2">
-              <p className="text-[10px] tracking-tight text-text-muted">
+              <p className="text-ui-sm tracking-tight text-text-muted">
                 {view === "deleted"
                   ? `Deleted notes are kept ${limits.NOTE_SOFT_DELETE_DAYS} days, then permanently removed.`
                   : view === "history"
@@ -329,14 +330,14 @@ export function NotesLibraryCard({
               </p>
               <button
                 type="button"
-                className="shrink-0 text-[10px] font-medium tracking-tight text-accent-primary outline-none hover:underline focus-visible:underline"
+                className="shrink-0 text-ui-sm font-medium tracking-tight text-accent-primary outline-none hover:underline focus-visible:underline"
                 onClick={() => setView("active")}
               >
                 Back to all
               </button>
             </div>
           ) : (
-            <p className="text-[10px] tracking-tight text-text-muted">
+            <p className="text-ui-sm tracking-tight text-text-muted">
               Trash keeps notes {limits.NOTE_SOFT_DELETE_DAYS} days before
               permanent delete.
             </p>
@@ -446,11 +447,11 @@ export function NotesLibraryCard({
             />
             <input
               type="search"
-              placeholder="Search…"
+              placeholder={FIELD_PLACEHOLDERS.notesLibrarySearch}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search notes"
-              className="min-w-0 flex-1 bg-transparent text-[11px] font-medium leading-snug tracking-tight text-text-primary outline-none placeholder:text-[11px] placeholder:tracking-tight placeholder:text-text-muted"
+              className="min-w-0 flex-1 bg-transparent text-ui font-medium leading-snug tracking-tight text-text-primary outline-none placeholder:text-ui placeholder:tracking-tight placeholder:text-text-muted"
             />
             <div
               className="flex shrink-0 items-center gap-0.5 border-l border-border-subtle pl-space-1"
@@ -496,7 +497,7 @@ export function NotesLibraryCard({
             </div>
           </div>
           {view === "active" ? (
-            <span className="shrink-0 text-[10px] font-medium tracking-tight text-text-muted">
+            <span className="shrink-0 text-ui-sm font-medium tracking-tight text-text-muted">
               {pinnedCount}/3
             </span>
           ) : null}
@@ -507,7 +508,7 @@ export function NotesLibraryCard({
           aria-label={title}
         >
           {filtered.length === 0 ? (
-            <li className="rounded-md border border-border-subtle bg-bg-subtle px-space-3 py-space-4 text-[11px] tracking-tight text-text-muted">
+            <li className="rounded-md border border-border-subtle bg-bg-subtle px-space-3 py-space-4 text-ui tracking-tight text-text-muted">
               {emptyCopy}
             </li>
           ) : (
@@ -531,16 +532,16 @@ export function NotesLibraryCard({
                   <div className="flex w-full items-start gap-space-2 p-space-3">
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <div className="flex flex-wrap items-center gap-space-2">
-                        <span className="text-[11px] font-semibold tracking-tight text-text-primary">
+                        <span className="text-ui font-semibold tracking-tight text-text-primary">
                           {note.title.trim() || `Week ${note.weekNumber}`}
                         </span>
                         {note.subjectCode ? (
-                          <span className="truncate text-[10px] font-medium tracking-tight text-accent-primary">
+                          <span className="truncate text-ui-sm font-medium tracking-tight text-accent-primary">
                             {note.subjectCode}
                           </span>
                         ) : null}
                         {note.topic ? (
-                          <span className="truncate text-[10px] tracking-tight text-text-muted">
+                          <span className="truncate text-ui-sm tracking-tight text-text-muted">
                             {note.topic}
                           </span>
                         ) : null}
@@ -559,13 +560,13 @@ export function NotesLibraryCard({
                           </Badge>
                         ) : null}
                       </div>
-                      <p className="line-clamp-2 text-[11px] leading-snug tracking-tight text-text-secondary">
+                      <p className="line-clamp-2 text-ui leading-snug tracking-tight text-text-secondary">
                         {note.body}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-space-1">
                       {note.readOnly ? (
-                        <span className="text-[10px] tracking-tight text-text-muted">
+                        <span className="text-ui-sm tracking-tight text-text-muted">
                           View only
                         </span>
                       ) : shelved ? (
