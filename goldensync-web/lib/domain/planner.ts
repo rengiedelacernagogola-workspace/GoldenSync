@@ -20,7 +20,7 @@ export type WeekStateKind =
 export type PlannerSemester = {
   startDateISO: string; // YYYY-MM-DD
   endDateISO: string;
-  skippedWeeks: number[];
+  skippedWeeks: readonly number[];
 };
 
 export type PlannerPlanWeek = {

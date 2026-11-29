@@ -67,7 +67,7 @@ export function summarizeThisWeekPlan(input: {
   subjectCode?: string;
   todayISO?: string;
   /** Semester skipped week numbers (holidays / no-class). */
-  skippedWeeks?: number[];
+  skippedWeeks?: readonly number[];
 }): ThisWeekPlanSummary {
   const todayISO = input.todayISO ?? manilaTodayISO();
   if (!input.startDateISO || !input.endDateISO) {
