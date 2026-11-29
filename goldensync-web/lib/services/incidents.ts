@@ -28,7 +28,7 @@ export async function createSecurityIncident(
     status: (input.status ?? "open").trim() || "open",
     evidenceNote: input.evidenceNote?.trim() || null,
     reportedAt: input.reportedAt ?? null,
-    metadata: input.metadata ?? null,
+    metadata: structuredClone(input.metadata ?? null) as never,
   });
 
   await db.orm.public.AuditLog.create({
@@ -36,7 +36,7 @@ export async function createSecurityIncident(
     action: "security.incident",
     entity: "SecurityIncident",
     entityId: row.id,
-    metadata: { status: row.status },
+    metadata: structuredClone({ status: row.status }) as never,
   });
 
   return {
