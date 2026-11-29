@@ -221,7 +221,8 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
               </p>
               <SegmentedControl
                 className="w-full [&_[data-slot=gs-segment]]:flex-1"
-                aria-label="Age"
+                aria-label="Age (required)"
+                aria-required={true}
                 options={[...AGE_OPTIONS]}
                 value={ageBand}
                 onValueChange={(v) => {
@@ -237,7 +238,8 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
                 <ConsentCheckRow
                   checked={guardianAttested}
                   onCheckedChange={setGuardianAttested}
-                  ariaLabel="Parent or guardian attestation"
+                  required
+                  ariaLabel="Parent or guardian attestation (required)"
                 >
                   A parent or guardian knows I use GoldenSync (attestation for
                   v1; full guardian consent flow may be added later).
@@ -247,7 +249,8 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
               <ConsentCheckRow
                 checked={corePrivacy}
                 onCheckedChange={setCorePrivacy}
-                ariaLabel="Accept Privacy Notice"
+                required
+                ariaLabel="Accept Privacy Notice (required)"
               >
                 I have read the Privacy Notice and agree to processing needed to
                 provide GoldenSync (required).
@@ -290,11 +293,13 @@ function ConsentCheckRow({
   checked,
   onCheckedChange,
   ariaLabel,
+  required = false,
   children,
 }: {
   checked: boolean;
   onCheckedChange: (next: boolean) => void;
   ariaLabel: string;
+  required?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -304,6 +309,7 @@ function ConsentCheckRow({
         checked={checked}
         onCheckedChange={(next) => onCheckedChange(next === true)}
         aria-label={ariaLabel}
+        aria-required={required || undefined}
         className="shrink-0"
       />
       <p className="min-w-0 flex-1 pt-space-2 text-body-sm text-text-secondary">
