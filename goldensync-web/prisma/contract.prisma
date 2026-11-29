@@ -218,10 +218,13 @@ model ManualChecklistItem {
   detail    String
   done      Boolean
   position  Int
+  /// Optional calendar due date (UTC instant; UI uses Asia/Manila YYYY-MM-DD).
+  dueAt     DateTime?
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 
   @@index([subjectId, position])
+  @@index([subjectId, dueAt])
 }
 
 model ActivityEvent {
@@ -254,6 +257,8 @@ model ScheduleClass {
   endTime     String
   location    String
   mode        pg.enum(ScheduleMode)
+  /// Palette key (red|orange|…|gold) — unique per distinct course for the user.
+  colorKey    String
   createdAt   DateTime             @default(now()) @onCreate(now())
   updatedAt   temporal.UpdatedAt
 

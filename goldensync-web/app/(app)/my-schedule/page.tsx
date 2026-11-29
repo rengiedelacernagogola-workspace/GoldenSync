@@ -23,7 +23,10 @@ import {
   ScheduleClassFormModal,
   type ScheduleFormValues,
 } from "@/components/features/schedule/schedule-class-form-modal";
-import { SchedulePanel } from "@/components/features/schedule/schedule-panel";
+import {
+  SchedulePanel,
+  type ScheduleCourseEnrichment,
+} from "@/components/features/schedule/schedule-panel";
 import { useLiveData } from "@/hooks/use-live-data";
 import { ApiClientError } from "@/lib/api/client";
 import {
@@ -33,7 +36,14 @@ import {
   updateScheduleClass,
   type ScheduleClassDto,
 } from "@/lib/api/schedule";
+import { fetchSubjectDetail } from "@/lib/api/subjects";
 import { performSoftLogout } from "@/lib/auth/soft-lock";
+import { normalizeCourseCode } from "@/lib/domain/course-code";
+import {
+  formatInstructorName,
+  latestOngoingTask,
+  parseFaculty,
+} from "@/lib/domain/faculty";
 import { pathForNav } from "@/lib/nav";
 import { useProtoActions } from "@/state";
 
@@ -58,6 +68,10 @@ function MyScheduleBody() {
   const [deleting, setDeleting] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const [toasts, setToasts] = React.useState<ToastItem[]>([]);
+  /** WHAT: Instructor + ongoing topic keyed by normalized course code. */
+  const [enrichmentByCourseNorm, setEnrichmentByCourseNorm] = React.useState<
+    Record<string, ScheduleCourseEnrichment>
+  >({});
 
   const active = live.subjects[0]
     ? {
@@ -109,18 +123,68 @@ function MyScheduleBody() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload on sign-in / live ready only
   }, [live.ready, isSignedIn]);
 
+  // WHAT: Match schedule course codes → live subjects; load faculty + latest plan topic.
+  React.useEffect(() => {
+    if (!isSignedIn || !live.ready || live.subjects.length === 0) {
+      setEnrichmentByCourseNorm({});
+      return;
+    }
+    const normsNeeded = new Set(
+      classes.map((c) => normalizeCourseCode(c.courseCode)).filter(Boolean),
+    );
+    if (normsNeeded.size === 0) {
+      setEnrichmentByCourseNorm({});
+      return;
+    }
+    const matched = live.subjects.filter((s) =>
+      normsNeeded.has(s.courseCodeNorm || normalizeCourseCode(s.courseCode)),
+    );
+    if (matched.length === 0) {
+      setEnrichmentByCourseNorm({});
+      return;
+    }
+
+    let cancelled = false;
+    const handle = window.setTimeout(() => {
+      void (async () => {
+        const next: Record<string, ScheduleCourseEnrichment> = {};
+        await Promise.all(
+          matched.map(async (s) => {
+            const norm =
+              s.courseCodeNorm || normalizeCourseCode(s.courseCode);
+            try {
+              const detail = await fetchSubjectDetail(s.id);
+              const faculty = parseFaculty(detail.faculty ?? s.faculty);
+              next[norm] = {
+                instructorLabel: formatInstructorName(faculty) || "—",
+                latestTopic: latestOngoingTask({
+                  checklist: detail.checklist,
+                  planWeeks: detail.planWeeks,
+                }),
+              };
+            } catch {
+              const faculty = parseFaculty(s.faculty);
+              next[norm] = {
+                instructorLabel: formatInstructorName(faculty) || "—",
+                latestTopic: "—",
+              };
+            }
+          }),
+        );
+        if (!cancelled) setEnrichmentByCourseNorm(next);
+      })();
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
+  }, [classes, isSignedIn, live.ready, live.subjects]);
+
   function handleNav(id: SidebarActiveId) {
     if (id === "logout") {
       setSessionActive(false);
       performSoftLogout((url) => router.push(url));
-      return;
-    }
-    // Archive / Delete need Overview confirmation flows — not wired on this page.
-    if (id === "archive-subject" || id === "delete-subject") {
-      if (active?.id) {
-        router.push(`/subjects/${active.id}/overview`);
-        pushToast("Open Overview to archive or delete a subject.", "Info");
-      }
       return;
     }
     const path = pathForNav(id, active?.id);
@@ -220,6 +284,7 @@ function MyScheduleBody() {
               classes={classes}
               loading={loading}
               loadError={loadError}
+              enrichmentByCourseNorm={enrichmentByCourseNorm}
               onRetry={() => void reload()}
               onAdd={openAdd}
               onEdit={openEdit}

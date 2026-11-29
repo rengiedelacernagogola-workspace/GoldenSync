@@ -23,7 +23,7 @@ export const appendixA = {
     resetSuccess: "Password changed. Please log in.",
   },
   addSubject: {
-    capReached: "Limit reached. Archive or delete a subject first.",
+    capReached: "Subject limit reached.",
     uploadPrompt: "Select or drop the syllabus PDF (CSU F-CID-009).",
     scannedOrTimeout:
       "PARSE_TIMEOUT or PDF_SCANNED (looks like a scan). Retry, or use the Manual tab.",
@@ -39,7 +39,7 @@ export const appendixA = {
     emptySwitcher: "Add your first subject.",
   },
   modules: {
-    emptyModule: "Not in this syllabus. Edit subject to add it.",
+    emptyModule: "Not in this syllabus.",
     thisWeek:
       "BEFORE_START: starts in N days, Week 1 preview · AFTER_END: Semester ended · NO_CLASS: show the next scheduled topic · NO_PLAN_FOR_WEEK: No topic scheduled",
   },

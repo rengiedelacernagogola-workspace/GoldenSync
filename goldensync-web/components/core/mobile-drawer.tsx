@@ -19,6 +19,7 @@ import {
 } from "@/components/core/sidebar";
 import { SubjectSwitcherPopover } from "@/components/core/subject-switcher-popover";
 import { useSubjectSwitcherControls } from "@/hooks/use-subject-switcher";
+import { openAddSubjectModal } from "@/lib/events/app-events";
 import { cn } from "@/lib/utils";
 
 export interface MobileDrawerProps {
@@ -55,11 +56,14 @@ export function MobileDrawer({
 }: MobileDrawerProps) {
   const switcher = useSubjectSwitcherControls({
     activeId,
-    enabled: switcherEnabled && subjectSelected,
+    enabled: switcherEnabled,
   });
 
   const switcherOpen = switcherOpenProp ?? switcher.switcherOpen;
   const onSwitcherClick = onSwitcherClickProp ?? switcher.onSwitcherClick;
+  const displayCode =
+    subjectCode ?? (switcher.empty ? "Subject Switcher" : undefined);
+  const displayTitle = subjectTitle ?? (switcher.empty ? "" : undefined);
 
   if (!open) return null;
 
@@ -73,12 +77,17 @@ export function MobileDrawer({
         variant="Drawer"
         subjectSelected={subjectSelected}
         activeId={activeId}
-        subjectCode={subjectCode}
-        subjectTitle={subjectTitle}
+        subjectCode={displayCode}
+        subjectTitle={displayTitle}
         switcherOpen={switcherOpen}
         onCloseDrawer={onClose}
         onNav={(id) => {
           /* Navigate first; defer close so soft nav is not cancelled by unmount. */
+          if (id === "add-subject") {
+            openAddSubjectModal();
+            window.setTimeout(() => onClose?.(), 0);
+            return;
+          }
           onNav?.(id);
           window.setTimeout(() => onClose?.(), 0);
         }}
@@ -93,7 +102,8 @@ export function MobileDrawer({
           <SubjectSwitcherPopover
             items={switcher.items}
             activeId={activeSubjectId}
-            empty={switcher.items.length === 0}
+            empty={switcher.empty || switcher.items.length === 0}
+            emptyLabel={switcher.emptyLabel}
             onSubjectSelect={(id) => {
               switcher.onSubjectSelect(String(id));
               window.setTimeout(() => onClose?.(), 0);

@@ -19,6 +19,7 @@ import { CoPassingDashboard } from "@/components/features/calculator/co-passing-
 import { CoScoreCard } from "@/components/features/calculator/co-score-card";
 import { GradeSummaryPanel } from "@/components/features/calculator/grade-summary-panel";
 import { SemesterEstimatedFinalBar } from "@/components/features/calculator/semester-estimated-final-bar";
+import { TargetGradePanel } from "@/components/features/calculator/target-grade-panel";
 import { ApiClientError } from "@/lib/api/client";
 import {
   ensureSubjectGradingTemplate,
@@ -35,6 +36,7 @@ import {
   computeCalculatorSnapshot,
   defaultMaxScores,
   emptyYourScores,
+  isAcceptableYourScoreInput,
 } from "@/lib/domain/co-grade-calculator";
 import {
   cloneGradingTemplate,
@@ -247,15 +249,52 @@ export function GradeCalculatorPanel({
         </p>
       ) : (
         <>
+          <TargetGradePanel
+            template={template}
+            yourScores={yourScores}
+            maxScores={maxScores}
+            snapshot={snapshot}
+            onApplySuggestions={(fills) => {
+              setYourScores((prev) => {
+                const next = { ...prev };
+                for (const [taskId, value] of Object.entries(fills)) {
+                  if ((prev[taskId] ?? "").trim() !== "") continue;
+                  const maxRaw = maxScores[taskId] ?? "100";
+                  const maxN = Number(maxRaw);
+                  if (
+                    !isAcceptableYourScoreInput(
+                      value,
+                      Number.isFinite(maxN) ? maxN : 100,
+                    )
+                  ) {
+                    continue;
+                  }
+                  next[taskId] = value;
+                }
+                return next;
+              });
+            }}
+          />
+
           {snapshot.cos.map((co) => (
             <CoScoreCard
               key={co.groupId}
               result={co}
               yourScores={yourScores}
               maxScores={maxScores}
-              onYourScoreChange={(taskId, value) =>
-                setYourScores((prev) => ({ ...prev, [taskId]: value }))
-              }
+              onYourScoreChange={(taskId, value) => {
+                const maxRaw = maxScores[taskId] ?? "100";
+                const maxN = Number(maxRaw);
+                if (
+                  !isAcceptableYourScoreInput(
+                    value,
+                    Number.isFinite(maxN) ? maxN : 100,
+                  )
+                ) {
+                  return;
+                }
+                setYourScores((prev) => ({ ...prev, [taskId]: value }));
+              }}
               onMaxScoreChange={(taskId, value) =>
                 setMaxScores((prev) => ({ ...prev, [taskId]: value }))
               }

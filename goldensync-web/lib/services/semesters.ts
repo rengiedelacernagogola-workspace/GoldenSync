@@ -11,6 +11,8 @@ import "server-only";
  * Semester write use-cases (architecture Phase 1).
  */
 
+import { and } from "@prisma/orm-postgres/orm-client";
+
 import { limits } from "@/lib/config/limits";
 import { db } from "@/lib/db";
 import {
@@ -134,7 +136,13 @@ export async function updateSemester(
   return getSemesterForUser(userId, semesterId);
 }
 
-/** Delete owned semester (cascades subjects). */
+/**
+ * WHAT: Delete one owned semester and semester-attributed activity rows.
+ * HOW: Load subject ids → wipe ActivityEvent by entityId (semester + subjects)
+ *      → delete Semester (FK cascades subjects and all subject children).
+ * KEEP: Does not touch ScheduleClass, Draft, IngestJob (not semester-scoped).
+ * RISK: High — irreversible academic data loss for that semester.
+ */
 export async function deleteSemester(
   userId: string,
   semesterId: string,
@@ -144,5 +152,15 @@ export async function deleteSemester(
     userId,
   }).first();
   if (!current) throw notFound();
+
+  const subjects = await db.orm.public.Subject.where({
+    semesterId,
+  }).all();
+  const entityIds = [semesterId, ...subjects.map((s) => s.id)];
+
+  await db.orm.public.ActivityEvent.where((r) =>
+    and(r.userId.eq(userId), r.entityId.in(entityIds)),
+  ).deleteAll();
+
   await db.orm.public.Semester.where({ id: semesterId, userId }).delete();
 }

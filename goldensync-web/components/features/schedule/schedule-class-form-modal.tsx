@@ -14,6 +14,7 @@ import { Backdrop } from "@/components/core/backdrop";
 import { Button } from "@/components/core/button";
 import { FormField } from "@/components/core/form-field";
 import { Modal } from "@/components/core/modal";
+import { normalizeCourseCode } from "@/lib/domain/course-code";
 import {
   SCHEDULE_DAY_FULL,
   findOverlapConflict,
@@ -21,6 +22,12 @@ import {
   type ScheduleDayOfWeek,
   type ScheduleModeValue,
 } from "@/lib/domain/schedule";
+import {
+  SCHEDULE_COLOR_PALETTE,
+  isScheduleColorKey,
+  suggestUniqueColorKey,
+  type ScheduleColorKey,
+} from "@/lib/domain/schedule-subject-color";
 import type { ScheduleClassDto } from "@/lib/api/schedule";
 import { compactSelectClass } from "@/lib/ui/compact-field";
 import { cn } from "@/lib/utils";
@@ -33,6 +40,7 @@ export type ScheduleFormValues = {
   endTime: string;
   location: string;
   mode: ScheduleModeValue;
+  colorKey: ScheduleColorKey;
 };
 
 /** WHAT: One existing subject offered in the suggest dropdown. */
@@ -76,7 +84,44 @@ function FieldHint({ children }: { children: React.ReactNode }) {
   );
 }
 
-const emptyValues = (day: ScheduleDayOfWeek = 1): ScheduleFormValues => ({
+/** Colors already used by other course codes (not this one). */
+function usedColorKeysForOthers(
+  existing: ScheduleClassDto[],
+  courseCode: string,
+  excludeId?: string,
+): ScheduleColorKey[] {
+  const norm = normalizeCourseCode(courseCode);
+  const keys: ScheduleColorKey[] = [];
+  const seen = new Set<string>();
+  for (const row of existing) {
+    if (excludeId && row.id === excludeId) continue;
+    if (normalizeCourseCode(row.courseCode) === norm) continue;
+    const key = isScheduleColorKey(row.colorKey) ? row.colorKey : null;
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    keys.push(key);
+  }
+  return keys;
+}
+
+/** Existing color for this course code, if any. */
+function colorKeyForCourse(
+  existing: ScheduleClassDto[],
+  courseCode: string,
+): ScheduleColorKey | null {
+  const norm = normalizeCourseCode(courseCode);
+  if (!norm) return null;
+  for (const row of existing) {
+    if (normalizeCourseCode(row.courseCode) !== norm) continue;
+    if (isScheduleColorKey(row.colorKey)) return row.colorKey;
+  }
+  return null;
+}
+
+const emptyValues = (
+  day: ScheduleDayOfWeek = 1,
+  colorKey: ScheduleColorKey = "blue",
+): ScheduleFormValues => ({
   courseCode: "",
   courseTitle: "",
   dayOfWeek: day,
@@ -84,6 +129,7 @@ const emptyValues = (day: ScheduleDayOfWeek = 1): ScheduleFormValues => ({
   endTime: "",
   location: "",
   mode: "FACE_TO_FACE",
+  colorKey,
 });
 
 function fromDto(row: ScheduleClassDto): ScheduleFormValues {
@@ -95,6 +141,7 @@ function fromDto(row: ScheduleClassDto): ScheduleFormValues {
     endTime: row.endTime,
     location: row.location,
     mode: row.mode,
+    colorKey: isScheduleColorKey(row.colorKey) ? row.colorKey : "blue",
   };
 }
 
@@ -141,7 +188,15 @@ export function ScheduleClassFormModal({
   // WHAT: Reset editable values only when the dialog opens or the edited row changes.
   React.useEffect(() => {
     if (!open) return;
-    const next = initial ? fromDto(initial) : emptyValues();
+    let next: ScheduleFormValues;
+    if (initial) {
+      next = fromDto(initial);
+    } else {
+      const suggestedKey = suggestUniqueColorKey(
+        usedColorKeysForOthers(existing, ""),
+      );
+      next = emptyValues(1, suggestedKey);
+    }
     setValues(next);
     setBaseline(next);
     setFieldErrors({});
@@ -207,10 +262,20 @@ export function ScheduleClassFormModal({
     const s = subjects.find((x) => x.id === nextId);
     if (!s) return;
     setSuggested({ code: s.courseCode, title: s.title });
+    const reused = colorKeyForCourse(existing, s.courseCode);
     setValues((prev) => ({
       ...prev,
       courseCode: s.courseCode,
       courseTitle: s.title,
+      colorKey:
+        reused ??
+        (usedColorKeysForOthers(existing, s.courseCode, initial?.id).includes(
+          prev.colorKey,
+        )
+          ? suggestUniqueColorKey(
+              usedColorKeysForOthers(existing, s.courseCode, initial?.id),
+            )
+          : prev.colorKey),
     }));
   }
 
@@ -221,6 +286,9 @@ export function ScheduleClassFormModal({
     if (!v.startTime) errs.startTime = "Start time is required.";
     if (!v.endTime) errs.endTime = "End time is required.";
     if (!v.location.trim()) errs.location = "Room / location is required.";
+    if (!isScheduleColorKey(v.colorKey)) {
+      errs.colorKey = "Pick a color.";
+    }
     if (v.startTime && v.endTime && !isEndAfterStart(v.startTime, v.endTime)) {
       errs.endTime = "End time must be later than start time.";
     }
@@ -236,8 +304,34 @@ export function ScheduleClassFormModal({
     if (conflict) {
       errs.startTime = `Overlaps with ${conflict.courseCode} — ${conflict.courseTitle} (${conflict.startTime}–${conflict.endTime}).`;
     }
+    const taken = usedColorKeysForOthers(
+      existing,
+      v.courseCode,
+      initial?.id,
+    );
+    if (taken.includes(v.colorKey)) {
+      errs.colorKey = "Color already used by another subject. Pick another.";
+    }
     return errs;
   }
+
+  const takenKeys = React.useMemo(
+    () =>
+      new Set(
+        usedColorKeysForOthers(existing, values.courseCode, initial?.id),
+      ),
+    [existing, values.courseCode, initial?.id],
+  );
+
+  // WHAT: Typing a known course code reuses that subject's color.
+  React.useEffect(() => {
+    if (!open || mode !== "add") return;
+    const reused = colorKeyForCourse(existing, values.courseCode);
+    if (!reused) return;
+    setValues((prev) =>
+      prev.colorKey === reused ? prev : { ...prev, colorKey: reused },
+    );
+  }, [open, mode, existing, values.courseCode]);
 
   const requestClose = React.useCallback(() => {
     if (saving) return;
@@ -404,6 +498,76 @@ export function ScheduleClassFormModal({
                   trailingIcon: <FieldHint>Title</FieldHint>,
                 }}
               />
+
+              {/* SCREEN: 15 single-color swatches; taken colors disabled for other subjects. */}
+              <fieldset className="flex w-full flex-col gap-space-2">
+                <legend
+                  className={cn(
+                    "flex w-full items-center justify-between gap-space-2",
+                    labelClass,
+                  )}
+                >
+                  <span>
+                    Color <span className="text-status-error">*</span>
+                  </span>
+                  <FieldHint>Color</FieldHint>
+                </legend>
+                <div
+                  role="listbox"
+                  aria-label="Subject color"
+                  className="flex w-full flex-wrap gap-space-2"
+                >
+                  {SCHEDULE_COLOR_PALETTE.map((c) => {
+                    const taken = takenKeys.has(c.key);
+                    const selected = values.colorKey === c.key;
+                    const disabled = taken && !selected;
+                    return (
+                      <button
+                        key={c.key}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        aria-label={
+                          disabled
+                            ? `${c.label} (used by another subject)`
+                            : c.label
+                        }
+                        title={
+                          disabled
+                            ? `${c.label} — already used`
+                            : c.label
+                        }
+                        disabled={disabled}
+                        onClick={() => setField("colorKey", c.key)}
+                        className={cn(
+                          "flex size-9 items-center justify-center rounded-full border-2 outline-none transition-shadow",
+                          "focus-visible:ring-2 focus-visible:ring-border-focus",
+                          selected
+                            ? "border-border-focus shadow-[0_0_0_2px_var(--focus-ring-glow)]"
+                            : "border-border-subtle",
+                          disabled && "cursor-not-allowed opacity-35",
+                        )}
+                      >
+                        <span
+                          className="size-6 rounded-full border border-border-subtle"
+                          style={{ backgroundColor: c.swatchCss }}
+                          aria-hidden
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+                {show("colorKey") ? (
+                  <p className="text-ui text-status-error" role="alert">
+                    {show("colorKey")}
+                  </p>
+                ) : (
+                  <p className="text-ui-sm text-text-muted">
+                    Each subject needs its own color. Same course reuses its
+                    color.
+                  </p>
+                )}
+              </fieldset>
 
               <div className="flex w-full flex-col gap-space-1">
                 <label htmlFor="gs-schedule-day" className={labelClass}>

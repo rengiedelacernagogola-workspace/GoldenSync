@@ -19,6 +19,8 @@ export interface ManualChecklistItem {
   title: string;
   detail: string;
   done: boolean;
+  /** YYYY-MM-DD or null. */
+  dueDate: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -29,6 +31,7 @@ function fromDto(row: ManualChecklistItemDto): ManualChecklistItem {
     title: row.title,
     detail: row.detail,
     done: row.done,
+    dueDate: row.dueDate ?? null,
     createdAt: Date.parse(row.createdAt) || Date.now(),
     updatedAt: Date.parse(row.updatedAt) || Date.now(),
   };
@@ -49,13 +52,14 @@ export async function loadManualChecklist(
 /** Add a manual item. */
 export async function addManualChecklistItem(
   subjectId: string,
-  input: { title: string; detail?: string },
+  input: { title: string; detail?: string; dueDate?: string | null },
 ): Promise<ManualChecklistItem[]> {
   const title = input.title.trim();
   if (!title) return loadManualChecklist(subjectId);
   await apiCreate(subjectId, {
     title,
     detail: (input.detail ?? "").trim(),
+    dueDate: input.dueDate ?? null,
   });
   return loadManualChecklist(subjectId);
 }
@@ -64,12 +68,15 @@ export async function addManualChecklistItem(
 export async function updateManualChecklistItem(
   subjectId: string,
   id: string,
-  patch: Partial<Pick<ManualChecklistItem, "title" | "detail" | "done">>,
+  patch: Partial<
+    Pick<ManualChecklistItem, "title" | "detail" | "done" | "dueDate">
+  >,
 ): Promise<ManualChecklistItem[]> {
   await patchManualChecklistItem(subjectId, id, {
     title: patch.title?.trim(),
     detail: patch.detail?.trim(),
     done: patch.done,
+    ...(patch.dueDate !== undefined ? { dueDate: patch.dueDate } : {}),
   });
   return loadManualChecklist(subjectId);
 }

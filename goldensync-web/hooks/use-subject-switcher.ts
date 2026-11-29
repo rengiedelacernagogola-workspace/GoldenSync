@@ -13,10 +13,15 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import type { SidebarActiveId } from "@/components/core/sidebar";
-import type { SubjectSwitcherItem } from "@/components/core/subject-switcher-popover";
+import {
+  SUBJECT_SWITCHER_EMPTY_LABEL,
+  type SubjectSwitcherItem,
+} from "@/components/core/subject-switcher-popover";
 import { goldenSyncSeed } from "@/data/seed";
 import { useLiveData } from "@/hooks/use-live-data";
 import { pathForNav } from "@/lib/nav";
+
+export { SUBJECT_SWITCHER_EMPTY_LABEL };
 
 /** Resolve path when picking a subject from the switcher. */
 // WHAT: URL to open after switch — keeps user on same module (plan, notes, etc.) when possible.
@@ -38,12 +43,13 @@ export function pathForSubjectSwitch(
 
 /** Live or seed items for the subject popover. */
 // WHAT: Builds {id, code, title} rows for the popover list.
+// HOW: Signed-in → only real subjects (empty until user adds). Demo seed only when signed out.
 export function useSubjectSwitcherItems(): {
   items: SubjectSwitcherItem[];
   live: boolean;
 } {
   const live = useLiveData();
-  const useLiveSubjects = live.signedIn && live.semesters.length > 0;
+  const useLiveSubjects = live.signedIn;
 
   const items = React.useMemo<SubjectSwitcherItem[]>(() => {
     if (useLiveSubjects) {
@@ -72,6 +78,7 @@ export function useSubjectSwitcherControls(opts: {
   const router = useRouter();
   const { items, live } = useSubjectSwitcherItems();
   const [switcherOpen, setSwitcherOpen] = React.useState(false);
+  /* Signed-in empty list stays clickable so users see the empty copy. */
   const enabled = opts.enabled !== false;
 
   const onSwitcherClick = React.useCallback(() => {
@@ -93,6 +100,8 @@ export function useSubjectSwitcherControls(opts: {
   return {
     items,
     live,
+    empty: live && items.length === 0,
+    emptyLabel: SUBJECT_SWITCHER_EMPTY_LABEL,
     switcherOpen: enabled ? switcherOpen : false,
     onSwitcherClick: enabled ? onSwitcherClick : undefined,
     onSubjectSelect,

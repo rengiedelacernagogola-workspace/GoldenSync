@@ -1,31 +1,27 @@
 "use client";
 
 // WHAT: Placeholder when a subject module is missing from the syllabus.
-// SCREEN: EmptyState with "Edit subject" action routing to /subjects/:id/edit.
+// SCREEN: EmptyState without edit CTA (subject edit wizard removed).
 // HOW: Used with ?empty=1 query for design QA via Demo Panel.
 // EDIT: Figma EmptyModule UI-093 — keep copy aligned with appendix empty module.
 
 /**
  * Empty module panel — Figma EmptyModule (`134:1287`+, UI-093).
- * FLOW: ?empty=1 (Demo Panel) → EmptyState → Edit subject.
+ * FLOW: ?empty=1 (Demo Panel) → EmptyState (no edit action).
  */
 
 import { FileText } from "lucide-react";
-import { useRouter } from "next/navigation";
 
 import { EmptyState } from "@/components/core";
 
-// WHAT: Thin wrapper — passes subjectId into Edit subject navigation.
-export function EmptyModulePanel({ subjectId }: { subjectId: string }) {
-  const router = useRouter();
-
+/** Actionless empty module panel for missing syllabus sections. */
+export function EmptyModulePanel({ subjectId: _subjectId }: { subjectId: string }) {
   return (
     <EmptyState
       icon={<FileText strokeWidth={1.25} />}
       title="Not in this syllabus."
-      body="Edit subject to add it."
-      actionLabel="Edit subject"
-      onAction={() => router.push(`/subjects/${subjectId}/edit`)}
+      body="This section has no content for the subject yet."
+      hasAction={false}
       className="min-h-[320px]"
     />
   );

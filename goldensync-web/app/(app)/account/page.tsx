@@ -1,12 +1,12 @@
 "use client";
 
-// WHAT: Settings page — profile, archived subjects, export, delete account.
+// WHAT: Settings page — profile, recently deleted, export, delete account.
 // SCREEN: Route /account; semester switcher hidden in top bar.
-// HOW: Clerk user for name; live API for export when signed in.
+// HOW: Clerk user for name; live API for export / restore when signed in.
 
 /**
  * Account — single full-width “Manage your account info” container.
- * FLOW: Sidebar Account → Profile · Birthday · History · Export · Delete.
+ * FLOW: Sidebar Account → Profile · Recently deleted · Export · Delete.
  */
 
 import { useClerk, useUser } from "@clerk/nextjs";
@@ -168,7 +168,10 @@ export default function AccountPage() {
               <ProfileSection />
 
               <div className="w-full border-t border-border-subtle pt-space-6">
-                <ArchivedSubjectsSection enabled={Boolean(isSignedIn)} />
+                <ArchivedSubjectsSection
+                  enabled={Boolean(isSignedIn)}
+                  onRestored={() => live.refresh()}
+                />
               </div>
 
               <section className="flex w-full flex-col gap-space-3 border-t border-border-subtle pt-space-6">

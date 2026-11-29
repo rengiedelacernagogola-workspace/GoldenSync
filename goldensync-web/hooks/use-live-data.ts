@@ -35,6 +35,7 @@ export type LiveSemester = {
   yearLevel: number;
   startDate: string;
   endDate: string;
+  skippedWeeks: number[];
 };
 
 // WHAT: Everything consumers read from LiveDataProvider (ready flag, lists, refresh helpers).
@@ -138,6 +139,7 @@ export function useLiveDataState(): LiveDataState {
             yearLevel: typeof s.yearLevel === "number" ? s.yearLevel : 1,
             startDate: s.startDate,
             endDate: s.endDate,
+            skippedWeeks: Array.isArray(s.skippedWeeks) ? s.skippedWeeks : [],
           }));
           setSemesters(mapped);
           setSessionActive(true);
@@ -167,6 +169,14 @@ export function useLiveDataState(): LiveDataState {
           setActiveSemesterId(preferred);
           if (preferred) {
             writeStoredSemesterId(profile.id, preferred);
+          } else {
+            try {
+              window.localStorage.removeItem(
+                activeSemesterStorageKey(profile.id),
+              );
+            } catch {
+              /* ignore */
+            }
           }
 
           if (!preferred) {

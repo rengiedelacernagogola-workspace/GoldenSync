@@ -224,10 +224,10 @@ export function SubjectFormSteps({
         </div>
       ) : null}
 
-      {/* WHAT: Step 3 is informational — learning plan rows come from PDF/checklist later. */}
+      {/* WHAT: Step 3 is informational — Checklist Plan weeks come from PDF later. */}
       {step === 3 ? (
         <p className="text-body-sm text-text-muted">
-          Learning plan rows sync from the PDF or Checklist. Edit weeks after
+          Checklist Plan weeks sync from the PDF. Edit weeks after
           the subject is created.
         </p>
       ) : null}
@@ -262,9 +262,9 @@ export function SubjectFormSteps({
               placeholder="(editable)"
             />
           </label>
-          <div className="grid grid-cols-[110px_1fr] gap-space-3">
-            <label className="flex flex-col gap-space-2">
-              <span className="text-body-sm font-medium text-text-secondary">
+          <div className="grid grid-cols-[110px_minmax(0,1fr)] items-start gap-space-3">
+            <label className="flex min-w-0 flex-col gap-space-1">
+              <span className="text-ui font-medium text-text-secondary">
                 Title
               </span>
               <select
@@ -275,6 +275,7 @@ export function SubjectFormSteps({
                   })
                 }
                 className={compactSelectClass}
+                aria-label="Instructor title"
               >
                 <option value="">—</option>
                 <option value="Mr">Mr</option>

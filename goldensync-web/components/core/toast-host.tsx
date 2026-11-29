@@ -17,6 +17,8 @@ export interface ToastItem {
   id: string;
   message: string;
   variant?: ToastVariant;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 export interface ToastHostProps {
@@ -42,6 +44,15 @@ export function ToastHost({ toasts, onDismiss, className }: ToastHostProps) {
           <Toast
             variant={t.variant ?? "Success"}
             message={t.message}
+            actionLabel={t.actionLabel}
+            onAction={
+              t.onAction
+                ? () => {
+                    t.onAction?.();
+                    onDismiss?.(t.id);
+                  }
+                : undefined
+            }
             onClose={() => onDismiss?.(t.id)}
           />
         </div>

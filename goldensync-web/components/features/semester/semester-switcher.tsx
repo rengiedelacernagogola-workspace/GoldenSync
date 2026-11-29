@@ -20,7 +20,9 @@ import { getActiveSemester, useLiveData } from "@/hooks/use-live-data";
 import { ApiClientError } from "@/lib/api/client";
 import { deleteSemester } from "@/lib/api/semesters";
 import { pushActivity } from "@/lib/activity/activity-log";
+import { clearCalculatorScoresForSubjects } from "@/lib/domain/calculator-scores-storage";
 import {
+  clearActiveSemesterStorage,
   formatSemesterDisplayLabel,
   isSemesterPast,
   yearLevelName,
@@ -164,17 +166,29 @@ export function SemesterSwitcher({
     setListOpen(false);
   }
 
-  // WHAT: Deletes semester and all its subjects after confirm().
-  // RISK: High — destructive; user must confirm in browser dialog.
+  // WHAT: Deletes semester + all its academic data after confirm().
+  // HOW: Clears local calculator scores / active-semester key, then API delete.
+  // RISK: High — irreversible; FK cascade wipes subjects and children.
   async function handleDelete(id: string, semesterLabel: string) {
     const ok = window.confirm(
-      `Delete semester “${semesterLabel}” and all of its subjects? This cannot be undone.`,
+      `Delete semester “${semesterLabel}” and all of its subjects, plans, notes, grades, and checklists? This cannot be undone.`,
     );
     if (!ok) return;
     setDeletingId(id);
     setError(null);
+    const wasActive = live.activeSemesterId === id;
+    const subjectIdsForScores = wasActive
+      ? live.subjects.map((s) => s.id)
+      : [];
+    const userId = live.me?.id ?? null;
     try {
       await deleteSemester(id);
+      if (subjectIdsForScores.length > 0) {
+        clearCalculatorScoresForSubjects(subjectIdsForScores);
+      }
+      if (userId && (wasActive || live.semesters.length <= 1)) {
+        clearActiveSemesterStorage(userId);
+      }
       void pushActivity({
         kind: "semester",
         title: "Semester deleted",

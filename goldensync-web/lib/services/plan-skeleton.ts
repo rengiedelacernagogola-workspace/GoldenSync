@@ -95,7 +95,7 @@ export async function ensurePlanWeekSkeleton(
   if (isSemesterPast(semester.endDate)) {
     throw new AppError(
       "VALIDATION_FAILED",
-      "Past semesters are view-only. Archive or delete instead of generating weeks.",
+      "Past semesters are view-only. You cannot generate weeks.",
     );
   }
   const existing = await db.orm.public.PlanWeek.where({ subjectId }).all();

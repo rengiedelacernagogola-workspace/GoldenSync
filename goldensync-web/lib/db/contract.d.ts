@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'134fcee821df27979acdf904c96f07305f732b0af195614b602ced64d5636361'>;
+  StorageHashBase<'8e3ec5dcf945d684440f76447237d49c2836012a14e0485ccda0d63371fd60d0'>;
 export type ExecutionHash =
   ExecutionHashBase<'7bc2f3364ffd79f5a782b148c3933113397db36a5d41f774ad9a38ca68766b82'>;
 export type ProfileHash =
@@ -459,6 +459,7 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['ManualChecklistItem']['createdAt'];
     detail: FieldOutputTypes['public']['ManualChecklistItem']['detail'];
     done: FieldOutputTypes['public']['ManualChecklistItem']['done'];
+    dueAt: FieldOutputTypes['public']['ManualChecklistItem']['dueAt'];
     id: FieldOutputTypes['public']['ManualChecklistItem']['id'];
     position: FieldOutputTypes['public']['ManualChecklistItem']['position'];
     subjectId: FieldOutputTypes['public']['ManualChecklistItem']['subjectId'];
@@ -519,6 +520,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'subject';
   };
   export type public_ScheduleClass = {
+    colorKey: FieldOutputTypes['public']['ScheduleClass']['colorKey'];
     courseCode: FieldOutputTypes['public']['ScheduleClass']['courseCode'];
     courseTitle: FieldOutputTypes['public']['ScheduleClass']['courseTitle'];
     createdAt: FieldOutputTypes['public']['ScheduleClass']['createdAt'];
@@ -1322,6 +1324,13 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly dueAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1357,6 +1366,12 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
+                {
+                  readonly name: 'ManualChecklistItem_subjectId_dueAt_idx_c7af2c0a';
+                  readonly prefix: 'ManualChecklistItem_subjectId_dueAt_idx';
+                  readonly columns: readonly ['subjectId', 'dueAt'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'ManualChecklistItem_subjectId_idx_84df2a1d';
                   readonly prefix: 'ManualChecklistItem_subjectId_idx';
@@ -1736,6 +1751,12 @@ type ContractBase = Omit<
             };
             readonly ScheduleClass: {
               columns: {
+                readonly colorKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly courseCode: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2823,6 +2844,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly dueAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2869,6 +2898,7 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly detail: { readonly column: 'detail' };
                 readonly done: { readonly column: 'done' };
+                readonly dueAt: { readonly column: 'dueAt' };
                 readonly id: { readonly column: 'id' };
                 readonly position: { readonly column: 'position' };
                 readonly subjectId: { readonly column: 'subjectId' };
@@ -3203,6 +3233,10 @@ type ContractBase = Omit<
           };
           readonly ScheduleClass: {
             readonly fields: {
+              readonly colorKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly courseCode: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3275,6 +3309,7 @@ type ContractBase = Omit<
               readonly table: 'ScheduleClass';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly colorKey: { readonly column: 'colorKey' };
                 readonly courseCode: { readonly column: 'courseCode' };
                 readonly courseTitle: { readonly column: 'courseTitle' };
                 readonly createdAt: { readonly column: 'createdAt' };

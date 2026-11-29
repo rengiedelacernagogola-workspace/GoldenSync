@@ -53,7 +53,7 @@ export async function replaceSubject(
   if (isSemesterPast(semester.endDate)) {
     throw new AppError(
       "VALIDATION_FAILED",
-      "Past semesters are view-only. Archive or delete subjects instead of replacing.",
+      "Past semesters are view-only. You cannot replace subjects.",
     );
   }
 

@@ -21,7 +21,7 @@ export interface TooltipProps extends React.HTMLAttributes<HTMLDivElement> {
 /** Plain tooltip bubble — host positions next to the trigger. */
 export function Tooltip({
   className,
-  text = "Learning Plan",
+  text = "Checklist Plan",
   ...props
 }: TooltipProps) {
   return (

@@ -15,6 +15,7 @@ export type ManualChecklistItemDto = {
   detail: string;
   done: boolean;
   position: number;
+  dueDate: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -29,7 +30,7 @@ export function fetchManualChecklist(subjectId: string) {
 /** POST /api/subjects/:id/manual-checklist */
 export function createManualChecklistItem(
   subjectId: string,
-  body: { title: string; detail?: string },
+  body: { title: string; detail?: string; dueDate?: string | null },
 ) {
   return apiFetch<ManualChecklistItemDto>(
     `/api/subjects/${subjectId}/manual-checklist`,
@@ -46,6 +47,7 @@ export function patchManualChecklistItem(
     detail?: string;
     done?: boolean;
     position?: number;
+    dueDate?: string | null;
   },
 ) {
   return apiFetch<ManualChecklistItemDto>(

@@ -991,6 +991,16 @@
                   "kind": "scalar"
                 }
               },
+              "dueAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1058,6 +1068,9 @@
                 },
                 "done": {
                   "column": "done"
+                },
+                "dueAt": {
+                  "column": "dueAt"
                 },
                 "id": {
                   "column": "id"
@@ -1585,6 +1598,13 @@
           },
           "ScheduleClass": {
             "fields": {
+              "colorKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "courseCode": {
                 "nullable": false,
                 "type": {
@@ -1692,6 +1712,9 @@
             },
             "storage": {
               "fields": {
+                "colorKey": {
+                  "column": "colorKey"
+                },
                 "courseCode": {
                   "column": "courseCode"
                 },
@@ -3283,6 +3306,14 @@
                   "dataType": "pg/bool",
                   "nullable": false
                 },
+                "dueAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -3335,6 +3366,15 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "subjectId",
+                    "dueAt"
+                  ],
+                  "name": "ManualChecklistItem_subjectId_dueAt_idx_c7af2c0a",
+                  "prefix": "ManualChecklistItem_subjectId_dueAt_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "subjectId"
@@ -3806,6 +3846,11 @@
             },
             "ScheduleClass": {
               "columns": {
+                "colorKey": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
                 "courseCode": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -4356,7 +4401,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "134fcee821df27979acdf904c96f07305f732b0af195614b602ced64d5636361"
+    "storageHash": "8e3ec5dcf945d684440f76447237d49c2836012a14e0485ccda0d63371fd60d0"
   },
   "execution": {
     "executionHash": "7bc2f3364ffd79f5a782b148c3933113397db36a5d41f774ad9a38ca68766b82",

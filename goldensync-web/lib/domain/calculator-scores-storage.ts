@@ -91,6 +91,19 @@ export function clearCalculatorScores(subjectId: string): void {
   }
 }
 
+/** Remove calculator scores for many subjects (semester wipe). */
+export function clearCalculatorScoresForSubjects(subjectIds: string[]): void {
+  if (typeof window === "undefined" || subjectIds.length === 0) return;
+  try {
+    for (const id of subjectIds) {
+      window.localStorage.removeItem(storageKey(id));
+    }
+    window.dispatchEvent(new Event("gs-calculator-scores"));
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
  * Merge saved maps onto template task ids (drop stale keys, fill missing).
  */

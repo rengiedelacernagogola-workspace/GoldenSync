@@ -48,6 +48,16 @@ const nextConfig: NextConfig = {
         destination: "/my-schedule",
         permanent: false,
       },
+      {
+        source: "/subjects/:subjectId/plan",
+        destination: "/subjects/:subjectId/checklist-plan",
+        permanent: false,
+      },
+      {
+        source: "/subjects/:subjectId/checklist",
+        destination: "/subjects/:subjectId/checklist-plan",
+        permanent: false,
+      },
     ];
   },
   cacheComponents: true,

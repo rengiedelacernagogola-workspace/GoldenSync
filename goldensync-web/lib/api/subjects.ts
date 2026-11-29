@@ -74,20 +74,20 @@ export function fetchSubjectDetail(id: string) {
   return apiFetch<SubjectDetailDto>(`/api/subjects/${id}`);
 }
 
-/** POST /api/subjects/:id/archive */
-export function archiveSubject(id: string) {
-  return apiFetch<SubjectDto>(`/api/subjects/${id}/archive`, {
-    method: "POST",
-    idempotent: true,
-  });
-}
-
 /** DELETE /api/subjects/:id — soft-archive with typed confirm. */
 // WHAT: Delete subject — user must type course code to confirm. RISK: High — destructive.
 export function deleteSubject(id: string, confirmCourseCode: string) {
   return apiFetch<{ ok: boolean }>(`/api/subjects/${id}`, {
     method: "DELETE",
     body: { confirmCourseCode },
+    idempotent: true,
+  });
+}
+
+/** POST /api/subjects/:id/restore — undo soft-delete within restore window. */
+export function restoreSubject(id: string) {
+  return apiFetch<SubjectDto>(`/api/subjects/${id}/restore`, {
+    method: "POST",
     idempotent: true,
   });
 }

@@ -35,6 +35,9 @@ export interface ToastProps extends React.HTMLAttributes<HTMLDivElement> {
   message?: string;
   hasClose?: boolean;
   onClose?: () => void;
+  /** Optional action (e.g. Undo after delete). */
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 /** Floating toast panel — host positions it; do not nest glass. */
@@ -44,6 +47,8 @@ export function Toast({
   message = "You have been logged out.",
   hasClose = false,
   onClose,
+  actionLabel,
+  onAction,
   ...props
 }: ToastProps) {
   const { Icon, className: iconClass } = TOAST_ICON[variant];
@@ -66,6 +71,16 @@ export function Toast({
         strokeWidth={2}
       />
       <p className="min-w-0 flex-1 text-body-sm text-text-primary">{message}</p>
+      {actionLabel && onAction ? (
+        <Button
+          variant="Ghost"
+          size="sm"
+          className="shrink-0"
+          onClick={onAction}
+        >
+          {actionLabel}
+        </Button>
+      ) : null}
       {(hasClose || variant === "Error") ? (
         <Button
           variant="IconOnly"

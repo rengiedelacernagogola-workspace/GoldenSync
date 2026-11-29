@@ -362,7 +362,7 @@ export function SubjectNotesPanel({
               onChange={(e) => setQuery(e.target.value)}
               disabled={!live}
               aria-label="Search notes"
-              className="min-w-0 flex-1 bg-transparent text-[11px] font-medium leading-snug tracking-tight text-text-primary outline-none placeholder:text-[11px] placeholder:tracking-tight placeholder:text-text-muted disabled:opacity-50"
+              className="min-w-0 flex-1 bg-transparent text-ui font-medium leading-snug text-text-primary outline-none placeholder:text-ui placeholder:text-text-muted disabled:opacity-50"
             />
             <div
               className="flex shrink-0 items-center gap-0.5 border-l border-border-subtle pl-space-1"
@@ -376,7 +376,7 @@ export function SubjectNotesPanel({
                 title="Sort by time"
                 disabled={!live}
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-sm outline-none",
+                  "flex size-11 items-center justify-center rounded-sm outline-none sm:size-8",
                   "hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus",
                   sort === "time" ? "text-accent-primary" : "text-text-muted",
                   !live && "pointer-events-none opacity-40",
@@ -392,7 +392,7 @@ export function SubjectNotesPanel({
                 title="Sort by size (longest first)"
                 disabled={!live}
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-sm outline-none",
+                  "flex size-11 items-center justify-center rounded-sm outline-none sm:size-8",
                   "hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus",
                   sort === "size" ? "text-accent-primary" : "text-text-muted",
                   !live && "pointer-events-none opacity-40",
@@ -403,7 +403,7 @@ export function SubjectNotesPanel({
               </button>
             </div>
           </div>
-          <span className="shrink-0 text-[10px] font-medium tracking-tight text-text-muted">
+          <span className="shrink-0 text-ui-sm font-medium text-text-muted">
             {live ? `${pinnedCount}/3` : "—"}
           </span>
         </div>
@@ -484,7 +484,7 @@ export function SubjectNotesPanel({
         ) : null}
 
         {!live || loading || visible.length === 0 ? (
-          <p className="rounded-md border border-border-subtle bg-bg-subtle px-space-3 py-space-4 text-[11px] tracking-tight text-text-muted">
+          <p className="rounded-md border border-border-subtle bg-bg-subtle px-space-3 py-space-4 text-ui text-text-muted">
             {emptyCopy}
           </p>
         ) : (
@@ -544,12 +544,12 @@ export function SubjectNotesPanel({
                   ) : (
                     <div className="flex w-full items-start gap-space-2 p-space-3">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[11px] font-semibold tracking-tight text-text-primary">
+                        <p className="truncate text-ui font-semibold text-text-primary">
                           {note.title.trim() || "Untitled"}
                         </p>
                         <p
                           className={cn(
-                            "mt-0.5 text-[11px] leading-snug tracking-tight text-text-secondary",
+                            "mt-0.5 text-ui leading-snug text-text-secondary",
                             viewing
                               ? "whitespace-pre-wrap"
                               : "line-clamp-2",
@@ -558,7 +558,7 @@ export function SubjectNotesPanel({
                           {note.body}
                         </p>
                         {viewing ? (
-                          <p className="mt-1 text-[10px] text-text-muted">
+                          <p className="mt-1 text-ui-sm text-text-muted">
                             {noteSize(note)} characters
                           </p>
                         ) : null}
@@ -569,7 +569,7 @@ export function SubjectNotesPanel({
                           aria-label={viewing ? "Collapse note" : "View note"}
                           title={viewing ? "Collapse" : "View"}
                           className={cn(
-                            "flex size-7 items-center justify-center rounded-sm outline-none",
+                            "flex size-11 items-center justify-center rounded-sm outline-none sm:size-8",
                             "hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus",
                             viewing
                               ? "text-accent-primary"
@@ -595,7 +595,7 @@ export function SubjectNotesPanel({
                                   : "Pin note"
                             }
                             className={cn(
-                              "flex size-7 items-center justify-center rounded-sm outline-none",
+                              "flex size-11 items-center justify-center rounded-sm outline-none sm:size-8",
                               "hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus",
                               note.pinned
                                 ? "text-accent-primary"
@@ -616,13 +616,13 @@ export function SubjectNotesPanel({
                         ) : null}
 
                         {canMutate ? (
-                        <div className="relative flex h-7 items-center">
+                        <div className="relative flex h-11 items-center sm:h-8">
                           <button
                             type="button"
                             aria-label="More note actions"
                             aria-expanded={menuOpen}
                             className={cn(
-                              "flex size-7 items-center justify-center rounded-sm text-text-muted outline-none",
+                              "flex size-11 items-center justify-center rounded-sm text-text-muted outline-none sm:size-8",
                               "hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus",
                               menuOpen && "bg-bg-muted text-text-primary",
                             )}
@@ -646,7 +646,7 @@ export function SubjectNotesPanel({
                                 aria-label="Edit note"
                                 title="Edit"
                                 disabled={busy}
-                                className="flex size-7 items-center justify-center rounded-sm text-accent-primary outline-none hover:bg-bg-muted"
+                                className="flex size-11 items-center justify-center rounded-sm text-accent-primary outline-none hover:bg-bg-muted sm:size-8"
                                 onClick={() => beginEdit(note)}
                               >
                                 <Pencil className="size-3.5" aria-hidden />
@@ -656,7 +656,7 @@ export function SubjectNotesPanel({
                                 aria-label="Mark done and forget"
                                 title="Done / forget"
                                 disabled={busy}
-                                className="flex size-7 items-center justify-center rounded-sm text-status-success outline-none hover:bg-bg-muted"
+                                className="flex size-11 items-center justify-center rounded-sm text-status-success outline-none hover:bg-bg-muted sm:size-8"
                                 onClick={() => void markDone(note)}
                               >
                                 <Check className="size-3.5" aria-hidden />
@@ -666,7 +666,7 @@ export function SubjectNotesPanel({
                                 aria-label="Delete note"
                                 title="Delete"
                                 disabled={busy}
-                                className="flex size-7 items-center justify-center rounded-sm text-status-error outline-none hover:bg-bg-muted"
+                                className="flex size-11 items-center justify-center rounded-sm text-status-error outline-none hover:bg-bg-muted sm:size-8"
                                 onClick={() => void removeNote(note)}
                               >
                                 <Trash2 className="size-3.5" aria-hidden />

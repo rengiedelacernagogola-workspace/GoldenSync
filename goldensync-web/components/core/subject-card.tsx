@@ -10,7 +10,7 @@
  * Shows prerequisite, semester dates, checklist task, instructor, CO count, hours.
  */
 
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 import * as React from "react";
 
 import { Badge } from "@/components/core/badge";
@@ -45,7 +45,6 @@ export interface SubjectCardProps
   estimatedGradeScale?: string | null;
   estimatedGradeHasScores?: boolean;
   onEdit?: () => void;
-  onDelete?: () => void;
 }
 
 /** Percent for ring fill (weeksDone / weeksTotal). */
@@ -58,7 +57,7 @@ function progressValue(weeksDone: number, weeksTotal: number): number {
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid w-full grid-cols-[88px_1fr] gap-space-2 text-left">
-      <span className="text-[10px] font-medium tracking-tight text-text-muted">
+      <span className="text-ui-sm font-medium text-text-muted">
         {label}
       </span>
       <span className="min-w-0 truncate text-ui text-text-secondary">
@@ -69,7 +68,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * Subject card — progress ring + rich subject details + edit/delete affordances.
+ * Subject card — progress ring + rich subject details + edit affordance.
  */
 export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
   function SubjectCard(
@@ -97,7 +96,6 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
       estimatedGradeScale = null,
       estimatedGradeHasScores = false,
       onEdit,
-      onDelete,
       onClick,
       ...props
     },
@@ -183,78 +181,61 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
           data-slot="gs-subject-card-body"
           className="relative flex w-full flex-col items-center gap-space-3 text-center"
         >
-          {onEdit || onDelete ? (
+          {onEdit ? (
             <div
               ref={actionsRef}
               className="absolute top-0 right-0 z-10 flex items-center gap-px"
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
             >
-              {onEdit ? (
-                <div className="relative inline-flex size-8 items-center justify-center">
-                  <Button
-                    ref={eyeRef}
-                    type="button"
-                    variant="Ghost"
-                    size="sm"
-                    tabIndex={editRevealed ? -1 : 0}
-                    aria-hidden={editRevealed}
-                    aria-label={`Show edit for ${code}`}
-                    title="Show edit"
-                    className={cn(
-                      "absolute inset-0 min-h-8 min-w-8 px-space-2 text-text-muted hover:text-text-primary",
-                      "transition-opacity duration-150 ease-out",
-                      editRevealed
-                        ? "pointer-events-none opacity-0"
-                        : "opacity-100",
-                    )}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditRevealed(true);
-                    }}
-                  >
-                    <Eye className="size-4" aria-hidden />
-                  </Button>
-                  <Button
-                    ref={editRef}
-                    type="button"
-                    variant="Ghost"
-                    size="sm"
-                    tabIndex={editRevealed ? 0 : -1}
-                    aria-hidden={!editRevealed}
-                    aria-label={`Edit ${code}`}
-                    className={cn(
-                      "absolute inset-0 min-h-8 min-w-8 px-space-2 text-text-muted hover:text-text-primary",
-                      "transition-opacity duration-150 ease-out",
-                      editRevealed
-                        ? "opacity-100"
-                        : "pointer-events-none opacity-0",
-                    )}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEdit();
-                      setEditRevealed(false);
-                    }}
-                  >
-                    <Pencil className="size-4" aria-hidden />
-                  </Button>
-                </div>
-              ) : null}
-              {onDelete ? (
+              <div className="relative inline-flex size-11 items-center justify-center sm:size-8">
                 <Button
+                  ref={eyeRef}
                   type="button"
                   variant="Ghost"
                   size="sm"
-                  aria-label={`Delete ${code}`}
-                  className="min-h-8 min-w-8 px-space-2 text-text-muted hover:text-status-error"
+                  tabIndex={editRevealed ? -1 : 0}
+                  aria-hidden={editRevealed}
+                  aria-label={`Show edit for ${code}`}
+                  title="Show edit"
+                  className={cn(
+                    "absolute inset-0 min-h-11 min-w-11 px-space-2 text-text-muted hover:text-text-primary sm:min-h-8 sm:min-w-8",
+                    "transition-opacity duration-150 ease-out",
+                    editRevealed
+                      ? "pointer-events-none opacity-0"
+                      : "opacity-100",
+                  )}
                   onClick={(e) => {
                     e.stopPropagation();
-                    onDelete();
+                    setEditRevealed(true);
                   }}
                 >
-                  <Trash2 className="size-4" aria-hidden />
+                  <Eye className="size-4" aria-hidden />
                 </Button>
-              ) : null}
+                <Button
+                  ref={editRef}
+                  type="button"
+                  variant="Ghost"
+                  size="sm"
+                  tabIndex={editRevealed ? 0 : -1}
+                  aria-hidden={!editRevealed}
+                  aria-label={`Edit ${code}`}
+                  className={cn(
+                    "absolute inset-0 min-h-11 min-w-11 px-space-2 text-text-muted hover:text-text-primary sm:min-h-8 sm:min-w-8",
+                    "transition-opacity duration-150 ease-out",
+                    editRevealed
+                      ? "opacity-100"
+                      : "pointer-events-none opacity-0",
+                  )}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit();
+                    setEditRevealed(false);
+                  }}
+                >
+                  <Pencil className="size-4" aria-hidden />
+                </Button>
+              </div>
             </div>
           ) : null}
 
@@ -266,11 +247,11 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
               label={`${units} units`}
               size="sm"
               variant="Default"
-              className="shrink-0 text-[10px]"
+              className="shrink-0 text-ui-sm"
             />
           </div>
 
-          <p className="line-clamp-2 w-full text-[13px] font-semibold leading-snug tracking-tight text-text-primary antialiased">
+          <p className="line-clamp-2 w-full text-body-sm font-semibold leading-snug text-text-primary antialiased">
             {title}
           </p>
 
@@ -327,22 +308,22 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
           </div>
 
           <div className="mt-space-2 flex w-full flex-col gap-space-2 border-t border-border-subtle pt-space-3 text-left">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+            <p className="text-overline text-text-muted">
               Estimated Subjects Grade
             </p>
             <div className="flex items-end justify-between gap-space-2">
-              <p className="text-[15px] font-semibold tabular-nums tracking-tight text-text-primary">
+              <p className="text-heading-sm font-semibold tabular-nums text-text-primary">
                 {estimatedGradeLabel?.trim() ||
                   (estimatedGradeHasScores && estimatedGradePercent != null
                     ? `${estimatedGradePercent.toFixed(2)}%`
                     : "—")}
               </p>
               {estimatedGradeHasScores && estimatedGradeScale ? (
-                <p className="text-[10px] font-medium tabular-nums text-text-secondary">
+                <p className="text-ui-sm font-medium tabular-nums text-text-secondary">
                   Scale {estimatedGradeScale}
                 </p>
               ) : (
-                <p className="text-[10px] text-text-muted">No scores yet</p>
+                <p className="text-ui-sm text-text-muted">No scores yet</p>
               )}
             </div>
             <div

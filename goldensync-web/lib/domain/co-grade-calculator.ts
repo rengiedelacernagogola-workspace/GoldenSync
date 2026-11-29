@@ -10,15 +10,16 @@
  * PURE: no I/O. Structure comes from GradingTemplateDoc; scores are local.
  */
 
+/* Relative + .ts so node --test can load without path aliases. */
 import {
   DETAILED_GRADE_BANDS,
   lookupDetailedGrade,
-} from "@/lib/domain/grade-scale";
+} from "./grade-scale.ts";
 import {
   coWeightTotal,
   type CoAssessmentGroup,
   type GradingTemplateDoc,
-} from "@/lib/domain/grading-template";
+} from "./grading-template.ts";
 
 export type CoPassStatus = "PASSED" | "FAILED";
 
@@ -89,6 +90,23 @@ export function parsePercent(raw: string): number {
 export function formatPct(n: number, digits = 2): string {
   if (!Number.isFinite(n)) return "0.00";
   return n.toFixed(digits);
+}
+
+/**
+ * WHAT: Whether a typed "your score" may be stored (reject values above max).
+ * HOW: Empty / non-finite (in-progress) OK; finite numbers must be 0..max inclusive.
+ */
+export function isAcceptableYourScoreInput(
+  raw: string,
+  maxScore: number,
+): boolean {
+  const t = raw.trim();
+  if (t === "") return true;
+  const n = Number(t);
+  if (!Number.isFinite(n)) return true;
+  if (n < 0) return false;
+  const max = Number.isFinite(maxScore) && maxScore > 0 ? maxScore : 100;
+  return n <= max;
 }
 
 /**

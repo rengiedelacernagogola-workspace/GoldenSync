@@ -19,6 +19,7 @@ import { Button } from "@/components/core/button";
 import { Input } from "@/components/core/input";
 import { Popover } from "@/components/core/menu";
 import { appendixA } from "@/copy";
+import { isAcceptableYourScoreInput } from "@/lib/domain/co-grade-calculator";
 import { cn } from "@/lib/utils";
 
 export interface EditScorePopoverProps {
@@ -118,7 +119,11 @@ export function EditScorePopover({
             inputMode="decimal"
             placeholder="—"
             className="flex-1 text-center font-mono"
-            onChange={(e) => setScore(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (!isAcceptableYourScoreInput(next, max)) return;
+              setScore(next);
+            }}
           />
           <Button
             variant="Secondary"

@@ -16,6 +16,7 @@ export type ScheduleClassDto = {
   endTime: string;
   location: string;
   mode: ScheduleModeValue;
+  colorKey: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -28,6 +29,7 @@ export type ScheduleClassInput = {
   endTime: string;
   location: string;
   mode: ScheduleModeValue;
+  colorKey: string;
 };
 
 /** GET /api/schedule */

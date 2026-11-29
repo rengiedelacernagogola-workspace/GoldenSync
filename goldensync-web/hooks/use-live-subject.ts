@@ -40,13 +40,9 @@ export type LiveSubjectView = {
   refresh: () => void;
 };
 
-// WHAT: True for demo ids like ite-14 — may 404 on API but should still show seed copy.
-function isProtoSeedId(subjectId: string): boolean {
-  return subjectId === "ite-14" || subjectId.startsWith("ite-");
-}
-
 /** Hook — resolves live subject or seed card for module pages. */
 // WHAT: Main hook — pass route param subjectId. HOW: tick state forces refetch on refresh().
+// KEEP: Seed/demo only when signed out — never flash ITE while signed in.
 export function useLiveSubject(subjectId: string): LiveSubjectView {
   const { isLoaded, isSignedIn } = useAuth();
   const [detail, setDetail] = React.useState<SubjectDetailDto | null>(null);
@@ -58,7 +54,7 @@ export function useLiveSubject(subjectId: string): LiveSubjectView {
     goldenSyncSeed.subjects.find((s) => s.id === subjectId) ??
     goldenSyncSeed.subjects[0]!;
   const seedDetail = goldenSyncSeed.activeSubject;
-  const allowSeed = !isSignedIn || isProtoSeedId(subjectId);
+  const allowSeed = !isSignedIn;
 
   React.useEffect(() => {
     if (!isLoaded) return;
@@ -82,7 +78,7 @@ export function useLiveSubject(subjectId: string): LiveSubjectView {
           setError(null);
         } catch (err) {
           if (cancelled) return;
-          /* Seed ids (ite-14) 404 when signed in — keep seed display. */
+          /* Missing subject while signed in — empty shell, not seed. */
           setDetail(null);
           setError(
             err instanceof ApiClientError && err.status === 404

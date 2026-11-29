@@ -37,6 +37,10 @@ const files = [
   "2026-11-27-perf-purge-and-notes-indexes.sql",
   // WHAT: My Schedule timetable table (ScheduleClass + ScheduleMode enum).
   "2026-11-28-schedule-class.sql",
+  // WHAT: Optional dueAt on ManualChecklistItem (in-app reminders).
+  "2026-11-29-manual-checklist-due-at.sql",
+  // WHAT: ScheduleClass.colorKey for My Schedule 15-color picker.
+  "2026-11-29-schedule-class-color-key.sql",
 ];
 
 const client = new pg.Client({

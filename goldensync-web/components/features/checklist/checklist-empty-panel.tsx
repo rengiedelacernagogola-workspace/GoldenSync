@@ -1,17 +1,16 @@
 "use client";
 
-// WHAT: Empty state when a live subject has zero plan weeks on Checklist.
-// SCREEN: Icon, copy, "Generate study weeks" + "Open Learning Plan" buttons.
+// WHAT: Empty state when a live subject has zero plan weeks on Checklist Plan.
+// SCREEN: Icon, copy, "Generate study weeks" button.
 // HOW: ensurePlanSkeleton(subjectId) then onGenerated refreshes parent data.
 // KEEP: Never shows seed ITE weeks — live subjects only.
 
 /**
- * Empty checklist for live subjects with no PlanWeek rows yet.
- * FLOW: Generate skeleton from semester dates · or open Learning Plan.
+ * Empty checklist plan for live subjects with no PlanWeek rows yet.
+ * FLOW: Generate skeleton from semester dates, then edit on Checklist Plan.
  */
 
 import { CalendarRange, ListChecks } from "lucide-react";
-import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { Button } from "@/components/core/button";
@@ -30,7 +29,6 @@ export function ChecklistEmptyPanel({
   onGenerated,
   className,
 }: ChecklistEmptyPanelProps) {
-  const router = useRouter();
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -68,34 +66,25 @@ export function ChecklistEmptyPanel({
           No study weeks yet
         </h3>
         <p className="text-body-sm text-text-muted">
-          Generate a week skeleton from your semester dates so you can tick
-          progress, or open Learning Plan to add topics. Syllabus upload fills
-          topics when you add a subject from PDF.
+          Generate a week skeleton from your semester dates, then add topics and
+          set status to track progress. Syllabus upload fills topics when you
+          add a subject from PDF.
         </p>
       </div>
       {error ? (
         <p className="text-body-sm text-status-error">{error}</p>
       ) : null}
-      <div className="flex flex-wrap items-center justify-center gap-space-3">
-        <Button
-          variant="Primary"
-          size="md"
-          disabled={busy}
-          onClick={() => {
-            void handleGenerate();
-          }}
-        >
-          <CalendarRange className="size-4" strokeWidth={1.75} />
-          {busy ? "Generating…" : "Generate study weeks"}
-        </Button>
-        <Button
-          variant="Secondary"
-          size="md"
-          onClick={() => router.push(`/subjects/${subjectId}/plan`)}
-        >
-          Open Learning Plan
-        </Button>
-      </div>
+      <Button
+        variant="Primary"
+        size="md"
+        disabled={busy}
+        onClick={() => {
+          void handleGenerate();
+        }}
+      >
+        <CalendarRange className="size-4" strokeWidth={1.75} />
+        {busy ? "Generating…" : "Generate study weeks"}
+      </Button>
     </div>
   );
 }

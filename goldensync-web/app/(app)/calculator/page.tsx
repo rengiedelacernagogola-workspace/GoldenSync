@@ -19,8 +19,13 @@ import {
   type SidebarActiveId,
 } from "@/components/core";
 import { GradeCalculatorPanel } from "@/components/features/calculator/grade-calculator-panel";
+import {
+  AccountContentEmpty,
+  isAccountContentBlocked,
+} from "@/components/features/subjects/account-content-empty";
 import { appendixA } from "@/copy";
 import { goldenSyncSeed } from "@/data/seed";
+import { useAccountContentGate } from "@/hooks/use-account-content-gate";
 import { useLiveData } from "@/hooks/use-live-data";
 import { pathForNav } from "@/lib/nav";
 import { useProtoActions, useSubjectSelected } from "@/state";
@@ -31,6 +36,8 @@ function CalculatorBody() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const live = useLiveData();
+  const { gate, subjectSelected: gateHasSubjects } = useAccountContentGate();
+  const blocked = isAccountContentBlocked(gate);
   const subjectSelected = useSubjectSelected();
   const { setSubjectSelected } = useProtoActions();
   const seedActive = goldenSyncSeed.subjects.find((s) => s.isActive);
@@ -76,11 +83,11 @@ function CalculatorBody() {
     <>
       <AppShell
         sidebarVariant={collapsed ? "Collapsed" : "Expanded"}
-        subjectSelected={subjectSelected}
+        subjectSelected={gateHasSubjects && Boolean(active)}
         activeId="grade-calculator"
-        activeSubjectId={active?.id ?? liveSubjectId}
-        subjectCode={active?.code ?? "No subject"}
-        subjectTitle={active?.title ?? "Choose a subject."}
+        activeSubjectId={gateHasSubjects ? (active?.id ?? liveSubjectId) : null}
+        subjectCode={gateHasSubjects ? active?.code : undefined}
+        subjectTitle={gateHasSubjects ? active?.title : undefined}
         onToggleCollapse={() => setCollapsed((c) => !c)}
         onNav={handleNav}
         topBar={{
@@ -97,15 +104,10 @@ function CalculatorBody() {
           onMenuClick: () => setDrawerOpen(true),
         }}
       >
-        {live.signedIn && !live.ready ? (
+        {gate === "loading" ? (
           <p className="text-body-sm text-text-muted">Loading subjects…</p>
-        ) : live.signedIn && liveSubjects.length === 0 ? (
-          <EmptyState
-            title="No subjects in this semester"
-            body="Add a subject from the dashboard, or switch to a semester that has subjects."
-            actionLabel="Open dashboard"
-            onAction={() => router.push("/dashboard")}
-          />
+        ) : blocked ? (
+          <AccountContentEmpty kind={gate} />
         ) : !subjectSelected || !active ? (
           <EmptyState
             title="No subject selected"
@@ -144,11 +146,13 @@ function CalculatorBody() {
 
       <MobileDrawer
         open={drawerOpen}
-        subjectSelected={subjectSelected}
+        subjectSelected={gateHasSubjects && Boolean(active)}
         activeId="grade-calculator"
-        activeSubjectId={active?.id ?? liveSubjectId}
-        subjectCode={active?.code}
-        subjectTitle={active?.title}
+        activeSubjectId={
+          gateHasSubjects ? (active?.id ?? liveSubjectId) : null
+        }
+        subjectCode={gateHasSubjects ? active?.code : undefined}
+        subjectTitle={gateHasSubjects ? active?.title : undefined}
         onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
