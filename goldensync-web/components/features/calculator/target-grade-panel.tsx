@@ -2,7 +2,7 @@
 
 // WHAT: Pick a target numerical grade → see needed scores on open activities.
 // SCREEN: Grade Calculator, above CO score cards.
-// HOW: planTargetGrade (same engine as snapshot); Apply fills blank your-score cells.
+// HOW: planTargetGrade; Save fills blank your-score cells; Delete clears plan UI; Hide collapses results.
 // KEEP: Does not overwrite entered scores; local suggestions only.
 // RISK: Low.
 
@@ -10,7 +10,7 @@
  * Target grade planner panel — inverse fill for open calculator tasks.
  */
 
-import { Target } from "lucide-react";
+import { Eye, EyeOff, Save, Target, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Banner, Button, Card } from "@/components/core";
@@ -46,6 +46,8 @@ export function TargetGradePanel({
   const [gradeValue, setGradeValue] = React.useState("3");
   /** Once true, recompute whenever scores / target change. */
   const [active, setActive] = React.useState(false);
+  /** WHAT: Hide collapses the goal-score results without clearing the plan. */
+  const [resultsHidden, setResultsHidden] = React.useState(false);
 
   const plan: TargetPlannerResult | null = React.useMemo(() => {
     if (!active) return null;
@@ -59,6 +61,27 @@ export function TargetGradePanel({
   }, [active, gradeValue, template, yourScores, maxScores]);
 
   const selectedBand = bands.find((b) => String(b.grade) === gradeValue);
+
+  function handleCalculate() {
+    setActive(true);
+    setResultsHidden(false);
+  }
+
+  function handleClearPlan() {
+    setActive(false);
+    setResultsHidden(false);
+  }
+
+  function handleSaveSuggestions() {
+    if (!plan || plan.suggestions.length === 0) return;
+    const fills: Record<string, string> = {};
+    for (const s of plan.suggestions) {
+      fills[s.taskId] = s.suggestedYourScoreRaw;
+    }
+    onApplySuggestions(fills);
+  }
+
+  const showResults = Boolean(plan) && !resultsHidden;
 
   return (
     <Card
@@ -102,15 +125,34 @@ export function TargetGradePanel({
             </select>
           </label>
 
-          <Button
-            variant="Secondary"
-            size="md"
-            onClick={() => setActive(true)}
-            className="gap-space-2"
-          >
-            <Target className="size-3.5" aria-hidden />
-            Calculate needed scores
-          </Button>
+          {/* WHAT: Calculate runs the planner; Hide/Show collapses the goal table. EDIT: Icons only. */}
+          <div className="flex flex-wrap items-center gap-space-2">
+            <Button
+              variant="Secondary"
+              size="md"
+              onClick={handleCalculate}
+              className="gap-space-2"
+            >
+              <Target className="size-5" aria-hidden />
+              Calculate needed scores
+            </Button>
+            <Button
+              variant="IconOnly"
+              size="md"
+              disabled={!plan}
+              aria-label={
+                resultsHidden ? "Show goal scores" : "Hide goal scores"
+              }
+              title={resultsHidden ? "Show goal scores" : "Hide goal scores"}
+              onClick={() => setResultsHidden((h) => !h)}
+            >
+              {resultsHidden ? (
+                <Eye className="size-5" aria-hidden />
+              ) : (
+                <EyeOff className="size-5" aria-hidden />
+              )}
+            </Button>
+          </div>
         </div>
 
         {selectedBand ? (
@@ -122,7 +164,7 @@ export function TargetGradePanel({
           </p>
         ) : null}
 
-        {plan ? (
+        {showResults && plan ? (
           <div className="flex w-full min-w-0 flex-col gap-space-3">
             {plan.blockers.length > 0 ? (
               <Banner
@@ -190,28 +232,34 @@ export function TargetGradePanel({
                       : ""}
                     {plan.feasible
                       ? ""
-                      : " — review blockers before applying"}
+                      : " — review blockers before saving"}
                   </p>
                 ) : null}
-
-                <div className="flex justify-end">
-                  <Button
-                    variant="Primary"
-                    size="sm"
-                    disabled={plan.suggestions.length === 0}
-                    onClick={() => {
-                      const fills: Record<string, string> = {};
-                      for (const s of plan.suggestions) {
-                        fills[s.taskId] = s.suggestedYourScoreRaw;
-                      }
-                      onApplySuggestions(fills);
-                    }}
-                  >
-                    Apply to open activities
-                  </Button>
-                </div>
               </>
             ) : null}
+
+            {/* WHAT: Save fills blank cells; Delete clears this calculation only. */}
+            <div className="flex justify-end gap-space-2">
+              <Button
+                variant="IconOnly"
+                size="md"
+                disabled={plan.suggestions.length === 0}
+                aria-label="Save needed scores to open activities"
+                title="Save needed scores to open activities"
+                onClick={handleSaveSuggestions}
+              >
+                <Save className="size-5" aria-hidden />
+              </Button>
+              <Button
+                variant="IconOnly"
+                size="md"
+                aria-label="Clear calculated needed scores"
+                title="Clear calculated needed scores"
+                onClick={handleClearPlan}
+              >
+                <Trash2 className="size-5" aria-hidden />
+              </Button>
+            </div>
           </div>
         ) : null}
       </div>

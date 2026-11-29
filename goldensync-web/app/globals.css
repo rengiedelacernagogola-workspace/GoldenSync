@@ -659,6 +659,31 @@
   }
 }
 
+/* WHAT: Soft flame flicker for study-streak badge (TopBar). */
+@keyframes gs-flame-flicker {
+  0%,
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  25% {
+    transform: scale(1.08) translateY(-1px);
+    opacity: 0.92;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--status-warning) 55%, transparent));
+  }
+  50% {
+    transform: scale(0.96) translateY(0);
+    opacity: 1;
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--status-warning) 35%, transparent));
+  }
+  75% {
+    transform: scale(1.06) translateY(-0.5px);
+    opacity: 0.88;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--status-warning) 50%, transparent));
+  }
+}
+
 @utility gs-fade-up {
   animation: gs-fade-up 300ms ease-out both;
   @media (prefers-reduced-motion: reduce) {
@@ -695,6 +720,15 @@
   animation: gs-meteor 3s linear infinite;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+@utility gs-flame-flicker {
+  animation: gs-flame-flicker 1.4s ease-in-out infinite;
+  transform-origin: center bottom;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    filter: none;
   }
 }
 

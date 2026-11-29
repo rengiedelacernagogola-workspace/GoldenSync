@@ -24,10 +24,15 @@ import { cn } from "@/lib/utils";
 
 export interface StreakBadgeProps {
   className?: string;
+  /** WHAT: Phone shows digit only so TopBar actions fit at ~320px. */
+  compactOnMobile?: boolean;
 }
 
 /** Same control height as notification IconOnly sm; small lettering for days. */
-export function StreakBadge({ className }: StreakBadgeProps) {
+export function StreakBadge({
+  className,
+  compactOnMobile = false,
+}: StreakBadgeProps) {
   const [days, setDays] = React.useState<number | null>(null);
 
   React.useEffect(() => {
@@ -57,19 +62,30 @@ export function StreakBadge({ className }: StreakBadgeProps) {
           : `Study streak, ${streakLabel(days)} ongoing`
       }
       className={cn(
-        "inline-flex h-9 items-center gap-1 rounded-md px-space-2",
+        "inline-flex h-9 max-w-full items-center gap-0.5 rounded-md px-space-1 sm:gap-1 sm:px-space-2",
         "text-text-muted",
         className,
       )}
     >
       <Flame
-        className="size-6 shrink-0 text-status-warning"
+        className="gs-flame-flicker size-5 shrink-0 text-status-warning sm:size-6"
         strokeWidth={2}
         aria-hidden
       />
-      <span className="min-w-[2.75rem] text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums">
-        {label}
-      </span>
+      {compactOnMobile ? (
+        <>
+          <span className="min-w-0 text-ui-sm font-medium leading-none tracking-tight text-text-secondary tabular-nums sm:hidden">
+            {days == null ? "…" : days}
+          </span>
+          <span className="hidden min-w-[2.75rem] text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums sm:inline">
+            {label}
+          </span>
+        </>
+      ) : (
+        <span className="min-w-0 text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums sm:min-w-[2.75rem]">
+          {label}
+        </span>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@
  * WHAT: Full-screen privacy consent gate for signed-in users missing current consent.
  * HOW: Loads /api/me/consent; blocks app until corePrivacy granted (optional unticked).
  * SCREEN: Overlay on (app) routes; under-18 shows child-friendly notice + guardian box.
+ * KEEP: Show once per notice version (Option A) — not every login after accept.
  * RISK: High — locks live users until they accept; keep choices equal and unticked.
  */
 
@@ -12,6 +13,8 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { Button } from "@/components/core/button";
+import { Checkbox } from "@/components/core/checkbox";
+import { SegmentedControl } from "@/components/core/segmented-control";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
 import {
   INDEPENDENT_APP_DISCLAIMER,
@@ -25,6 +28,11 @@ type ConsentStatus = {
 };
 
 type AgeBand = "adult" | "under18";
+
+const AGE_OPTIONS = [
+  { value: "adult", label: "18 or older" },
+  { value: "under18", label: "Under 18" },
+] as const;
 
 /** Suspense boundary required: usePathname() during static prerender. */
 export function ConsentGate({ children }: { children: React.ReactNode }) {
@@ -157,128 +165,156 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
           <p className="text-body-sm text-danger" role="alert">
             {error}
           </p>
-          <Button variant="Secondary" size="md" onClick={() => void loadConsent()}>
+          <Button
+            variant="Secondary"
+            size="md"
+            onClick={() => void loadConsent()}
+          >
             Retry
           </Button>
         </div>
       ) : (
-    <div
-      data-slot="gs-consent-gate"
-      className="bg-ambient flex min-h-dvh w-full justify-center px-space-4 py-space-8"
-    >
-      <div className="glass-md flex w-full max-w-lg flex-col gap-space-5 rounded-lg border border-border-subtle px-space-5 py-space-6">
-        <div className="flex flex-col gap-space-2">
-          <p className="text-overline uppercase text-accent-primary">
-            Privacy
-          </p>
-          <h1 className="text-heading-lg text-text-primary">
-            Before you continue
-          </h1>
-          <p className="text-body-sm text-text-secondary">
-            {under18
-              ? "GoldenSync helps you keep your classes and grades organized. We only use your info for that. Ask a parent or guardian if you are unsure."
-              : "Please read the short notice, then choose the options below. Nothing is pre-selected."}
-          </p>
-        </div>
-
-        <p className="text-caption text-text-muted">{INDEPENDENT_APP_DISCLAIMER}</p>
-
-        <p className="text-body-sm text-text-secondary">
-          We collect your account email/name and the study data you enter
-          (subjects, plans, notes, scores, schedule, syllabus PDFs) to run
-          GoldenSync. Full details:{" "}
-          <Link
-            href="/privacy"
-            className="underline underline-offset-2"
-            target="_blank"
-          >
-            Privacy Notice
-          </Link>{" "}
-          (version {PRIVACY_NOTICE_VERSION}).
-        </p>
-
-        <fieldset className="flex flex-col gap-space-2">
-          <legend className="text-body-sm font-medium text-text-primary">
-            Age
-          </legend>
-          <label className="flex items-start gap-space-2 text-body-sm text-text-secondary">
-            <input
-              type="radio"
-              name="ageBand"
-              className="mt-1"
-              checked={ageBand === "adult"}
-              onChange={() => setAgeBand("adult")}
-            />
-            I am 18 or older
-          </label>
-          <label className="flex items-start gap-space-2 text-body-sm text-text-secondary">
-            <input
-              type="radio"
-              name="ageBand"
-              className="mt-1"
-              checked={ageBand === "under18"}
-              onChange={() => setAgeBand("under18")}
-            />
-            I am under 18
-          </label>
-        </fieldset>
-
-        {under18 ? (
-          <label className="flex items-start gap-space-2 text-body-sm text-text-secondary">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={guardianAttested}
-              onChange={(e) => setGuardianAttested(e.target.checked)}
-            />
-            A parent or guardian knows I use GoldenSync (attestation for v1;
-            full guardian consent flow may be added later).
-          </label>
-        ) : null}
-
-        <label className="flex items-start gap-space-2 text-body-sm text-text-secondary">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={corePrivacy}
-            onChange={(e) => setCorePrivacy(e.target.checked)}
-          />
-          <span>
-            I have read the Privacy Notice and agree to processing needed to
-            provide GoldenSync (required).
-          </span>
-        </label>
-
-        <label className="flex items-start gap-space-2 text-body-sm text-text-secondary">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={optionalUpdates}
-            onChange={(e) => setOptionalUpdates(e.target.checked)}
-          />
-          <span>
-            Optional: contact me about product updates. You can decline and
-            still use GoldenSync.
-          </span>
-        </label>
-
-        {error ? (
-          <p className="text-body-sm text-danger" role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        <Button
-          variant="Primary"
-          size="md"
-          disabled={submitting}
-          onClick={() => void submit()}
+        <div
+          data-slot="gs-consent-gate"
+          className="bg-ambient flex min-h-dvh w-full items-center justify-center px-space-4 py-space-8"
         >
-          {submitting ? "Saving…" : "Continue"}
-        </Button>
-      </div>
-    </div>
+          {/* WHAT: Formal auth-style card — same shell as sign-in resume. */}
+          <div className="flex w-full max-w-md flex-col gap-space-5 rounded-lg border border-border-strong bg-bg-muted p-space-5 shadow-hover sm:p-space-6">
+            <div className="flex flex-col gap-space-2 text-left">
+              <p className="text-overline uppercase tracking-wide text-accent-primary">
+                Privacy
+              </p>
+              <h1 className="text-heading-lg text-text-primary">
+                Before you continue
+              </h1>
+              <p className="text-body-sm text-text-secondary">
+                {under18
+                  ? "GoldenSync helps you keep your classes and grades organized. We only use your info for that. Ask a parent or guardian if you are unsure."
+                  : "Please read the short notice, then choose the options below. Nothing is pre-selected."}
+              </p>
+            </div>
+
+            <div className="rounded-md border border-border-subtle bg-bg-subtle px-space-4 py-space-3">
+              <p className="text-caption text-text-muted">
+                {INDEPENDENT_APP_DISCLAIMER}
+              </p>
+            </div>
+
+            <p className="text-body-sm text-text-secondary">
+              We collect your account email/name and the study data you enter
+              (subjects, plans, notes, scores, schedule, syllabus PDFs) to run
+              GoldenSync. Full details:{" "}
+              <Link
+                href="/privacy"
+                className="underline underline-offset-2"
+                target="_blank"
+              >
+                Privacy Notice
+              </Link>{" "}
+              (version {PRIVACY_NOTICE_VERSION}).
+            </p>
+
+            {/* WHAT: Age band — SegmentedControl matches system binary choice UI. */}
+            <div className="flex flex-col gap-space-2">
+              <p className="text-caption uppercase tracking-wide text-text-muted">
+                Age
+              </p>
+              <SegmentedControl
+                className="w-full [&_[data-slot=gs-segment]]:flex-1"
+                aria-label="Age (required)"
+                aria-required={true}
+                options={[...AGE_OPTIONS]}
+                value={ageBand}
+                onValueChange={(v) => {
+                  setAgeBand(v as AgeBand);
+                  if (v !== "under18") setGuardianAttested(false);
+                }}
+              />
+            </div>
+
+            {/* WHAT: Consent checkboxes — core required; optional stays unticked. */}
+            <div className="flex flex-col gap-space-3">
+              {under18 ? (
+                <ConsentCheckRow
+                  checked={guardianAttested}
+                  onCheckedChange={setGuardianAttested}
+                  required
+                  ariaLabel="Parent or guardian attestation (required)"
+                >
+                  A parent or guardian knows I use GoldenSync (attestation for
+                  v1; full guardian consent flow may be added later).
+                </ConsentCheckRow>
+              ) : null}
+
+              <ConsentCheckRow
+                checked={corePrivacy}
+                onCheckedChange={setCorePrivacy}
+                required
+                ariaLabel="Accept Privacy Notice (required)"
+              >
+                I have read the Privacy Notice and agree to processing needed to
+                provide GoldenSync (required).
+              </ConsentCheckRow>
+
+              <ConsentCheckRow
+                checked={optionalUpdates}
+                onCheckedChange={setOptionalUpdates}
+                ariaLabel="Optional product updates"
+              >
+                Optional: contact me about product updates. You can decline and
+                still use GoldenSync.
+              </ConsentCheckRow>
+            </div>
+
+            {error ? (
+              <p className="text-body-sm text-danger" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            <Button
+              variant="Primary"
+              size="md"
+              className="w-full"
+              disabled={submitting}
+              onClick={() => void submit()}
+            >
+              {submitting ? "Saving…" : "Continue"}
+            </Button>
+          </div>
+        </div>
       )}
     </>
+  );
+}
+
+/** WHAT: Core Checkbox + wrapping legal copy (Checkbox label is nowrap-only). */
+function ConsentCheckRow({
+  checked,
+  onCheckedChange,
+  ariaLabel,
+  required = false,
+  children,
+}: {
+  checked: boolean;
+  onCheckedChange: (next: boolean) => void;
+  ariaLabel: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-space-1">
+      <Checkbox
+        hasLabel={false}
+        checked={checked}
+        onCheckedChange={(next) => onCheckedChange(next === true)}
+        aria-label={ariaLabel}
+        aria-required={required || undefined}
+        className="shrink-0"
+      />
+      <p className="min-w-0 flex-1 pt-space-2 text-body-sm text-text-secondary">
+        {children}
+      </p>
+    </div>
   );
 }

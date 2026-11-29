@@ -91,7 +91,8 @@ export function TopBar({
       </div>
 
       {/* WHAT: Right side — actions and semester controls. SCREEN: Icons and Add Subject button. */}
-      <div className="flex shrink-0 items-center gap-space-1.5 sm:gap-space-3">
+      {/* WHAT: Tight gaps on phone so menu + streak + semester fit ~320px. */}
+      <div className="flex min-w-0 shrink-0 items-center gap-space-1 sm:gap-space-3">
         {!hideSearch ? (
           <Button
             variant="IconOnly"
@@ -106,13 +107,14 @@ export function TopBar({
           </Button>
         ) : null}
         <NotificationsMenu refreshKey={notificationsRefreshKey} />
-        <div className="hidden sm:contents">
-          <StreakBadge />
-        </div>
+        {/* WHAT: Study streak — phone uses compact digit; desktop keeps full label. */}
+        <StreakBadge compactOnMobile className="shrink-0" />
         <ThemeToggle />
         {!hideSemester ? (
           semesterSlot ? (
-            <div className="min-w-0 shrink">{semesterSlot}</div>
+            <div className="min-w-0 max-w-[28vw] shrink sm:max-w-none">
+              {semesterSlot}
+            </div>
           ) : (
             <SemesterPicker
               label={semesterLabel}
