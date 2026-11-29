@@ -17,6 +17,7 @@ import { Button } from "@/components/core/button";
 import { WeekTableHeader } from "@/components/core/week-row";
 import { Table } from "@/components/core/table";
 import { replacePlan } from "@/lib/api/subjects";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 export type PlanDraftStatus =
@@ -474,7 +475,7 @@ export function EditablePlanTable({
                       <input
                         type="text"
                         aria-label={`Week ${row.weekNumber} topic`}
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.weekTopic}
                         disabled={readOnly || isNoClass}
                         className={cn(
                           cellInput,
@@ -494,7 +495,7 @@ export function EditablePlanTable({
                       <input
                         type="text"
                         aria-label={`Week ${row.weekNumber} outcome`}
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.weekOutcome}
                         disabled={readOnly || isNoClass}
                         className={cn(
                           cellInput,
@@ -513,7 +514,7 @@ export function EditablePlanTable({
                       <input
                         type="text"
                         aria-label={`Week ${row.weekNumber} activities`}
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.weekActivities}
                         disabled={readOnly || isNoClass}
                         className={cn(cellInput, "text-text-secondary")}
                         value={isNoClass ? "" : row.activities}
@@ -532,6 +533,7 @@ export function EditablePlanTable({
                         min={1}
                         max={30}
                         aria-label="Week number"
+                        placeholder={FIELD_PLACEHOLDERS.weekNumber}
                         readOnly={readOnly}
                         disabled={readOnly}
                         className={cn(
@@ -550,7 +552,7 @@ export function EditablePlanTable({
                       <input
                         type="text"
                         aria-label={`Week ${row.weekNumber} topic`}
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.weekTopic}
                         disabled={readOnly || isNoClass}
                         className={cn(
                           cellInput,
@@ -567,7 +569,7 @@ export function EditablePlanTable({
                       <input
                         type="text"
                         aria-label={`Week ${row.weekNumber} outcome`}
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.weekOutcome}
                         disabled={readOnly || isNoClass}
                         className={cn(
                           cellInput,
@@ -583,7 +585,7 @@ export function EditablePlanTable({
                       <input
                         type="text"
                         aria-label={`Week ${row.weekNumber} activities`}
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.weekActivities}
                         disabled={readOnly || isNoClass}
                         className={cn(cellInput, "text-text-secondary")}
                         value={isNoClass ? "" : row.activities}

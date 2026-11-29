@@ -88,7 +88,7 @@ export function Toast({
           aria-label="Dismiss notification"
           onClick={onClose}
         >
-          <X className="size-4" aria-hidden />
+          <X className="size-5" aria-hidden />
         </Button>
       ) : null}
     </div>

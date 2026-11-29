@@ -167,11 +167,11 @@ export function Sidebar({
           onClick={isDrawer ? onCloseDrawer : onToggleCollapse}
         >
           {variant === "Expanded" ? (
-            <PanelLeftClose className="size-4" aria-hidden />
+            <PanelLeftClose className="size-5" aria-hidden />
           ) : variant === "Collapsed" ? (
-            <PanelLeftOpen className="size-4" aria-hidden />
+            <PanelLeftOpen className="size-5" aria-hidden />
           ) : (
-            <X className="size-4" aria-hidden />
+            <X className="size-5" aria-hidden />
           )}
         </Button>
       </div>

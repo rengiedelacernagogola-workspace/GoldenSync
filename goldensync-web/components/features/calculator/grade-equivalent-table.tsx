@@ -19,11 +19,12 @@ import {
   DEFAULT_GRADING_TEMPLATE,
   type GradeEquivalentRow,
 } from "@/lib/domain/grading-template";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 const cellInput = cn(
   "box-border w-full min-w-0 max-w-full rounded-sm border border-transparent bg-transparent px-1 py-0.5",
-  "text-[11px] font-medium leading-snug tracking-tight text-text-primary outline-none",
+  "text-ui font-medium leading-snug tracking-tight text-text-primary outline-none",
   "transition-[border-color,background-color] placeholder:text-text-muted",
   "hover:border-border-subtle focus:border-border-focus focus:bg-bg-subtle",
 );
@@ -116,7 +117,7 @@ export function GradeEquivalentTable({
                 <th
                   key={col.full || `a-${i}`}
                   className={cn(
-                    "overflow-hidden px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap text-text-muted",
+                    "overflow-hidden px-space-2 py-space-2 text-overline font-semibold whitespace-nowrap text-text-muted",
                     col.className,
                   )}
                   aria-label={col.full || "Actions"}
@@ -143,7 +144,7 @@ export function GradeEquivalentTable({
                     aria-label="Numerical value"
                     className={cellInput}
                     value={row.numerical}
-                    placeholder="(editable)"
+                    placeholder={FIELD_PLACEHOLDERS.numericalGrade}
                     onChange={(e) =>
                       updateRow(row.id, { numerical: e.target.value })
                     }
@@ -154,7 +155,7 @@ export function GradeEquivalentTable({
                     aria-label="Percent equivalent"
                     className={cellInput}
                     value={row.percent}
-                    placeholder="(editable)"
+                    placeholder={FIELD_PLACEHOLDERS.percentGrade}
                     onChange={(e) =>
                       updateRow(row.id, { percent: e.target.value })
                     }
@@ -165,7 +166,7 @@ export function GradeEquivalentTable({
                     aria-label="Letter equivalent"
                     className={cellInput}
                     value={row.letter}
-                    placeholder="(editable)"
+                    placeholder={FIELD_PLACEHOLDERS.letterGrade}
                     onChange={(e) =>
                       updateRow(row.id, { letter: e.target.value })
                     }
@@ -180,7 +181,7 @@ export function GradeEquivalentTable({
                       updateRow(row.id, { description: e.target.value })
                     }
                     rows={2}
-                    placeholder="(editable)"
+                    placeholder={FIELD_PLACEHOLDERS.gradeDescription}
                   />
                 </td>
                 <td className="w-10 p-space-1 align-middle">

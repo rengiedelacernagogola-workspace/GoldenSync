@@ -28,6 +28,7 @@ import {
   parseFaculty,
   serializeFaculty,
 } from "@/lib/domain/faculty";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 export type CourseSpecCardProps = {
@@ -261,7 +262,7 @@ export function CourseSpecCard({
       hasHeader
       hasHeaderBadge={Boolean(headerAction)}
       headerBadge={headerAction}
-      className="w-full min-w-0 [&_[data-slot=gs-card-content]]:w-full [&_[data-slot=gs-card-content]]:items-stretch"
+      className="w-full min-w-0 [&_[data-slot=gs-card-header]]:flex-row [&_[data-slot=gs-card-header]]:items-start [&_[data-slot=gs-card-header]]:justify-between [&_[data-slot=gs-card-header]>div]:w-auto [&_[data-slot=gs-card-content]]:w-full [&_[data-slot=gs-card-content]]:items-stretch"
     >
       <div className="flex w-full min-w-0 flex-col gap-space-4">
         {!live ? (
@@ -284,7 +285,7 @@ export function CourseSpecCard({
                 value={draftCode}
                 onChange={(e) => setDraftCode(e.target.value)}
                 aria-label="Course code"
-                placeholder="(editable)"
+                placeholder={FIELD_PLACEHOLDERS.subjectCode}
                 className="w-full min-w-0"
               />
               <Input
@@ -292,7 +293,7 @@ export function CourseSpecCard({
                 value={draftTitle}
                 onChange={(e) => setDraftTitle(e.target.value)}
                 aria-label="Course name"
-                placeholder="(editable)"
+                placeholder={FIELD_PLACEHOLDERS.subjectTitle}
                 className="w-full min-w-0"
               />
             </div>
@@ -317,7 +318,7 @@ export function CourseSpecCard({
                   value={draftLectureUnits}
                   onChange={(e) => setDraftLectureUnits(e.target.value)}
                   aria-label="Lecture units"
-                  placeholder="(editable)"
+                  placeholder={FIELD_PLACEHOLDERS.lectureUnits}
                   className="w-full min-w-0"
                 />
               </label>
@@ -331,7 +332,7 @@ export function CourseSpecCard({
                   value={draftLabUnits}
                   onChange={(e) => setDraftLabUnits(e.target.value)}
                   aria-label="Laboratory units"
-                  placeholder="(editable)"
+                  placeholder={FIELD_PLACEHOLDERS.labUnits}
                   className="w-full min-w-0"
                 />
               </label>
@@ -353,7 +354,7 @@ export function CourseSpecCard({
                   value={draftPrereq}
                   onChange={(e) => setDraftPrereq(e.target.value)}
                   aria-label="Pre-requisite"
-                  placeholder="(editable)"
+                  placeholder={FIELD_PLACEHOLDERS.prerequisite}
                   className="w-full min-w-0"
                 />
               </label>
@@ -366,7 +367,7 @@ export function CourseSpecCard({
                   value={draftCoreq}
                   onChange={(e) => setDraftCoreq(e.target.value)}
                   aria-label="Co-requisite"
-                  placeholder="(editable)"
+                  placeholder={FIELD_PLACEHOLDERS.corequisite}
                   className="w-full min-w-0"
                 />
               </label>
@@ -396,7 +397,7 @@ export function CourseSpecCard({
                   value={draftLectureHours}
                   onChange={(e) => setDraftLectureHours(e.target.value)}
                   aria-label="Lecture contact hours"
-                  placeholder="(editable)"
+                  placeholder={FIELD_PLACEHOLDERS.lectureHours}
                   className="w-full min-w-0"
                 />
               </label>
@@ -410,7 +411,7 @@ export function CourseSpecCard({
                   value={draftLabHours}
                   onChange={(e) => setDraftLabHours(e.target.value)}
                   aria-label="Laboratory contact hours"
-                  placeholder="(editable)"
+                  placeholder={FIELD_PLACEHOLDERS.labHours}
                   className="w-full min-w-0"
                 />
               </label>
@@ -427,7 +428,7 @@ export function CourseSpecCard({
               value={draftEffectivity}
               onChange={(e) => setDraftEffectivity(e.target.value)}
               aria-label="Effectivity"
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.effectivity}
               className="w-full min-w-0"
             />
           ) : (
@@ -442,7 +443,7 @@ export function CourseSpecCard({
               value={draftModality}
               onChange={(e) => setDraftModality(e.target.value)}
               aria-label="Learning modality"
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.learningModality}
               className="w-full min-w-0"
             />
           ) : (
@@ -457,7 +458,7 @@ export function CourseSpecCard({
               value={draftResources}
               onChange={(e) => setDraftResources(e.target.value)}
               aria-label="Learning resources needed"
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.learningResources}
               className="w-full min-w-0"
             />
           ) : (
@@ -472,7 +473,7 @@ export function CourseSpecCard({
               value={draftEvidence}
               onChange={(e) => setDraftEvidence(e.target.value)}
               aria-label="Outcomes-based evidence"
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.obeEvidence}
               className="w-full min-w-0"
             />
           ) : (
@@ -487,7 +488,7 @@ export function CourseSpecCard({
               value={draftDescription}
               onChange={(e) => setDraftDescription(e.target.value)}
               aria-label="Course description"
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.courseDescription}
               className="w-full min-w-0"
             />
           ) : (

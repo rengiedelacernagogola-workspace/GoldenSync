@@ -24,6 +24,7 @@ import {
   createSemester,
   type SemesterDto,
 } from "@/lib/api/semesters";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import {
   findConflictingSemester,
   isValidSemesterRange,
@@ -212,6 +213,7 @@ export function SemesterCreatePanel({
             inputProps={{
               value: label,
               maxLength: 80,
+              placeholder: FIELD_PLACEHOLDERS.semesterLabel,
               onChange: (e) => setLabel(e.target.value),
               hasTrailingIcon: true,
               trailingIcon: <FieldHint>Label</FieldHint>,

@@ -24,6 +24,7 @@ import {
 import {
   OPEN_COMMAND_PALETTE_EVENT,
 } from "@/lib/events/app-events";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 const KIND_ICON: Record<SearchHitKind, React.ReactNode> = {
@@ -157,7 +158,7 @@ export function AppCommandPalette({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder="Search subjects, weeks, notes…"
+                placeholder={FIELD_PLACEHOLDERS.commandSearch}
                 className="h-11 w-full min-w-0 bg-transparent text-body-sm text-text-primary outline-none placeholder:text-text-muted"
                 aria-label="Search"
               />

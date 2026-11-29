@@ -19,6 +19,7 @@ import { Textarea } from "@/components/core/textarea";
 import { goldenSyncSeed } from "@/data/seed";
 import type { FacultyTitle } from "@/lib/domain/faculty";
 import { compactSelectClass } from "@/lib/ui/compact-field";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 
 export type SubjectFormStepIndex = 1 | 2 | 3 | 4 | 5;
 
@@ -145,7 +146,7 @@ export function SubjectFormSteps({
             inputProps={{
               value: values.code,
               onChange: set("code"),
-              placeholder: "(editable)",
+              placeholder: FIELD_PLACEHOLDERS.subjectCode,
             }}
           />
           <FormField
@@ -159,7 +160,7 @@ export function SubjectFormSteps({
             inputProps={{
               value: values.title,
               onChange: set("title"),
-              placeholder: "(editable)",
+              placeholder: FIELD_PLACEHOLDERS.subjectTitle,
             }}
           />
           <FormField
@@ -169,7 +170,7 @@ export function SubjectFormSteps({
               value: values.units,
               onChange: set("units"),
               inputMode: "numeric",
-              placeholder: "(editable)",
+              placeholder: FIELD_PLACEHOLDERS.units,
             }}
           />
           {fromPdf ? (
@@ -177,6 +178,7 @@ export function SubjectFormSteps({
               label="Prerequisite"
               value={values.prerequisite}
               onChange={set("prerequisite")}
+              placeholder={FIELD_PLACEHOLDERS.prerequisite}
             />
           ) : (
             <FormField
@@ -184,7 +186,7 @@ export function SubjectFormSteps({
               inputProps={{
                 value: values.prerequisite,
                 onChange: set("prerequisite"),
-                placeholder: "(editable)",
+                placeholder: FIELD_PLACEHOLDERS.prerequisite,
               }}
             />
           )}
@@ -193,7 +195,7 @@ export function SubjectFormSteps({
             inputProps={{
               value: values.effectivity,
               onChange: set("effectivity"),
-              placeholder: "(editable)",
+              placeholder: FIELD_PLACEHOLDERS.effectivity,
             }}
           />
         </div>
@@ -202,23 +204,23 @@ export function SubjectFormSteps({
       {step === 2 ? (
         <div className="flex w-full flex-col gap-space-4">
           <label className="flex w-full flex-col gap-space-2">
-            <span className="text-body-sm font-medium text-text-secondary">
+            <span className="text-ui font-medium text-text-secondary">
               PEOs
             </span>
             <Textarea
               value={values.peos}
               onChange={set("peos")}
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.peos}
             />
           </label>
           <label className="flex w-full flex-col gap-space-2">
-            <span className="text-body-sm font-medium text-text-secondary">
+            <span className="text-ui font-medium text-text-secondary">
               POs
             </span>
             <Textarea
               value={values.pos}
               onChange={set("pos")}
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.pos}
             />
           </label>
         </div>
@@ -253,13 +255,13 @@ export function SubjectFormSteps({
       {step === 5 ? (
         <div className="flex w-full flex-col gap-space-4">
           <label className="flex w-full flex-col gap-space-2">
-            <span className="text-body-sm font-medium text-text-secondary">
+            <span className="text-ui font-medium text-text-secondary">
               Policies
             </span>
             <Textarea
               value={values.policies}
               onChange={set("policies")}
-              placeholder="(editable)"
+              placeholder={FIELD_PLACEHOLDERS.policies}
             />
           </label>
           {/* WHAT: Fluid label column under Figma-ish 110px share. EDIT: minmax %. RISK: Low */}
@@ -288,7 +290,7 @@ export function SubjectFormSteps({
               inputProps={{
                 value: values.facultyName,
                 onChange: set("facultyName"),
-                placeholder: "(editable)",
+                placeholder: FIELD_PLACEHOLDERS.instructorName,
               }}
             />
           </div>
@@ -297,7 +299,7 @@ export function SubjectFormSteps({
             inputProps={{
               value: values.facultyCollege,
               onChange: set("facultyCollege"),
-              placeholder: "(editable)",
+              placeholder: FIELD_PLACEHOLDERS.college,
             }}
           />
           <FormField
@@ -305,7 +307,7 @@ export function SubjectFormSteps({
             inputProps={{
               value: values.facultyConsultation,
               onChange: set("facultyConsultation"),
-              placeholder: "(editable)",
+              placeholder: FIELD_PLACEHOLDERS.consultationTime,
             }}
           />
           <FormField
@@ -316,7 +318,7 @@ export function SubjectFormSteps({
               min: 0,
               value: values.estimatedContactHours,
               onChange: set("estimatedContactHours"),
-              placeholder: "(editable)",
+              placeholder: FIELD_PLACEHOLDERS.contactHours,
             }}
           />
         </div>

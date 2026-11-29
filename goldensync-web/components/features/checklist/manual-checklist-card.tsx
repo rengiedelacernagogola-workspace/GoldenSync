@@ -23,6 +23,7 @@ import {
   updateManualChecklistItem,
   type ManualChecklistItem,
 } from "@/lib/checklist/manual-items";
+import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
 export interface ManualChecklistCardProps {
@@ -165,7 +166,7 @@ export function ManualChecklistCard({
             <div className="flex min-w-0 flex-1 flex-col gap-space-2">
               <Input
                 size="Compact"
-                placeholder="Task title"
+                placeholder={FIELD_PLACEHOLDERS.checklistTitle}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 aria-label="Checklist item title"
@@ -178,7 +179,7 @@ export function ManualChecklistCard({
               />
               <Input
                 size="Compact"
-                placeholder="Detail (optional)"
+                placeholder={FIELD_PLACEHOLDERS.checklistDetail}
                 value={detail}
                 onChange={(e) => setDetail(e.target.value)}
                 aria-label="Checklist item detail"
@@ -192,6 +193,7 @@ export function ManualChecklistCard({
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
                   aria-label="Due date"
+                  placeholder={FIELD_PLACEHOLDERS.checklistDue}
                   className="h-9 w-full min-w-0 rounded-md border border-border-strong bg-bg-elevated px-space-2 text-body-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 />
               </label>
@@ -233,14 +235,14 @@ export function ManualChecklistCard({
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         aria-label="Edit title"
-                        placeholder="(editable)"
+                        placeholder={FIELD_PLACEHOLDERS.checklistTitle}
                       />
                       <Input
                         size="Compact"
                         value={editDetail}
                         onChange={(e) => setEditDetail(e.target.value)}
                         aria-label="Edit detail"
-                        placeholder="Detail (optional)"
+                        placeholder={FIELD_PLACEHOLDERS.checklistDetail}
                       />
                       <label className="flex flex-col gap-0.5">
                         <span className="text-overline text-text-muted">
@@ -251,6 +253,7 @@ export function ManualChecklistCard({
                           value={editDueDate}
                           onChange={(e) => setEditDueDate(e.target.value)}
                           aria-label="Edit due date"
+                          placeholder={FIELD_PLACEHOLDERS.checklistDue}
                           className="h-9 w-full min-w-0 rounded-md border border-border-strong bg-bg-elevated px-space-2 text-body-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                         />
                       </label>

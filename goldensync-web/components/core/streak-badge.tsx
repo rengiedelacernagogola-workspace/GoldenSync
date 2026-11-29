@@ -62,8 +62,12 @@ export function StreakBadge({ className }: StreakBadgeProps) {
         className,
       )}
     >
-      <Flame className="size-4 shrink-0 text-status-warning" aria-hidden />
-      <span className="min-w-[2.75rem] text-[10px] font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums">
+      <Flame
+        className="size-6 shrink-0 text-status-warning"
+        strokeWidth={2}
+        aria-hidden
+      />
+      <span className="min-w-[2.75rem] text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums">
         {label}
       </span>
     </div>
