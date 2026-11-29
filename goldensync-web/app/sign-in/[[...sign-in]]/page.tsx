@@ -6,11 +6,11 @@ import { SignInResume } from "@/components/auth/sign-in-resume";
 import { LegalFooterLinks } from "@/components/legal/legal-footer-links";
 
 /**
- * Clerk Sign In — full-viewport marketing + centered auth.
+ * Clerk Sign In — centered auth (resume or Clerk form), no marketing panel.
  * Suspense required with cacheComponents.
  */
 
-// WHAT: Route /sign-in page. SCREEN: Full-width marketing above centered Clerk form. RISK: High
+// WHAT: Route /sign-in page. SCREEN: Centered Clerk form / Welcome back card. RISK: High
 export default function SignInPage() {
   return (
     <div className="bg-ambient flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden bg-bg-base">
