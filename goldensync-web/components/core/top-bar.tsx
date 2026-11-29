@@ -106,9 +106,8 @@ export function TopBar({
           </Button>
         ) : null}
         <NotificationsMenu refreshKey={notificationsRefreshKey} />
-        <div className="hidden sm:contents">
-          <StreakBadge />
-        </div>
+        {/* WHAT: Study streak — visible on phone + desktop (was sm-only). */}
+        <StreakBadge className="shrink-0" />
         <ThemeToggle />
         {!hideSemester ? (
           semesterSlot ? (

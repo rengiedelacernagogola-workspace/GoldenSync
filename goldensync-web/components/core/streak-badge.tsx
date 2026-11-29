@@ -57,17 +57,17 @@ export function StreakBadge({ className }: StreakBadgeProps) {
           : `Study streak, ${streakLabel(days)} ongoing`
       }
       className={cn(
-        "inline-flex h-9 items-center gap-1 rounded-md px-space-2",
+        "inline-flex h-9 max-w-full items-center gap-1 rounded-md px-space-1.5 sm:px-space-2",
         "text-text-muted",
         className,
       )}
     >
       <Flame
-        className="size-6 shrink-0 text-status-warning"
+        className="gs-flame-flicker size-6 shrink-0 text-status-warning"
         strokeWidth={2}
         aria-hidden
       />
-      <span className="min-w-[2.75rem] text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums">
+      <span className="min-w-0 text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums sm:min-w-[2.75rem]">
         {label}
       </span>
     </div>
