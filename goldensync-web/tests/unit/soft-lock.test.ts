@@ -37,7 +37,7 @@ describe("soft-lock helpers", () => {
   it("recognizes soft-locked app paths", () => {
     assert.equal(isSoftLockedAppPath("/dashboard"), true);
     assert.equal(isSoftLockedAppPath("/my-schedule"), true);
-    assert.equal(isSoftLockedAppPath("/subjects/abc/plan"), true);
+    assert.equal(isSoftLockedAppPath("/subjects/abc/checklist-plan"), true);
     assert.equal(isSoftLockedAppPath("/sign-in"), false);
     assert.equal(isSoftLockedAppPath("/api/me"), false);
   });

@@ -2,11 +2,11 @@
 
 // WHAT: Full-screen flow to add a subject — PDF sync or manual multi-step form.
 // SCREEN: Opened from Dashboard top bar, sidebar, or empty state.
-// HOW: Phases upload → processing → form (steps 1–5) → created; optional live API.
+// HOW: Phases upload → processing → form (steps 1–5) → reset for another; optional live API.
 
 /**
  * AddSubjectModal — PDF / Manual entry (Figma `85:1564`+, UI-072…078).
- * FLOW: Idle → Selected → Processing → Form steps 1–5 → Created.
+ * FLOW: Idle → Selected → Processing → Form steps 1–5 → reset to Upload (add another).
  * RULE: When semesterId + signed-in → POST /api/subjects; else Proto demo save.
  * Proto: pdfOutcome · subjectCount (cap 20) · duplicateCode.
  */
@@ -14,7 +14,6 @@
 import * as React from "react";
 
 import { useAuth } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
 
 import { Backdrop } from "@/components/core/backdrop";
 import { Banner } from "@/components/core/banner";
@@ -68,7 +67,6 @@ export type AddSubjectPhase =
   | "upload"
   | "processing"
   | "form"
-  | "created"
   | "cap";
 
 export interface AddSubjectModalProps {
@@ -110,7 +108,6 @@ export function AddSubjectModal({
   semesterId = null,
 }: AddSubjectModalProps) {
   const { isSignedIn } = useAuth();
-  const router = useRouter();
   const pdfOutcome = usePdfOutcome();
   const subjectCount = useSubjectCount();
   const duplicateCode = useDuplicateCode();
@@ -155,17 +152,13 @@ export function AddSubjectModal({
   const [replaceSummary, setReplaceSummary] = React.useState<string | null>(
     null,
   );
-  const [createdSubjectId, setCreatedSubjectId] = React.useState<string | null>(
-    null,
-  );
 
   // WHAT: True when save should hit the real API (signed in + active semester).
   // RISK: Medium — without semesterId, create stays on proto/demo path only.
   const liveCreate = Boolean(isSignedIn && semesterId);
   const atCap = subjectCount >= MAX_SUBJECTS;
-  /* Cap wins until Created — avoid setState-in-effect reset */
-  const viewPhase: AddSubjectPhase =
-    atCap && phase !== "created" ? "cap" : phase;
+  /* Cap wins over other phases when the semester is full. */
+  const viewPhase: AddSubjectPhase = atCap ? "cap" : phase;
   const rejectMsg = pdfErrorMessage(pdfOutcome);
   const dropState: DropZoneState = rejectMsg
     ? "Error"
@@ -178,6 +171,27 @@ export function AddSubjectModal({
     setIngestOutcomes([]);
     setIngestAssessments([]);
     setIngestGradingTemplate(null);
+  }
+
+  /** After create — clear form so user can add another without closing the modal. */
+  function resetForAnotherSubject() {
+    clearIngestDraft();
+    setFile(undefined);
+    setFileName(undefined);
+    setFromPdf(false);
+    setTab("Upload");
+    setStep(1);
+    setValues(defaultSubjectFormValues(false));
+    setShowValidation(false);
+    setDupOpen(false);
+    setShowReplaceSummary(false);
+    setLiveSaveError(false);
+    setPendingReplace(false);
+    setReplaceSummary(null);
+    setUploadDetail(null);
+    setPdfOutcome("ok");
+    setPdfStep("Uploading");
+    setPhase("upload");
   }
 
   function enterForm(pdf: boolean, patch?: Partial<SubjectFormValues>) {
@@ -477,7 +491,7 @@ export function AddSubjectModal({
             );
           }
           const result = await replaceSubject(existing.id, payload);
-          nextId = existing.id;
+          nextId = result.subject.id;
           setReplaceSummary(
             `${result.copied} scores copied, ${result.skipped} not copied.`,
           );
@@ -573,10 +587,9 @@ export function AddSubjectModal({
           nextId = created.id;
           setSubjectCount(Math.min(MAX_SUBJECTS, subjectCount + 1));
         }
-        setCreatedSubjectId(nextId);
         setSubjectSelected(true);
-        setPhase("created");
         onCreated?.(nextId ?? undefined);
+        resetForAnotherSubject();
       } catch (err) {
         if (
           err instanceof ApiClientError &&
@@ -605,18 +618,9 @@ export function AddSubjectModal({
       }
       setSubjectCount(Math.min(MAX_SUBJECTS, subjectCount + 1));
       setSubjectSelected(true);
-      setCreatedSubjectId(null);
-      setPhase("created");
       onCreated?.();
+      resetForAnotherSubject();
     }, 400);
-  }
-
-  function openCreatedOverview() {
-    const id = createdSubjectId;
-    onClose?.();
-    if (id) {
-      router.push(`/subjects/${id}/overview`);
-    }
   }
 
   function handleNext() {
@@ -691,7 +695,7 @@ export function AddSubjectModal({
                   </Button>
                   <div className="flex flex-col items-stretch gap-space-2 sm:flex-row sm:items-center">
                     {saving ? (
-                      <p className="text-[11px] text-text-muted sm:mr-space-2">
+                      <p className="text-ui text-text-muted sm:mr-space-2">
                         First save can take a minute while the database wakes up.
                       </p>
                     ) : null}
@@ -712,15 +716,6 @@ export function AddSubjectModal({
                     </Button>
                   </div>
                 </>
-              ) : viewPhase === "created" ? (
-                <Button
-                  variant="Primary"
-                  size="md"
-                  className="w-full"
-                  onClick={openCreatedOverview}
-                >
-                  Open Overview
-                </Button>
               ) : viewPhase === "cap" ? null : (
                 <Button variant="Secondary" size="md" onClick={onClose}>
                   Cancel
@@ -733,15 +728,6 @@ export function AddSubjectModal({
                 <Banner
                   variant="Warning"
                   message={appendixA.addSubject.capReached}
-                  hasAction={false}
-                  className="w-full"
-                />
-              ) : null}
-
-              {viewPhase === "created" ? (
-                <Banner
-                  variant="Success"
-                  message={appendixA.addSubject.created}
                   hasAction={false}
                   className="w-full"
                 />

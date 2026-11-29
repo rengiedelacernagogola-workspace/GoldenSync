@@ -3,6 +3,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { shadcn } from "@clerk/ui/themes";
 import type { Metadata, Viewport } from "next";
 import { Inter, Roboto_Mono } from "next/font/google";
+import Script from "next/script";
 import { Suspense, type ReactNode } from "react";
 
 import { SoftLockGate } from "@/components/auth/soft-lock-gate";
@@ -15,7 +16,7 @@ import "./globals.css";
  * HOW: Loads Inter + Roboto Mono, runs a tiny script so theme matches saved choice before paint, wraps children in ClerkProvider (login), then ProtoFab.
  * SCREEN: Invisible frame around the app; ProtoFab may show a small floating control on /dev only.
  * EDIT: `metadata.title` / description for browser tab text. Fonts via Inter / Roboto_Mono options.
- * KEEP: ClerkProvider, theme boot script, and `suppressHydrationWarning` on <html> — needed for login + theme.
+ * KEEP: ClerkProvider, next/script theme boot, and `suppressHydrationWarning` on <html> — needed for login + theme.
  * RISK: High — breaking ClerkProvider or the theme script can break sign-in or flash the wrong theme.
  */
 
@@ -57,12 +58,14 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${robotoMono.variable} dark h-full antialiased`}
     >
-      <head>
-        {/* WHAT: Runs themeBootScript early so colors match user preference. KEEP: Must stay in <head>. RISK: Medium */}
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
-      </head>
       {/* SCREEN: Full-page background and column layout. EDIT: bg-ambient / spacing classes change look. RISK: Low */}
       <body className="bg-ambient flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden">
+        {/* WHAT: Theme before hydration via next/script (avoids React 19 raw <script> warning). RISK: Medium */}
+        <Script
+          id="gs-theme-boot"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: themeBootScript }}
+        />
         {/* WHAT: ClerkProvider gives sign-in state to all child pages. HOW: appearance.theme matches shadcn UI. RISK: High — auth. */}
         <ClerkProvider appearance={{ theme: shadcn }}>
           {/* WHAT: Soft-lock gate — redirects app pages and hard-signs out after grace. RISK: High */}

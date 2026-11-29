@@ -17,10 +17,10 @@ export const compactFloatShellClass = [
   "hover:border-border-default",
 ].join(" ");
 
-/** WHAT: Native `<select>` looking like Compact Input. */
+/** WHAT: Native `<select>` looking like Compact Input (same 32px / 11px type). */
 export const compactSelectClass = [
-  "min-h-8 w-full appearance-none rounded-md border py-1.5 pl-space-2 pr-space-2",
-  "text-ui text-text-primary antialiased",
+  "box-border h-8 w-full appearance-none rounded-md border py-0 pl-space-2 pr-space-2",
+  "text-ui font-normal text-text-primary antialiased leading-none",
   "focus:border-border-focus focus:outline-none focus:shadow-[0_0_0_3px_var(--focus-ring-glow)]",
   compactFloatShellClass,
 ].join(" ");

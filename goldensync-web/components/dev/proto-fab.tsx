@@ -21,11 +21,12 @@ import { DemoPanel } from "@/components/dev/demo-panel";
 
 function ProtoFabInner() {
   const pathname = usePathname();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  // Client-only gate without setState-before-mount (React 19 / Suspense safe).
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   if (!mounted) return null;
   if (!pathname?.startsWith("/dev")) return null;

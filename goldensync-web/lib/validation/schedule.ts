@@ -10,6 +10,7 @@
 import { z } from "zod";
 
 import { isEndAfterStart } from "@/lib/domain/schedule";
+import { SCHEDULE_COLOR_KEYS } from "@/lib/domain/schedule-subject-color";
 
 const timeSchema = z
   .string()
@@ -17,6 +18,10 @@ const timeSchema = z
   .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Use a valid time (HH:mm).");
 
 export const scheduleModeSchema = z.enum(["FACE_TO_FACE", "ONLINE"]);
+
+export const scheduleColorKeySchema = z.enum(
+  SCHEDULE_COLOR_KEYS as [string, ...string[]],
+);
 
 export const scheduleDayOfWeekSchema = z.coerce
   .number()
@@ -32,6 +37,7 @@ const scheduleFields = {
   endTime: timeSchema,
   location: z.string().trim().min(1, "Room / location is required.").max(120),
   mode: scheduleModeSchema,
+  colorKey: scheduleColorKeySchema,
 };
 
 function refineEndAfterStart<

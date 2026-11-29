@@ -19,6 +19,7 @@ import { SubjectSwitcherPopover } from "@/components/core/subject-switcher-popov
 import { TopBar, type TopBarProps } from "@/components/core/top-bar";
 import { SemesterSwitcher } from "@/components/features/semester/semester-switcher";
 import { useSubjectSwitcherControls } from "@/hooks/use-subject-switcher";
+import { openAddSubjectModal } from "@/lib/events/app-events";
 import { cn } from "@/lib/utils";
 
 // WHAT: Settings passed into AppShell from each page. EDIT: Optional props change sidebar, subject line, top bar. RISK: Medium
@@ -62,13 +63,29 @@ export function AppShell({
   ...props
 }: AppShellProps) {
   // HOW: Hook loads subject list and open/close for the switcher popover.
+  // Empty: trigger shows name only; click opens popover with error hint.
   const switcher = useSubjectSwitcherControls({
     activeId,
-    enabled: switcherEnabled && subjectSelected,
+    enabled: switcherEnabled,
   });
 
   const switcherOpen = switcherOpenProp ?? switcher.switcherOpen;
   const onSwitcherClick = onSwitcherClickProp ?? switcher.onSwitcherClick;
+  const displayCode =
+    subjectCode ?? (switcher.empty ? "Subject Switcher" : undefined);
+  const displayTitle = subjectTitle ?? (switcher.empty ? "" : undefined);
+
+  function handleNav(id: SidebarActiveId) {
+    if (id === "add-subject") {
+      if (topBar?.onAddSubject) {
+        topBar.onAddSubject();
+      } else {
+        openAddSubjectModal();
+      }
+      return;
+    }
+    onNav?.(id);
+  }
 
   // SCREEN: Outer flex row — sidebar left, content + top bar right.
   return (
@@ -86,11 +103,11 @@ export function AppShell({
         variant={sidebarVariant}
         subjectSelected={subjectSelected}
         activeId={activeId}
-        subjectCode={subjectCode}
-        subjectTitle={subjectTitle}
+        subjectCode={displayCode}
+        subjectTitle={displayTitle}
         switcherOpen={switcherOpen}
         onToggleCollapse={onToggleCollapse}
-        onNav={onNav}
+        onNav={handleNav}
         onSwitcherClick={onSwitcherClick}
         className="hidden h-full shrink-0 md:flex"
       />
@@ -101,7 +118,8 @@ export function AppShell({
           <SubjectSwitcherPopover
             items={switcher.items}
             activeId={activeSubjectId}
-            empty={switcher.items.length === 0}
+            empty={switcher.empty || switcher.items.length === 0}
+            emptyLabel={switcher.emptyLabel}
             onSubjectSelect={(id) => switcher.onSubjectSelect(String(id))}
           />
         </div>

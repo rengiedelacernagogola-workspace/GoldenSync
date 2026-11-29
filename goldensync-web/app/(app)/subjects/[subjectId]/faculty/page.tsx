@@ -21,7 +21,12 @@ import {
 import { FacultyPanel } from "@/components/features/faculty/faculty-panel";
 import { EmptyModulePanel } from "@/components/features/modules/empty-module-panel";
 import { ClassPoliciesPanel } from "@/components/features/policies/class-policies-panel";
+import {
+  AccountContentEmpty,
+  isAccountContentBlocked,
+} from "@/components/features/subjects/account-content-empty";
 import { goldenSyncSeed } from "@/data/seed";
+import { useAccountContentGate } from "@/hooks/use-account-content-gate";
 import { useLiveSubject } from "@/hooks/use-live-subject";
 import { pushActivity, type ActivityKind } from "@/lib/activity/activity-log";
 import { parsePoliciesDoc } from "@/lib/domain/course-spec";
@@ -35,7 +40,9 @@ function FacultyBody() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const subjectId = String(params.subjectId ?? "ite-14");
+  const { gate, subjectSelected } = useAccountContentGate();
   const subject = useLiveSubject(subjectId);
+  const blocked = isAccountContentBlocked(gate);
   const forceEmpty = searchParams.get("empty") === "1";
 
   const facultyRaw =
@@ -61,7 +68,7 @@ function FacultyBody() {
   const [activityTick, setActivityTick] = React.useState(0);
 
   function handleNav(id: SidebarActiveId) {
-    const path = pathForNav(id, subject.id);
+    const path = pathForNav(id, subjectSelected ? subject.id : undefined);
     if (path) router.push(path);
   }
 
@@ -70,79 +77,89 @@ function FacultyBody() {
     title: string;
     detail: string;
   }) {
-    void pushActivity(entry).then(() => setActivityTick((n) => n + 1));
+    void pushActivity({
+      ...entry,
+      entity: "Subject",
+      entityId: subject.id,
+    }).then(() => setActivityTick((n) => n + 1));
   }
 
   return (
     <>
       <AppShell
         sidebarVariant={collapsed ? "Collapsed" : "Expanded"}
-        subjectSelected
+        subjectSelected={subjectSelected}
         activeId="faculty"
-        activeSubjectId={subject.id}
-        subjectCode={subject.code}
-        subjectTitle={subject.title}
+        activeSubjectId={subjectSelected ? subject.id : null}
+        subjectCode={subjectSelected ? subject.code : undefined}
+        subjectTitle={subjectSelected ? subject.title : undefined}
         onToggleCollapse={() => setCollapsed((c) => !c)}
         onNav={handleNav}
         topBar={{
           title: "College Faculty",
-          semesterLabel: subject.semesterLabel,
+          semesterLabel: subjectSelected ? subject.semesterLabel : "",
           hideAddSubject: true,
           hideSemester: true,
           notificationsRefreshKey: activityTick,
           onMenuClick: () => setDrawerOpen(true),
         }}
       >
-        <div className="gs-fade-up flex w-full min-w-0 flex-col gap-space-6">
-          <p className="text-overline uppercase text-text-muted">
-            {subject.code} · {subject.semesterLabel}
-            {subject.live ? " · Live" : ""}
-            {subject.semesterPast ? " · Past" : ""}
-          </p>
+        {gate === "loading" ? (
+          <p className="text-body-sm text-text-muted">Loading…</p>
+        ) : blocked ? (
+          <AccountContentEmpty kind={gate} />
+        ) : (
+          <div className="gs-fade-up flex w-full min-w-0 flex-col gap-space-6">
+            <p className="text-overline uppercase text-text-muted">
+              {subject.code} · {subject.semesterLabel}
+              {subject.live ? " · Live" : ""}
+              {subject.semesterPast ? " · Past" : ""}
+            </p>
 
-          {subject.semesterPast ? (
-            <Banner
-              variant="Info"
-              message="Past semester — view only. Archive or delete this subject from the sidebar if you want to hide it."
-              hasAction={false}
-              className="w-full"
-            />
-          ) : null}
+            {subject.semesterPast ? (
+              <Banner
+                variant="Info"
+                message="Past semester — view only."
+                hasAction={false}
+                className="w-full"
+              />
+            ) : null}
 
-          {forceEmpty ? (
-            <EmptyModulePanel subjectId={subject.id} />
-          ) : (
-            <div
-              // SCREEN: 50/50 grid — FacultyPanel left, ClassPoliciesPanel right (md+).
-              className="grid w-full min-w-0 grid-cols-1 items-stretch gap-space-4 sm:gap-space-6 md:grid-cols-2"
-            >
-              <FacultyPanel
-                subjectId={subject.id}
-                live={subject.live}
-                readOnly={subject.semesterPast}
-                faculty={facultyRaw}
-                onSaved={() => subject.refresh()}
-                onActivity={notifyActivity}
-              />
-              <ClassPoliciesPanel
-                subjectId={subject.id}
-                live={subject.live}
-                readOnly={subject.semesterPast}
-                policies={policiesRaw}
-                onSaved={() => subject.refresh()}
-                onActivity={notifyActivity}
-              />
-            </div>
-          )}
-        </div>
+            {forceEmpty ? (
+              <EmptyModulePanel subjectId={subject.id} />
+            ) : (
+              <div
+                // SCREEN: 50/50 grid — FacultyPanel left, ClassPoliciesPanel right (md+).
+                className="grid w-full min-w-0 grid-cols-1 items-stretch gap-space-4 sm:gap-space-6 md:grid-cols-2"
+              >
+                <FacultyPanel
+                  subjectId={subject.id}
+                  live={subject.live}
+                  readOnly={subject.semesterPast}
+                  faculty={facultyRaw}
+                  onSaved={() => subject.refresh()}
+                  onActivity={notifyActivity}
+                />
+                <ClassPoliciesPanel
+                  subjectId={subject.id}
+                  live={subject.live}
+                  readOnly={subject.semesterPast}
+                  policies={policiesRaw}
+                  onSaved={() => subject.refresh()}
+                  onActivity={notifyActivity}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </AppShell>
       <MobileDrawer
         open={drawerOpen}
-        subjectSelected
+        subjectSelected={subjectSelected}
         activeId="faculty"
-        activeSubjectId={subject.id}
-        subjectCode={subject.code}
-        subjectTitle={subject.title}
+        activeSubjectId={subjectSelected ? subject.id : null}
+        subjectCode={subjectSelected ? subject.code : undefined}
+        subjectTitle={subjectSelected ? subject.title : undefined}
         onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />

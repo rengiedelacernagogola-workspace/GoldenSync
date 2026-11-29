@@ -24,6 +24,11 @@ import {
   type SidebarActiveId,
   type ToastItem,
 } from "@/components/core";
+import {
+  AccountContentEmpty,
+  isAccountContentBlocked,
+} from "@/components/features/subjects/account-content-empty";
+import { useAccountContentGate } from "@/hooks/use-account-content-gate";
 import { useLiveSubject } from "@/hooks/use-live-subject";
 import { downloadSubjectExport } from "@/lib/api/subjects";
 import { pathForNav } from "@/lib/nav";
@@ -33,7 +38,9 @@ function ExportBody() {
   const params = useParams();
   const router = useRouter();
   const subjectId = String(params.subjectId ?? "ite-14");
+  const { gate, subjectSelected } = useAccountContentGate();
   const subject = useLiveSubject(subjectId);
+  const blocked = isAccountContentBlocked(gate);
 
   const [collapsed, setCollapsed] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
@@ -42,7 +49,7 @@ function ExportBody() {
   const [saving, setSaving] = React.useState(false);
 
   function handleNav(id: SidebarActiveId) {
-    const path = pathForNav(id, subject.id);
+    const path = pathForNav(id, subjectSelected ? subject.id : undefined);
     if (path) router.push(path);
   }
 
@@ -88,70 +95,87 @@ function ExportBody() {
     <>
       <AppShell
         sidebarVariant={collapsed ? "Collapsed" : "Expanded"}
-        subjectSelected
+        subjectSelected={subjectSelected}
         activeId="export"
-        activeSubjectId={subject.id}
-        subjectCode={subject.code}
-        subjectTitle={subject.title}
+        activeSubjectId={subjectSelected ? subject.id : null}
+        subjectCode={subjectSelected ? subject.code : undefined}
+        subjectTitle={subjectSelected ? subject.title : undefined}
         onToggleCollapse={() => setCollapsed((c) => !c)}
         onNav={handleNav}
         topBar={{
           title: "Export",
-          semesterLabel: subject.semesterLabel,
+          semesterLabel: subjectSelected ? subject.semesterLabel : "",
           hideAddSubject: true,
           hideSemester: true,
           onMenuClick: () => setDrawerOpen(true),
         }}
       >
-        <div className="gs-fade-up flex w-full max-w-xl flex-col gap-space-6">
-          <p className="text-overline uppercase text-text-muted">
-            {subject.code} · {subject.semesterLabel}
-            {subject.live ? " · Live" : ""}
-          </p>
-          <Card
-            title="Export subject data"
-            hasHeader
-            className="flex flex-col gap-space-5"
-          >
-            <div className="flex flex-col gap-space-2">
-              <p className="text-body-sm font-medium text-text-secondary">
-                Format
-              </p>
-              <SegmentedControl
-                aria-label="Export format"
-                value={format}
-                options={[
-                  { value: "CSV", label: "CSV" },
-                  { value: "JSON", label: "JSON" },
-                ]}
-                onValueChange={setFormat}
-              />
-            </div>
-            <Banner
-              variant="Info"
-              message="Only your own subject is exported. Cells starting with = + - @ are neutralized."
-              hasAction={false}
-              className="w-full"
-            />
-            <Button
-              variant="Primary"
-              size="md"
-              disabled={saving}
-              onClick={() => void handleDownload()}
+        {gate === "loading" ? (
+          <p className="text-body-sm text-text-muted">Loading…</p>
+        ) : blocked ? (
+          <AccountContentEmpty kind={gate} />
+        ) : (
+          <div className="gs-fade-up flex w-full max-w-xl flex-col gap-space-6">
+            <p className="text-overline uppercase text-text-muted">
+              {subject.code} · {subject.semesterLabel}
+              {subject.live ? " · Live" : ""}
+            </p>
+            <Card
+              title="Export subject data"
+              hasHeader
+              className="flex flex-col gap-space-5"
             >
-              <Download className="size-4" aria-hidden />
-              {saving ? "Downloading…" : "Download"}
-            </Button>
-          </Card>
-        </div>
+              <div className="flex flex-col gap-space-2">
+                <p className="text-body-sm font-medium text-text-secondary">
+                  Format
+                </p>
+                <SegmentedControl
+                  aria-label="Export format"
+                  value={format}
+                  options={[
+                    { value: "CSV", label: "CSV" },
+                    { value: "JSON", label: "JSON" },
+                  ]}
+                  onValueChange={setFormat}
+                />
+              </div>
+              <Banner
+                variant="Info"
+                message="Pack includes plan weeks, notes, grading template, checklist, outcomes, and assessments. Grade Calculator scores stay on this device and are not exported."
+                hasAction={false}
+                className="w-full"
+              />
+              <Banner
+                variant="Info"
+                message="Only your own subject is exported. CSV cells starting with = + - @ are neutralized."
+                hasAction={false}
+                className="w-full"
+              />
+              <ul className="list-inside list-disc text-caption text-text-muted">
+                <li>JSON: subject detail + notes library + export meta</li>
+                <li>CSV: plan, notes, grading JSON, checklist, outcomes, assessments</li>
+                <li>Empty notes or plan still download a valid file</li>
+              </ul>
+              <Button
+                variant="Primary"
+                size="md"
+                disabled={saving}
+                onClick={() => void handleDownload()}
+              >
+                <Download className="size-4" aria-hidden />
+                {saving ? "Downloading…" : "Download pack"}
+              </Button>
+            </Card>
+          </div>
+        )}
       </AppShell>
       <MobileDrawer
         open={drawerOpen}
-        subjectSelected
+        subjectSelected={subjectSelected}
         activeId="export"
-        activeSubjectId={subject.id}
-        subjectCode={subject.code}
-        subjectTitle={subject.title}
+        activeSubjectId={subjectSelected ? subject.id : null}
+        subjectCode={subjectSelected ? subject.code : undefined}
+        subjectTitle={subjectSelected ? subject.title : undefined}
         onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />

@@ -1,5 +1,5 @@
 // WHAT: Validate manual checklist item create/update/delete.
-// HOW: Title length + optional done flag schemas.
+// HOW: Title length + optional done + optional dueDate (YYYY-MM-DD).
 // SCREEN: Manual checklist CRUD forms.
 // EDIT: Title max length (200).
 // KEEP: Invariant I14 — no linkage to assessments.
@@ -11,9 +11,17 @@
 
 import { z } from "zod";
 
+/** YYYY-MM-DD, empty string, or null — omit means “leave unchanged” on PATCH. */
+const dueDateInput = z.union([
+  z.null(),
+  z.literal(""),
+  z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "dueDate must be YYYY-MM-DD"),
+]);
+
 export const createManualChecklistSchema = z.object({
   title: z.string().trim().min(1).max(200),
   detail: z.string().trim().max(2000).default(""),
+  dueDate: dueDateInput.optional(),
 });
 
 export const updateManualChecklistSchema = z
@@ -22,13 +30,15 @@ export const updateManualChecklistSchema = z
     detail: z.string().trim().max(2000).optional(),
     done: z.boolean().optional(),
     position: z.number().int().min(0).max(10_000).optional(),
+    dueDate: dueDateInput.optional(),
   })
   .refine(
     (v) =>
       v.title !== undefined ||
       v.detail !== undefined ||
       v.done !== undefined ||
-      v.position !== undefined,
+      v.position !== undefined ||
+      v.dueDate !== undefined,
     { message: "At least one field is required." },
   );
 
@@ -38,3 +48,12 @@ export type CreateManualChecklistInput = z.infer<
 export type UpdateManualChecklistInput = z.infer<
   typeof updateManualChecklistSchema
 >;
+
+/** Normalize API dueDate to YYYY-MM-DD or null. */
+export function normalizeDueDateInput(
+  value: string | null | undefined,
+): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  return value;
+}

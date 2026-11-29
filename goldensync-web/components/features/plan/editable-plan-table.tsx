@@ -42,7 +42,7 @@ const STATUSES: PlanDraftStatus[] = [
 ];
 
 const cellInput =
-  "w-full min-w-0 rounded-sm border border-transparent bg-transparent px-1 py-0.5 text-[11px] font-medium leading-snug tracking-tight text-text-primary outline-none transition-[border-color,background-color] placeholder:text-text-muted hover:border-border-subtle focus:border-border-focus focus:bg-bg-subtle";
+  "w-full min-w-0 rounded-sm border border-transparent bg-transparent px-1 py-1.5 text-ui font-medium leading-snug text-text-primary outline-none transition-[border-color,background-color] placeholder:text-text-muted hover:border-border-subtle focus:border-border-focus focus:bg-bg-subtle sm:py-0.5";
 
 type EditablePlanTableProps = {
   subjectId: string;
@@ -173,7 +173,7 @@ function StatusPicker({
                 <button
                   type="button"
                   className={cn(
-                    "flex w-full items-center gap-1.5 px-space-2 py-1.5 text-left text-[11px] font-medium leading-none tracking-tight",
+                    "flex w-full items-center gap-1.5 px-space-2 py-2.5 text-left text-ui font-medium leading-none sm:py-1.5",
                     s === value
                       ? "bg-bg-subtle text-text-primary"
                       : "text-text-secondary hover:bg-bg-subtle hover:text-text-primary",
@@ -203,8 +203,8 @@ function StatusPicker({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          "inline-flex h-5 items-center gap-1 rounded-full border px-space-1.5",
-          "text-[11px] font-medium leading-none tracking-tight antialiased",
+          "inline-flex min-h-11 items-center gap-1 rounded-full border px-space-2 sm:min-h-0 sm:h-5 sm:px-space-1.5",
+          "text-ui font-medium leading-none antialiased",
           "outline-none focus-visible:ring-1 focus-visible:ring-border-focus",
           statusPillClass(value),
         )}
@@ -339,15 +339,15 @@ export function EditablePlanTable({
   }
 
   const statusMsg = readOnly ? (
-    <span className="text-[11px] text-text-muted">
+    <span className="text-ui text-text-muted">
       Past semester — view only
     </span>
   ) : error ? (
-    <span className="text-[11px] text-status-error">{error}</span>
+    <span className="text-ui text-status-error">{error}</span>
   ) : okMsg ? (
-    <span className="text-[11px] text-status-success">{okMsg}</span>
+    <span className="text-ui text-status-success">{okMsg}</span>
   ) : dirty ? (
-    <span className="text-[11px] text-text-muted">Unsaved changes</span>
+    <span className="text-ui text-text-muted">Unsaved changes</span>
   ) : null;
 
   return (
@@ -385,8 +385,11 @@ export function EditablePlanTable({
         </div>
       </div>
 
-      <div className="w-full md:overflow-x-auto">
-        <Table header={<WeekTableHeader showDone={false} />}>
+      <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
+        <Table
+          header={<WeekTableHeader showDone={false} />}
+          className="min-w-0 md:min-w-[640px]"
+        >
           {rows.length === 0 ? (
             <div className="px-space-3 py-space-6 text-center text-body-sm text-text-muted">
               No weeks yet. Use Add Templates to start your learning plan.
@@ -440,7 +443,7 @@ export function EditablePlanTable({
                   <div className="flex w-full flex-col gap-space-2 px-space-3 py-space-3 md:hidden">
                     <div className="flex w-full items-center justify-between gap-space-2">
                       <label className="flex min-w-0 items-center gap-space-1">
-                        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                        <span className="shrink-0 text-overline text-text-muted">
                           Week
                         </span>
                         <input
@@ -465,7 +468,7 @@ export function EditablePlanTable({
                       {rowActions()}
                     </div>
                     <label className="flex w-full min-w-0 flex-col gap-0.5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                      <span className="text-overline text-text-muted">
                         Topic
                       </span>
                       <input
@@ -485,7 +488,7 @@ export function EditablePlanTable({
                       />
                     </label>
                     <label className="flex w-full min-w-0 flex-col gap-0.5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                      <span className="text-overline text-text-muted">
                         Outcome
                       </span>
                       <input
@@ -504,7 +507,7 @@ export function EditablePlanTable({
                       />
                     </label>
                     <label className="flex w-full min-w-0 flex-col gap-0.5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                      <span className="text-overline text-text-muted">
                         Activities
                       </span>
                       <input

@@ -25,6 +25,11 @@ import {
   NotesLibraryCard,
   type PlanNoteItem,
 } from "@/components/features/plan/notes-library-card";
+import {
+  AccountContentEmpty,
+  isAccountContentBlocked,
+} from "@/components/features/subjects/account-content-empty";
+import { useAccountContentGate } from "@/hooks/use-account-content-gate";
 import { useLiveData } from "@/hooks/use-live-data";
 import { pushActivity } from "@/lib/activity/activity-log";
 import { fetchAllPlanNotes } from "@/lib/api/notes";
@@ -44,6 +49,8 @@ function NotesBody() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const live = useLiveData();
+  const { gate, subjectSelected: gateHasSubjects } = useAccountContentGate();
+  const blocked = isAccountContentBlocked(gate);
   const querySubject = searchParams.get("subject");
 
   const [collapsed, setCollapsed] = React.useState(false);
@@ -160,6 +167,8 @@ function NotesBody() {
         kind: "notes",
         title: editingNoteId ? "Note updated" : "Note saved",
         detail: `${title}${topic ? ` · ${topic}` : ""} (${activeSubject.courseCode})`,
+        entity: "Subject",
+        entityId: activeSubject.id,
       });
     } finally {
       setSavingNotes(false);
@@ -203,7 +212,7 @@ function NotesBody() {
     await reloadLibrary();
   }
 
-  const subjectSelected = subjects.length > 0;
+  const subjectSelected = gateHasSubjects && subjects.length > 0;
   /* Composer is for the active semester’s subjects only. */
   const notesReadOnly = live.isActiveSemesterPast;
 
@@ -213,9 +222,13 @@ function NotesBody() {
         sidebarVariant={collapsed ? "Collapsed" : "Expanded"}
         subjectSelected={subjectSelected}
         activeId="notes"
-        activeSubjectId={activeSubject?.id ?? (activeSubjectId || null)}
-        subjectCode={activeSubject?.courseCode ?? "—"}
-        subjectTitle={activeSubject?.title ?? "Notes"}
+        activeSubjectId={
+          subjectSelected
+            ? (activeSubject?.id ?? (activeSubjectId || null))
+            : null
+        }
+        subjectCode={subjectSelected ? activeSubject?.courseCode : undefined}
+        subjectTitle={subjectSelected ? activeSubject?.title : undefined}
         onToggleCollapse={() => setCollapsed((c) => !c)}
         onNav={handleNav}
         topBar={{
@@ -235,10 +248,12 @@ function NotesBody() {
             {notesReadOnly ? " · Past (view only)" : ""}
           </p>
 
-          {!subjectSelected ? (
-            <p className="text-body-sm text-text-muted">
-              Add a subject first, then capture notes for any course here.
-            </p>
+          {gate === "loading" ? (
+            <p className="text-body-sm text-text-muted">Loading…</p>
+          ) : blocked ? (
+            <AccountContentEmpty kind={gate} />
+          ) : !subjectSelected ? (
+            <AccountContentEmpty kind="no-subjects" />
           ) : (
             <div className="grid w-full items-stretch gap-space-4 lg:grid-cols-2">
               <Card className="h-full w-full">
@@ -370,9 +385,13 @@ function NotesBody() {
         open={drawerOpen}
         subjectSelected={subjectSelected}
         activeId="notes"
-        activeSubjectId={activeSubject?.id ?? (activeSubjectId || null)}
-        subjectCode={activeSubject?.courseCode ?? "—"}
-        subjectTitle={activeSubject?.title ?? "Notes"}
+        activeSubjectId={
+          subjectSelected
+            ? (activeSubject?.id ?? (activeSubjectId || null))
+            : null
+        }
+        subjectCode={subjectSelected ? activeSubject?.courseCode : undefined}
+        subjectTitle={subjectSelected ? activeSubject?.title : undefined}
         onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />

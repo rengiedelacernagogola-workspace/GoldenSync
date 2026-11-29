@@ -23,25 +23,27 @@ import {
 } from "@/lib/auth/soft-lock";
 import { limits } from "@/lib/config/limits";
 
+/** Subscribe to soft-lock cookie changes without setState-before-mount races. */
+function subscribeSoftLock(onStoreChange: () => void) {
+  window.addEventListener(SOFT_LOCK_CHANGE_EVENT, onStoreChange);
+  const id = window.setInterval(onStoreChange, 2000);
+  return () => {
+    window.removeEventListener(SOFT_LOCK_CHANGE_EVENT, onStoreChange);
+    window.clearInterval(id);
+  };
+}
+
 export function SoftLockGate() {
   const pathname = usePathname() ?? "";
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
   const { signOut } = useClerk();
   const graceMs = softLockGraceMs(limits.SOFT_LOCK_GRACE_MINUTES);
-  /** Observable lock timestamp so arming after logout re-schedules the grace timer. */
-  const [lockedAt, setLockedAt] = React.useState<number | null>(null);
-
-  React.useEffect(() => {
-    const sync = () => setLockedAt(readSoftLockAtClient());
-    sync();
-    window.addEventListener(SOFT_LOCK_CHANGE_EVENT, sync);
-    const id = window.setInterval(sync, 2000);
-    return () => {
-      window.removeEventListener(SOFT_LOCK_CHANGE_EVENT, sync);
-      window.clearInterval(id);
-    };
-  }, []);
+  const lockedAt = React.useSyncExternalStore(
+    subscribeSoftLock,
+    readSoftLockAtClient,
+    () => null,
+  );
 
   React.useEffect(() => {
     if (!isLoaded) return;

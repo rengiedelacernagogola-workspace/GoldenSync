@@ -19,6 +19,11 @@ import {
 } from "@/components/core";
 import { EmptyModulePanel } from "@/components/features/modules/empty-module-panel";
 import { OutcomesSyllabusPanel } from "@/components/features/outcomes/outcomes-syllabus-panel";
+import {
+  AccountContentEmpty,
+  isAccountContentBlocked,
+} from "@/components/features/subjects/account-content-empty";
+import { useAccountContentGate } from "@/hooks/use-account-content-gate";
 import { useLiveSubject } from "@/hooks/use-live-subject";
 import { pushActivity, type ActivityKind } from "@/lib/activity/activity-log";
 import { pathForNav } from "@/lib/nav";
@@ -29,7 +34,9 @@ function Body() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const subjectId = String(params.subjectId ?? "ite-14");
+  const { gate, subjectSelected } = useAccountContentGate();
   const subject = useLiveSubject(subjectId);
+  const blocked = isAccountContentBlocked(gate);
   const isEmpty = searchParams.get("empty") === "1";
   const [collapsed, setCollapsed] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
@@ -38,13 +45,17 @@ function Body() {
   // HOW: recordActivity refreshes notification bell via activityTick in topBar.
   const recordActivity = React.useCallback(
     (entry: { kind: ActivityKind; title: string; detail: string }) => {
-      void pushActivity(entry).then(() => setActivityTick((n) => n + 1));
+      void pushActivity({
+        ...entry,
+        entity: "Subject",
+        entityId: subject.id,
+      }).then(() => setActivityTick((n) => n + 1));
     },
-    [],
+    [subject.id],
   );
 
   function handleNav(id: SidebarActiveId) {
-    const path = pathForNav(id, subject.id);
+    const path = pathForNav(id, subjectSelected ? subject.id : undefined);
     if (path) router.push(path);
   }
 
@@ -52,48 +63,54 @@ function Body() {
     <>
       <AppShell
         sidebarVariant={collapsed ? "Collapsed" : "Expanded"}
-        subjectSelected
+        subjectSelected={subjectSelected}
         activeId="outcomes"
-        activeSubjectId={subject.id}
-        subjectCode={subject.code}
-        subjectTitle={subject.title}
+        activeSubjectId={subjectSelected ? subject.id : null}
+        subjectCode={subjectSelected ? subject.code : undefined}
+        subjectTitle={subjectSelected ? subject.title : undefined}
         onToggleCollapse={() => setCollapsed((c) => !c)}
         onNav={handleNav}
         topBar={{
           title: "Outcomes",
-          semesterLabel: subject.semesterLabel,
+          semesterLabel: subjectSelected ? subject.semesterLabel : "",
           hideAddSubject: true,
           hideSemester: true,
           onMenuClick: () => setDrawerOpen(true),
           notificationsRefreshKey: activityTick,
         }}
       >
-        <div className="gs-fade-up flex w-full flex-col gap-space-6">
-          <p className="text-overline uppercase text-text-muted">
-            {subject.code} · {subject.semesterLabel}
-            {subject.live ? " · Live" : ""}
-          </p>
-          {isEmpty ? (
-            <EmptyModulePanel subjectId={subject.id} />
-          ) : (
-            <OutcomesSyllabusPanel
-              subjectId={subject.id}
-              live={subject.live}
-              policies={subject.detail?.policies}
-              outcomes={subject.detail?.outcomes ?? []}
-              onSaved={() => subject.refresh()}
-              onActivity={recordActivity}
-            />
-          )}
-        </div>
+        {gate === "loading" ? (
+          <p className="text-body-sm text-text-muted">Loading…</p>
+        ) : blocked ? (
+          <AccountContentEmpty kind={gate} />
+        ) : (
+          <div className="gs-fade-up flex w-full flex-col gap-space-6">
+            <p className="text-overline uppercase text-text-muted">
+              {subject.code} · {subject.semesterLabel}
+              {subject.live ? " · Live" : ""}
+            </p>
+            {isEmpty ? (
+              <EmptyModulePanel subjectId={subject.id} />
+            ) : (
+              <OutcomesSyllabusPanel
+                subjectId={subject.id}
+                live={subject.live}
+                policies={subject.detail?.policies}
+                outcomes={subject.detail?.outcomes ?? []}
+                onSaved={() => subject.refresh()}
+                onActivity={recordActivity}
+              />
+            )}
+          </div>
+        )}
       </AppShell>
       <MobileDrawer
         open={drawerOpen}
-        subjectSelected
+        subjectSelected={subjectSelected}
         activeId="outcomes"
-        activeSubjectId={subject.id}
-        subjectCode={subject.code}
-        subjectTitle={subject.title}
+        activeSubjectId={subjectSelected ? subject.id : null}
+        subjectCode={subjectSelected ? subject.code : undefined}
+        subjectTitle={subjectSelected ? subject.title : undefined}
         onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />

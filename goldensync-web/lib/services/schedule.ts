@@ -2,16 +2,21 @@ import "server-only";
 
 /**
  * WHAT: CRUD for My Schedule classes — each row belongs to one signed-in user.
- * HOW: Always filter by userId; overlap check before create/update.
+ * HOW: Always filter by userId; overlap + color uniqueness before create/update.
  * SCREEN: /my-schedule list and form Save.
- * EDIT: Overlap message text below. KEEP: Never query by id alone without userId.
+ * EDIT: Overlap / color messages below. KEEP: Never query by id alone without userId.
  * RISK: High — database + ownership.
  */
 
+import { normalizeCourseCode } from "@/lib/domain/course-code";
 import {
   findOverlapConflict,
   type ScheduleModeValue,
 } from "@/lib/domain/schedule";
+import {
+  isScheduleColorKey,
+  type ScheduleColorKey,
+} from "@/lib/domain/schedule-subject-color";
 import { db } from "@/lib/db";
 import { AppError, notFound } from "@/lib/http/errors";
 import type {
@@ -28,6 +33,7 @@ export type ScheduleClassDto = {
   endTime: string;
   location: string;
   mode: ScheduleModeValue;
+  colorKey: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -47,9 +53,11 @@ function mapRow(row: {
   endTime: string;
   location: string;
   mode: unknown;
+  colorKey?: unknown;
   createdAt: unknown;
   updatedAt: unknown;
 }): ScheduleClassDto {
+  const rawKey = typeof row.colorKey === "string" ? row.colorKey : "blue";
   return {
     id: row.id,
     courseCode: row.courseCode,
@@ -59,6 +67,7 @@ function mapRow(row: {
     endTime: row.endTime,
     location: row.location,
     mode: String(row.mode) as ScheduleModeValue,
+    colorKey: isScheduleColorKey(rawKey) ? rawKey : "blue",
     createdAt: toIso(row.createdAt),
     updatedAt: toIso(row.updatedAt),
   };
@@ -94,13 +103,67 @@ async function assertNoOverlap(
 }
 
 /**
- * WHAT: Create one class after overlap check.
+ * WHAT: Color must be unique among different course codes for this user.
+ * HOW: Same normalized course may reuse the color; another course cannot.
+ */
+async function assertColorUniqueForCourse(
+  userId: string,
+  input: { courseCode: string; colorKey: string; excludeId?: string },
+) {
+  const colorKey = input.colorKey as ScheduleColorKey;
+  if (!isScheduleColorKey(colorKey)) {
+    throw new AppError("VALIDATION_FAILED", "Pick a valid schedule color.");
+  }
+  const norm = normalizeCourseCode(input.courseCode);
+  const rows = await db.orm.public.ScheduleClass.where({ userId }).all();
+  for (const row of rows) {
+    if (input.excludeId && row.id === input.excludeId) continue;
+    const rowKey =
+      typeof (row as { colorKey?: unknown }).colorKey === "string"
+        ? String((row as { colorKey: string }).colorKey)
+        : "blue";
+    if (rowKey !== colorKey) continue;
+    if (normalizeCourseCode(row.courseCode) === norm) continue;
+    throw new AppError(
+      "VALIDATION_FAILED",
+      `Color already used by ${row.courseCode}. Pick another.`,
+    );
+  }
+}
+
+/** Sync colorKey onto every class with the same course code for this user. */
+async function syncColorForCourseCode(
+  userId: string,
+  courseCode: string,
+  colorKey: string,
+) {
+  const norm = normalizeCourseCode(courseCode);
+  const rows = await db.orm.public.ScheduleClass.where({ userId }).all();
+  for (const row of rows) {
+    if (normalizeCourseCode(row.courseCode) !== norm) continue;
+    const current =
+      typeof (row as { colorKey?: unknown }).colorKey === "string"
+        ? String((row as { colorKey: string }).colorKey)
+        : "";
+    if (current === colorKey) continue;
+    await db.orm.public.ScheduleClass.where({ id: row.id, userId }).update({
+      colorKey,
+    });
+  }
+}
+
+/**
+ * WHAT: Create one class after overlap + color uniqueness checks.
  */
 export async function createScheduleClass(
   userId: string,
   input: CreateScheduleClassInput,
 ): Promise<ScheduleClassDto> {
   await assertNoOverlap(userId, input);
+  await assertColorUniqueForCourse(userId, {
+    courseCode: input.courseCode,
+    colorKey: input.colorKey,
+  });
   const created = await db.orm.public.ScheduleClass.create({
     userId,
     courseCode: input.courseCode,
@@ -110,8 +173,14 @@ export async function createScheduleClass(
     endTime: input.endTime,
     location: input.location,
     mode: input.mode,
+    colorKey: input.colorKey,
   });
-  return mapRow(created);
+  await syncColorForCourseCode(userId, input.courseCode, input.colorKey);
+  const refreshed = await db.orm.public.ScheduleClass.where({
+    id: created.id,
+    userId,
+  }).first();
+  return mapRow(refreshed ?? created);
 }
 
 /**
@@ -129,6 +198,11 @@ export async function updateScheduleClass(
   if (!existing) throw notFound();
 
   await assertNoOverlap(userId, { ...input, excludeId: id });
+  await assertColorUniqueForCourse(userId, {
+    courseCode: input.courseCode,
+    colorKey: input.colorKey,
+    excludeId: id,
+  });
 
   await db.orm.public.ScheduleClass.where({ id, userId }).update({
     courseCode: input.courseCode,
@@ -138,7 +212,10 @@ export async function updateScheduleClass(
     endTime: input.endTime,
     location: input.location,
     mode: input.mode,
+    colorKey: input.colorKey,
   });
+
+  await syncColorForCourseCode(userId, input.courseCode, input.colorKey);
 
   const updated = await db.orm.public.ScheduleClass.where({
     id,

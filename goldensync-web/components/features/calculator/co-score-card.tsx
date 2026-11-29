@@ -104,6 +104,7 @@ export function CoScoreCard({
                       <input
                         type="number"
                         min={0}
+                        max={task.maxScore}
                         step="any"
                         aria-label={`${task.task} your score`}
                         aria-invalid={overMax || undefined}

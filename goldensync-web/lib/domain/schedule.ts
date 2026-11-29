@@ -79,6 +79,21 @@ export function formatDuration(startTime: string, endTime: string): string {
   return `${h}h ${m}m`;
 }
 
+/**
+ * WHAT: Display HH:mm as 12-hour clock with AM/PM (storage stays 24h).
+ * HOW: 00:00 → 12:00 AM, 12:00 → 12:00 PM, 15:23 → 3:23 PM.
+ */
+export function formatScheduleTime12h(value: string): string {
+  const mins = parseTimeToMinutes(value);
+  if (mins == null) return value.trim();
+  const h24 = Math.floor(mins / 60);
+  const m = mins % 60;
+  const period = h24 >= 12 ? "PM" : "AM";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  const mm = m.toString().padStart(2, "0");
+  return `${h12}:${mm} ${period}`;
+}
+
 export type ScheduleInterval = {
   id: string;
   dayOfWeek: number;

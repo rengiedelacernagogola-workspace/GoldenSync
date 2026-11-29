@@ -1,128 +1,160 @@
 "use client";
 
-// WHAT: Read-only list of subjects the user archived (code, title, date).
-// SCREEN: Account page section "Old subjects history".
-// HOW: Fetches when `enabled` (signed in); no restore action here.
-// KEEP: ArchivedSubjectsCard alias at bottom for old imports — prefer ArchivedSubjectsSection.
-// RISK: None — display only; archive/restore happens elsewhere.
+// WHAT: Account section listing soft-deleted subjects with Restore.
+// SCREEN: Account → Recently deleted (days left before purge).
+// HOW: fetchArchivedSubjects + restoreSubject; parent can refresh live data.
+// KEEP: Only subjects still inside ARCHIVE_RESTORE_DAYS are restorable via API.
+// RISK: Medium — restore can fail on duplicate course code or semester cap.
 
 /**
- * Account — archived subjects history section (read-only, no outer Card).
+ * ArchivedSubjectsSection — restore soft-deleted subjects.
+ * FLOW: load list → Restore → refresh live subjects / re-fetch list.
  */
 
 import * as React from "react";
 
+import { Button } from "@/components/core/button";
+import { limits } from "@/lib/config/limits";
 import {
   fetchArchivedSubjects,
   type ArchivedSubjectDto,
 } from "@/lib/api/account";
 import { ApiClientError } from "@/lib/api/client";
+import { restoreSubject } from "@/lib/api/subjects";
 
 function formatArchivedAt(iso: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString("en-PH", {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
 }
 
+function daysLeft(iso: string | null): number | null {
+  if (!iso) return null;
+  const archivedAt = new Date(iso).getTime();
+  if (Number.isNaN(archivedAt)) return null;
+  const expires =
+    archivedAt + limits.ARCHIVE_RESTORE_DAYS * 24 * 60 * 60 * 1000;
+  return Math.max(0, Math.ceil((expires - Date.now()) / (24 * 60 * 60 * 1000)));
+}
+
 export type ArchivedSubjectsSectionProps = {
-  enabled: boolean;
+  enabled?: boolean;
+  onRestored?: () => void;
 };
 
-/** Lists archived subjects for the signed-in user. */
 export function ArchivedSubjectsSection({
-  enabled,
+  enabled = true,
+  onRestored,
 }: ArchivedSubjectsSectionProps) {
   const [items, setItems] = React.useState<ArchivedSubjectDto[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [busyId, setBusyId] = React.useState<string | null>(null);
 
-  // HOW: `enabled` gates fetch — false when logged out clears list without calling API.
-  React.useEffect(() => {
+  const reload = React.useCallback(async () => {
     if (!enabled) {
       setItems([]);
-      setError(null);
-      setLoading(false);
       return;
     }
-    let cancelled = false;
     setLoading(true);
     setError(null);
-    void (async () => {
-      try {
-        const rows = await fetchArchivedSubjects();
-        if (!cancelled) setItems(rows);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof ApiClientError
-              ? err.message
-              : "Could not load archived subjects.",
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    try {
+      const rows = await fetchArchivedSubjects();
+      setItems(rows);
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Could not load deleted subjects.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }, [enabled]);
 
+  React.useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  async function handleRestore(row: ArchivedSubjectDto) {
+    if (busyId) return;
+    setBusyId(row.id);
+    setError(null);
+    try {
+      await restoreSubject(row.id);
+      setItems((prev) => prev.filter((r) => r.id !== row.id));
+      onRestored?.();
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Could not restore subject.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
-    <section className="flex w-full flex-col gap-space-3">
+    <section
+      data-slot="gs-archived-subjects"
+      className="flex w-full flex-col gap-space-3"
+      aria-label="Recently deleted subjects"
+    >
       <div className="flex w-full flex-col gap-space-1">
-        <h3 className="text-heading-md text-text-primary">
-          Old subjects history
-        </h3>
+        <h3 className="text-heading-md text-text-primary">Recently deleted</h3>
         <p className="text-body-sm text-text-muted">
-          Subjects you have archived.
+          Soft-deleted subjects can be restored for{" "}
+          {limits.ARCHIVE_RESTORE_DAYS} days, then they are permanently removed.
         </p>
       </div>
 
-      {!enabled ? (
-        <p className="text-body-sm text-text-muted">
-          Sign in to see your archived subjects.
-        </p>
-      ) : loading ? (
-        <p className="text-body-sm text-text-muted">Loading history…</p>
-      ) : error ? (
+      {error ? (
         <p className="text-body-sm text-status-error" role="alert">
           {error}
         </p>
+      ) : null}
+
+      {loading ? (
+        <p className="text-body-sm text-text-muted">Loading…</p>
       ) : items.length === 0 ? (
-        <p className="text-body-sm text-text-muted">
-          No archived subjects yet.
-        </p>
+        <p className="text-body-sm text-text-muted">No deleted subjects.</p>
       ) : (
-        <ul
-          className="flex w-full flex-col gap-space-2"
-          aria-label="Archived subjects"
-        >
-          {items.map((row) => (
-            <li
-              key={row.id}
-              className="flex w-full flex-col gap-space-1 rounded-md border border-border-subtle bg-bg-subtle px-space-4 py-space-3 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-body-sm text-text-primary">
-                  {row.courseCode}
-                  <span className="text-text-muted"> · </span>
-                  {row.title}
-                </p>
-                <p className="text-caption text-text-muted">
-                  {row.semesterLabel}
-                </p>
-              </div>
-              <p className="shrink-0 text-caption text-text-muted">
-                Archived {formatArchivedAt(row.archivedAt)}
-              </p>
-            </li>
-          ))}
+        <ul className="flex w-full flex-col gap-space-2">
+          {items.map((row) => {
+            const left = daysLeft(row.archivedAt);
+            return (
+              <li
+                key={row.id}
+                className="flex w-full flex-col gap-space-2 rounded-md border border-border-subtle bg-bg-elevated px-space-3 py-space-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0 flex flex-col gap-space-1">
+                  <p className="truncate text-ui font-medium text-text-primary">
+                    {row.courseCode} · {row.title}
+                  </p>
+                  <p className="text-ui text-text-muted">
+                    {row.semesterLabel} · Deleted{" "}
+                    {formatArchivedAt(row.archivedAt)}
+                    {left != null ? ` · ${left}d left` : ""}
+                  </p>
+                </div>
+                <Button
+                  variant="Secondary"
+                  size="sm"
+                  className="w-full shrink-0 sm:w-auto"
+                  disabled={busyId === row.id || (left != null && left <= 0)}
+                  onClick={() => void handleRestore(row)}
+                >
+                  {busyId === row.id ? "Restoring…" : "Restore"}
+                </Button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

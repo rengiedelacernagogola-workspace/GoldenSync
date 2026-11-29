@@ -10,47 +10,51 @@
 import type { SidebarActiveId } from "@/components/core";
 
 /** Resolve sidebar id to a path for the active subject. */
-// WHAT: One-stop route table for sidebar clicks. HOW: Default subject id ite-14 when none passed (demo).
+// WHAT: One-stop route table for sidebar clicks.
+// HOW: Missing subjectId → hubs or dashboard (never default to ite-14).
 export function pathForNav(
   id: SidebarActiveId,
   subjectId?: string,
 ): string | null {
-  const sid = subjectId ?? "ite-14";
+  const sid = subjectId?.trim() || null;
+
   switch (id) {
     case "home":
       return "/dashboard";
     case "overview":
-      return `/subjects/${sid}/overview`;
+      return sid ? `/subjects/${sid}/overview` : "/dashboard";
     case "outcomes":
-      return `/subjects/${sid}/outcomes`;
+      return sid ? `/subjects/${sid}/outcomes` : "/dashboard";
+    case "checklist-plan":
     case "plan":
-      return `/subjects/${sid}/plan`;
+    case "checklist":
+      /* plan/checklist ids redirect to merged Checklist Plan. */
+      return sid ? `/subjects/${sid}/checklist-plan` : "/dashboard";
     case "notes":
-      return `/notes?subject=${encodeURIComponent(sid)}`;
+      return sid
+        ? `/notes?subject=${encodeURIComponent(sid)}`
+        : "/notes";
     case "policies":
       /* Merged into College Faculty (50/50 with Class policies). */
-      return `/subjects/${sid}/faculty`;
+      return sid ? `/subjects/${sid}/faculty` : "/dashboard";
     case "faculty":
-      return `/subjects/${sid}/faculty`;
+      return sid ? `/subjects/${sid}/faculty` : "/dashboard";
     case "grade-calculator":
-      return `/calculator?subject=${encodeURIComponent(sid)}`;
-    case "checklist":
-      return `/subjects/${sid}/checklist`;
+      return sid
+        ? `/calculator?subject=${encodeURIComponent(sid)}`
+        : "/calculator";
     case "export":
-      return `/subjects/${sid}/export`;
+      return sid ? `/subjects/${sid}/export` : "/dashboard";
     case "my-schedule":
       return "/my-schedule";
     case "calculator":
-      return `/grading-system?subject=${encodeURIComponent(sid)}`;
+      return sid
+        ? `/grading-system?subject=${encodeURIComponent(sid)}`
+        : "/grading-system";
     case "account":
       return "/account";
     case "add-subject":
       return null; // parent opens modal
-    case "edit-subject":
-      return `/subjects/${sid}/edit`;
-    case "archive-subject":
-    case "delete-subject":
-      return null;
     case "logout":
       return "/sign-in";
     default:

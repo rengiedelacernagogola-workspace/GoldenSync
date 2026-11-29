@@ -1,4 +1,4 @@
-"use client"; // WHAT: Browser-only component (state for configure menu). RISK: Medium
+"use client"; // WHAT: Browser-only sidebar (collapse / drawer close). RISK: Medium
 
 /**
  * Sidebar — app shell nav (Figma `21:485`, UI-022).
@@ -11,12 +11,9 @@ import {
   BookOpen,
   CalendarClock,
   Calculator,
-  CalendarDays,
-  ChevronRight,
   Download,
   LayoutDashboard,
   LogOut,
-  MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   SquareCheck,
@@ -30,10 +27,11 @@ import {
 import * as React from "react";
 
 import { Button } from "@/components/core/button";
-import { Menu } from "@/components/core/menu";
-import { MenuItem } from "@/components/core/menu-item";
 import { NavItem } from "@/components/core/nav-item";
-import { SubjectSwitcher } from "@/components/core/subject-switcher";
+import {
+  SUBJECT_SWITCHER_NAME,
+  SubjectSwitcher,
+} from "@/components/core/subject-switcher";
 import { cn } from "@/lib/utils";
 
 // WHAT: Three layouts — full width, icon-only, or mobile drawer. EDIT: Add variant only with design approval. RISK: Medium
@@ -44,19 +42,19 @@ export type SidebarActiveId =
   | "home"
   | "overview"
   | "outcomes"
+  | "checklist-plan"
+  /** @deprecated Prefer checklist-plan — kept for legacy pathForNav. */
   | "plan"
   | "notes"
   | "policies"
   | "faculty"
   | "grade-calculator"
+  /** @deprecated Prefer checklist-plan — kept for legacy pathForNav. */
   | "checklist"
   | "export"
   | "my-schedule"
   | "calculator"
   | "add-subject"
-  | "edit-subject"
-  | "archive-subject"
-  | "delete-subject"
   | "account"
   | "logout";
 
@@ -83,14 +81,13 @@ const MODULE_ITEMS: {
   { id: "overview", label: "Overview", icon: <BookOpen /> },
   { id: "outcomes", label: "Outcomes", icon: <Target /> },
   {
-    id: "plan",
-    label: "Learning Plan",
-    icon: <CalendarDays />,
+    id: "checklist-plan",
+    label: "Checklist Plan",
+    icon: <SquareCheck />,
   },
   { id: "notes", label: "Notes", icon: <StickyNote /> },
   { id: "faculty", label: "College Faculty", icon: <Users /> },
   { id: "grade-calculator", label: "Grade Calculator", icon: <Calculator /> },
-  { id: "checklist", label: "Checklist", icon: <SquareCheck /> },
   { id: "export", label: "Export", icon: <Download /> },
   { id: "my-schedule", label: "My Schedule", icon: <CalendarClock /> },
   { id: "calculator", label: "Grading System", icon: <TableProperties /> },
@@ -103,8 +100,8 @@ export function Sidebar({
   variant = "Expanded",
   subjectSelected = true,
   activeId = "home",
-  subjectCode = "ITE 14",
-  subjectTitle = "Integrative Programming",
+  subjectCode = SUBJECT_SWITCHER_NAME,
+  subjectTitle = "",
   switcherOpen = false,
   onToggleCollapse,
   onCloseDrawer,
@@ -117,8 +114,6 @@ export function Sidebar({
   // RULE: proto/subjectSelected false → disable modules (not Home / Add Subject)
   // HOW: No subject picked yet → grey out module links (user must pick subject first).
   const modulesDisabled = !subjectSelected;
-  // WHAT: Local state for Edit/Archive/Delete dropdown under "Configure Information".
-  const [configureOpen, setConfigureOpen] = React.useState(false);
 
   const toggleLabel =
     variant === "Expanded"
@@ -202,7 +197,8 @@ export function Sidebar({
           title={subjectTitle}
           collapsed={collapsed}
           open={switcherOpen}
-          disabled={!subjectSelected && !switcherOpen}
+          /* Parent omits onSwitcherClick when the list must stay closed. */
+          disabled={!onSwitcherClick && !switcherOpen}
           className={collapsed ? undefined : "w-full"}
           onClick={onSwitcherClick}
         />
@@ -219,123 +215,6 @@ export function Sidebar({
             onClick={() => onNav?.(item.id)}
           />
         ))}
-        <div
-          aria-hidden
-          className="h-px w-full shrink-0 bg-border-subtle"
-        />
-        <div
-          data-slot="gs-sidebar-configure"
-          className={cn(
-            "relative flex w-full flex-col",
-            collapsed ? "items-center" : "items-stretch",
-          )}
-        >
-          {collapsed ? (
-            <button
-              type="button"
-              disabled={modulesDisabled}
-              aria-label="Configure Information"
-              aria-expanded={configureOpen}
-              aria-haspopup="menu"
-              className={cn(
-                "flex size-11 shrink-0 items-center justify-center rounded-md",
-                "text-text-muted outline-none transition-colors",
-                "hover:bg-bg-muted hover:text-text-primary",
-                "focus-visible:border-2 focus-visible:border-border-focus",
-                configureOpen && "bg-bg-muted text-text-primary",
-                modulesDisabled && "pointer-events-none opacity-40",
-              )}
-              onClick={() => setConfigureOpen((o) => !o)}
-            >
-              <MoreHorizontal className="size-4" aria-hidden />
-            </button>
-          ) : (
-            <div
-              className={cn(
-                "flex h-8 w-full items-center justify-start gap-space-1 rounded-md",
-                "bg-bg-muted px-space-2 text-ui antialiased text-text-secondary",
-                modulesDisabled && "pointer-events-none opacity-40",
-              )}
-            >
-              <button
-                type="button"
-                disabled={modulesDisabled}
-                aria-expanded={configureOpen}
-                className={cn(
-                  "flex min-w-0 flex-1 items-center justify-start gap-space-1 rounded-sm",
-                  "px-space-1 py-space-1 text-left outline-none",
-                  "hover:text-text-primary focus-visible:text-text-primary",
-                )}
-                onClick={() => setConfigureOpen((o) => !o)}
-              >
-                <span className="truncate text-text-secondary">
-                  Configure Information
-                </span>
-                <ChevronRight
-                  className={cn(
-                    "size-3.5 shrink-0 text-text-muted transition-transform",
-                    configureOpen && "rotate-90",
-                  )}
-                  aria-hidden
-                />
-              </button>
-              <button
-                type="button"
-                disabled={modulesDisabled}
-                aria-label="Configure Information actions"
-                aria-haspopup="menu"
-                aria-expanded={configureOpen}
-                className={cn(
-                  "flex size-6 shrink-0 items-center justify-center rounded-sm",
-                  "text-text-muted outline-none",
-                  "hover:bg-bg-elevated hover:text-text-primary",
-                  "focus-visible:border focus-visible:border-border-focus",
-                )}
-                onClick={() => setConfigureOpen((o) => !o)}
-              >
-                <MoreHorizontal className="size-4" aria-hidden />
-              </button>
-            </div>
-          )}
-          {/* WHAT: Edit / Archive / Delete actions for current subject. */}
-          {configureOpen && !modulesDisabled ? (
-            <Menu
-              aria-label="Configure Information"
-              className={cn(
-                "z-40 mt-space-1",
-                collapsed
-                  ? "absolute top-full left-full ml-space-2"
-                  : "w-full",
-              )}
-            >
-              <MenuItem
-                label="Edit"
-                className="text-ui antialiased"
-                onClick={() => {
-                  setConfigureOpen(false);
-                  onNav?.("edit-subject");
-                }}
-              />
-              <MenuItem
-                label="Archive"
-                className="text-ui antialiased"
-                onClick={() => {
-                  setConfigureOpen(false);
-                  onNav?.("archive-subject");
-                }}
-              />
-              <MenuItem
-                label="Delete"
-                destructive
-                className="text-ui antialiased"
-                onClick={() => {
-                  setConfigureOpen(false);
-                  onNav?.("delete-subject");
-                }}
-              />
-            </Menu>
-          ) : null}
-        </div>
       </nav>
 
       <div aria-hidden className="h-px w-full shrink-0" />

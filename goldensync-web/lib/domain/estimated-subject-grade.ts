@@ -34,6 +34,15 @@ export type EstimatedSubjectGrade = {
   hasScores: boolean;
 };
 
+/** CO pass counts from the same calculator snapshot as dashboard grades. */
+export type EstimatedCoProgress = {
+  passedCount: number;
+  totalCount: number;
+  hasScores: boolean;
+  percentLabel: string;
+  scaleLabel: string | null;
+};
+
 function clampPercent(n: number): number {
   if (!Number.isFinite(n)) return 0;
   return Math.max(0, Math.min(100, n));
@@ -87,5 +96,45 @@ export function estimateSubjectGrade(
         ? `${snapshot.grade.numerical} (${snapshot.grade.letter})`
         : null,
     hasScores: snapshot.anyScoreEntered,
+  };
+}
+
+/**
+ * CO passing progress for Overview — same engine as Grade Calculator / card estimate.
+ */
+export function estimateCoProgress(
+  subjectId: string,
+  gradingRaw: unknown,
+  options?: { allowDefaultTemplate?: boolean },
+): EstimatedCoProgress | null {
+  const template = resolveGradingTemplate(
+    gradingRaw,
+    Boolean(options?.allowDefaultTemplate),
+  );
+  if (!template) return null;
+
+  const empty = emptyYourScores(template);
+  const defaults = defaultMaxScores(template);
+  const saved = loadCalculatorScores(subjectId);
+  const { yourScores, maxScores } = mergeScoresOntoTemplate(
+    templateTaskIds(template),
+    empty,
+    defaults,
+    saved,
+  );
+  const snapshot = computeCalculatorSnapshot(template, {
+    yourScores,
+    maxScores,
+  });
+  const percent = clampPercent(snapshot.finalAverage);
+  return {
+    passedCount: snapshot.passedCount,
+    totalCount: snapshot.cos.length,
+    hasScores: snapshot.anyScoreEntered,
+    percentLabel: snapshot.anyScoreEntered ? `${formatPct(percent)}%` : "—",
+    scaleLabel:
+      snapshot.anyScoreEntered && snapshot.grade
+        ? `${snapshot.grade.numerical} (${snapshot.grade.letter})`
+        : null,
   };
 }

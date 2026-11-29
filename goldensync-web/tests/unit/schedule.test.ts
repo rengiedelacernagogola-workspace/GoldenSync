@@ -12,6 +12,7 @@ import {
   findOverlapConflict,
   formatDuration,
   formatNextIn,
+  formatScheduleTime12h,
   isEndAfterStart,
   parseTimeToMinutes,
   pickNextClassId,
@@ -30,6 +31,14 @@ describe("schedule domain", () => {
     assert.equal(durationMinutes("08:00", "09:30"), 90);
     assert.equal(formatDuration("08:00", "09:30"), "1h 30m");
     assert.equal(formatDuration("10:00", "10:45"), "45m");
+  });
+
+  it("formats HH:mm as 12-hour clock with AM/PM", () => {
+    assert.equal(formatScheduleTime12h("00:00"), "12:00 AM");
+    assert.equal(formatScheduleTime12h("12:00"), "12:00 PM");
+    assert.equal(formatScheduleTime12h("15:23"), "3:23 PM");
+    assert.equal(formatScheduleTime12h("09:05"), "9:05 AM");
+    assert.equal(formatScheduleTime12h("junk"), "junk");
   });
 
   it("detects overlap and ignores the edited id", () => {

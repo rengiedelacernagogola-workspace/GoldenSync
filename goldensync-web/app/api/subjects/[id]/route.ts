@@ -31,7 +31,7 @@ export const PATCH = withApi(
   },
 );
 
-// WHAT: DELETE — archive/delete with confirmCourseCode in body.
+// WHAT: DELETE — soft-archive with confirmCourseCode in body.
 export const DELETE = withApi(
   { auth: "required", body: deleteSubjectSchema, rateLimit: "write" },
   async (ctx) => {

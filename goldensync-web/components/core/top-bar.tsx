@@ -6,7 +6,7 @@
  * RULE: EmptySubjects hides Add Subject in top bar (DEC-049 — CTA only in EmptyState).
  */
 
-import { Menu, Plus } from "lucide-react";
+import { Menu, Plus, Search } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/core/button";
@@ -14,6 +14,7 @@ import { NotificationsMenu } from "@/components/core/notifications-menu";
 import { SemesterPicker } from "@/components/core/semester-picker";
 import { StreakBadge } from "@/components/core/streak-badge";
 import { ThemeToggle } from "@/components/core/theme-toggle";
+import { openCommandPalette } from "@/lib/events/app-events";
 import { cn } from "@/lib/utils";
 
 // WHAT: Options for the header bar (title, semester, hide buttons). EDIT: Per-page props from AppShell. RISK: Low
@@ -34,6 +35,9 @@ export interface TopBarProps extends React.HTMLAttributes<HTMLElement> {
   onSemesterClick?: () => void;
   onAddSubject?: () => void;
   onMenuClick?: () => void;
+  /** Override search open (defaults to command palette event). */
+  onSearchClick?: () => void;
+  hideSearch?: boolean;
 }
 
 /**
@@ -53,6 +57,8 @@ export function TopBar({
   onSemesterClick,
   onAddSubject,
   onMenuClick,
+  onSearchClick,
+  hideSearch = false,
   ...props
 }: TopBarProps) {
   return (
@@ -86,6 +92,19 @@ export function TopBar({
 
       {/* WHAT: Right side — actions and semester controls. SCREEN: Icons and Add Subject button. */}
       <div className="flex shrink-0 items-center gap-space-1.5 sm:gap-space-3">
+        {!hideSearch ? (
+          <Button
+            variant="IconOnly"
+            size="md"
+            aria-label="Search (Ctrl+K)"
+            title="Search (Ctrl+K)"
+            data-slot="gs-top-bar-search"
+            onClick={() => (onSearchClick ? onSearchClick() : openCommandPalette())}
+            className="shrink-0"
+          >
+            <Search className="size-4" />
+          </Button>
+        ) : null}
         <NotificationsMenu refreshKey={notificationsRefreshKey} />
         <div className="hidden sm:contents">
           <StreakBadge />

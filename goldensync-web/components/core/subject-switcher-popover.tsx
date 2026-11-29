@@ -3,14 +3,14 @@
 // WHAT: Popover panel listing subjects to switch active course context.
 // SCREEN: Opens from SubjectSwitcher in sidebar/drawer — checkmark on active.
 // HOW: subjects[] + activeId + onSelect from useSubjectSwitcherControls hook.
-// KEEP: Max 20 subjects; empty copy "Add your first subject."
+// KEEP: Empty hint only appears here after click — not on the trigger button.
 // EDIT: Compact 11px rows + light float shell (this popover only).
 // RISK: Low
 
 /**
  * SubjectSwitcherPopover — subject list panel (Figma `97:9811` / Empty `97:9945`, UI-053).
- * FLOW: SubjectSwitcher Active → Popover SubjectList (check on active) or Empty copy.
- * RULE: max 20 subjects; empty = "Add your first subject." (plan 8.3).
+ * FLOW: SubjectSwitcher Active → Popover SubjectList (check on active) or Empty error copy.
+ * RULE: max 20 subjects; empty click shows error “Add Subjects First to view features”.
  */
 
 import { Check } from "lucide-react";
@@ -19,6 +19,10 @@ import * as React from "react";
 import { Popover } from "@/components/core/menu";
 import { cn } from "@/lib/utils";
 import type { SubjectId } from "@/domain/types";
+
+/** Shown as an error in the popover when the user opens the switcher with no subjects. */
+export const SUBJECT_SWITCHER_EMPTY_LABEL =
+  "Add Subjects First to view features";
 
 export interface SubjectSwitcherItem {
   id: SubjectId | string;
@@ -45,7 +49,7 @@ export function SubjectSwitcherPopover({
   items = [],
   activeId = null,
   empty = false,
-  emptyLabel = "Add your first subject.",
+  emptyLabel = SUBJECT_SWITCHER_EMPTY_LABEL,
   onSubjectSelect,
   ...props
 }: SubjectSwitcherPopoverProps) {
@@ -62,7 +66,10 @@ export function SubjectSwitcherPopover({
       {...props}
     >
       {isEmpty ? (
-        <p className="px-space-2 py-space-1.5 text-ui text-text-muted">
+        <p
+          role="alert"
+          className="px-space-2 py-space-1.5 text-ui font-medium text-status-error"
+        >
           {emptyLabel}
         </p>
       ) : (

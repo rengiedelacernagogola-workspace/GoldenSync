@@ -26,6 +26,9 @@ export interface ActivityItem {
   detail: string;
   createdAt: number;
   read?: boolean;
+  /** Optional link so semester delete can wipe attributed rows. */
+  entity?: string;
+  entityId?: string;
 }
 
 function fromDto(row: ActivityDto): ActivityItem {
@@ -64,6 +67,8 @@ export async function pushActivity(
       kind: entry.kind,
       title: entry.title,
       detail: entry.detail,
+      ...(entry.entity ? { entity: entry.entity } : {}),
+      ...(entry.entityId ? { entityId: entry.entityId } : {}),
     });
   } catch {
     /* non-blocking for UI actions */

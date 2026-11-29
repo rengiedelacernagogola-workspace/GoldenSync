@@ -4,15 +4,17 @@
  * WHAT: My Schedule day tabs, heading, class cards, empty state, live status.
  * HOW: Tabs Mon–Sun with counts; today default; cards sorted by start; status every minute.
  * SCREEN: Full-width main column on /my-schedule — phone through wide desktop.
- * EDIT: Status colors via status-* tokens below.
+ * EDIT: Status colors via status-* tokens; subject color via resolveScheduleColor.
  * KEEP: Duration/status computed — never stored. RISK: Medium
  */
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/core/button";
 import { EmptyState } from "@/components/core/empty-state";
+import { Menu } from "@/components/core/menu";
+import { normalizeCourseCode } from "@/lib/domain/course-code";
 import {
   SCHEDULE_DAY_FULL,
   SCHEDULE_DAY_LABELS,
@@ -21,14 +23,22 @@ import {
   dayOfWeekFromDate,
   formatDuration,
   formatNextIn,
+  formatScheduleTime12h,
   nowMinutesInZone,
   pickNextClassId,
   scheduleModeLabel,
   type ScheduleDayOfWeek,
 } from "@/lib/domain/schedule";
+import { resolveScheduleColor } from "@/lib/domain/schedule-subject-color";
 import { limits } from "@/lib/config/limits";
 import type { ScheduleClassDto } from "@/lib/api/schedule";
 import { cn } from "@/lib/utils";
+
+/** WHAT: Instructor + ongoing topic from a matched live Subject (by course code). */
+export type ScheduleCourseEnrichment = {
+  instructorLabel: string;
+  latestTopic: string;
+};
 
 export interface SchedulePanelProps {
   classes: ScheduleClassDto[];
@@ -39,6 +49,8 @@ export interface SchedulePanelProps {
   onAdd: () => void;
   onEdit: (row: ScheduleClassDto) => void;
   onDelete: (row: ScheduleClassDto) => void;
+  /** Keyed by normalized course code. */
+  enrichmentByCourseNorm?: Record<string, ScheduleCourseEnrichment>;
 }
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as ScheduleDayOfWeek[];
@@ -62,6 +74,7 @@ export function SchedulePanel({
   onAdd,
   onEdit,
   onDelete,
+  enrichmentByCourseNorm = {},
 }: SchedulePanelProps) {
   const todayDow = dayOfWeekFromDate(new Date(), limits.TIME_ZONE);
   const [selectedDay, setSelectedDay] =
@@ -69,6 +82,13 @@ export function SchedulePanel({
   const [nowMinutes, setNowMinutes] = React.useState(() =>
     nowMinutesInZone(new Date(), limits.TIME_ZONE),
   );
+  /** WHAT: Subject filter — empty = all; otherwise normalized course code. */
+  const [filterCourseCode, setFilterCourseCode] = React.useState("");
+  const [filterOpen, setFilterOpen] = React.useState(false);
+  /** WHAT: Which card’s Eye is open → Edit/Delete icons. */
+  const [revealedId, setRevealedId] = React.useState<string | null>(null);
+  const actionsRootRef = React.useRef<HTMLDivElement | null>(null);
+  const filterRootRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     setSelectedDay(todayDow);
@@ -83,6 +103,68 @@ export function SchedulePanel({
     return () => window.clearInterval(id);
   }, []);
 
+  // WHAT: Click outside or Escape collapses Eye reveal + subject filter menu.
+  React.useEffect(() => {
+    if (!revealedId && !filterOpen) return;
+    function onDoc(e: MouseEvent) {
+      const t = e.target as Node;
+      if (
+        revealedId &&
+        actionsRootRef.current &&
+        !actionsRootRef.current.contains(t)
+      ) {
+        setRevealedId(null);
+      }
+      if (
+        filterOpen &&
+        filterRootRef.current &&
+        !filterRootRef.current.contains(t)
+      ) {
+        setFilterOpen(false);
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setRevealedId(null);
+      setFilterOpen(false);
+    }
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [revealedId, filterOpen]);
+
+  // WHAT: Unique course codes for the filter menu (code only in UI).
+  const subjectOptions = React.useMemo(() => {
+    const map = new Map<string, { norm: string; code: string }>();
+    for (const row of classes) {
+      const norm = normalizeCourseCode(row.courseCode);
+      if (!norm || map.has(norm)) continue;
+      map.set(norm, {
+        norm,
+        code: row.courseCode.trim() || norm,
+      });
+    }
+    return [...map.values()].sort((a, b) => a.code.localeCompare(b.code));
+  }, [classes]);
+
+  // Drop stale filter if that subject was deleted.
+  React.useEffect(() => {
+    if (!filterCourseCode) return;
+    if (!subjectOptions.some((o) => o.norm === filterCourseCode)) {
+      setFilterCourseCode("");
+    }
+  }, [filterCourseCode, subjectOptions]);
+
+  const filteredClasses = React.useMemo(() => {
+    if (!filterCourseCode) return classes;
+    return classes.filter(
+      (c) => normalizeCourseCode(c.courseCode) === filterCourseCode,
+    );
+  }, [classes, filterCourseCode]);
+
   const counts = React.useMemo(() => {
     const map: Record<number, number> = {
       1: 0,
@@ -93,18 +175,18 @@ export function SchedulePanel({
       6: 0,
       7: 0,
     };
-    for (const row of classes) {
+    for (const row of filteredClasses) {
       map[row.dayOfWeek] = (map[row.dayOfWeek] ?? 0) + 1;
     }
     return map;
-  }, [classes]);
+  }, [filteredClasses]);
 
   const dayClasses = React.useMemo(() => {
-    return classes
+    return filteredClasses
       .filter((c) => c.dayOfWeek === selectedDay)
       .slice()
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [classes, selectedDay]);
+  }, [filteredClasses, selectedDay]);
 
   const isToday = selectedDay === todayDow;
   const nextId = isToday ? pickNextClassId(dayClasses, nowMinutes) : null;
@@ -114,6 +196,9 @@ export function SchedulePanel({
     new Date(),
     limits.TIME_ZONE,
   );
+
+  const filterLabel =
+    subjectOptions.find((o) => o.norm === filterCourseCode)?.code ?? null;
 
   if (loading) {
     return (
@@ -126,7 +211,7 @@ export function SchedulePanel({
       data-slot="gs-schedule-panel"
       className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-space-4 sm:gap-space-6"
     >
-      {/* WHAT: Header stacks on phone; Add Class full-width under title. */}
+      {/* WHAT: Header stacks on phone; filter + Add Class on the right. */}
       <div className="flex w-full min-w-0 shrink-0 flex-col gap-space-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-space-1">
           <h1 className="text-heading-md text-text-primary lg:text-heading-lg">
@@ -136,15 +221,124 @@ export function SchedulePanel({
             Classes you add stay on your account across devices.
           </p>
         </div>
-        <Button
-          variant="Primary"
-          size="md"
-          onClick={onAdd}
-          className="w-full shrink-0 sm:w-auto"
-        >
-          <Plus className="size-4" aria-hidden />
-          Add Class
-        </Button>
+        <div className="flex w-full min-w-0 shrink-0 flex-col gap-space-2 sm:w-auto sm:flex-row sm:items-center">
+          {/* SCREEN: Course-code filter beside Add Class — polished floating menu. */}
+          <div ref={filterRootRef} className="relative w-full sm:w-36">
+            <button
+              type="button"
+              aria-label="Filter by subject"
+              aria-haspopup="listbox"
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((o) => !o)}
+              className={cn(
+                "flex h-10 w-full items-center gap-space-2 rounded-md border px-space-3 text-left sm:h-9",
+                "border-border-subtle bg-bg-elevated/60 text-ui font-medium text-text-primary",
+                "shadow-[0_1px_2px_rgba(0,0,0,0.12)] outline-none",
+                "hover:border-border-default",
+                "focus-visible:border-border-focus focus-visible:shadow-[0_0_0_3px_var(--focus-ring-glow)]",
+                filterOpen && "border-border-focus",
+              )}
+            >
+              {filterCourseCode ? (
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: resolveScheduleColor(
+                      classes.find(
+                        (c) =>
+                          normalizeCourseCode(c.courseCode) ===
+                          filterCourseCode,
+                      )?.colorKey,
+                      filterLabel ?? filterCourseCode,
+                    ).swatchCss,
+                  }}
+                  aria-hidden
+                />
+              ) : null}
+              <span className="min-w-0 flex-1 truncate font-mono tabular-nums">
+                {filterLabel ?? "All subjects"}
+              </span>
+              <ChevronDown
+                className={cn(
+                  "size-3.5 shrink-0 text-text-muted transition-transform duration-150",
+                  filterOpen && "rotate-180",
+                )}
+                aria-hidden
+              />
+            </button>
+            {filterOpen ? (
+              <Menu
+                role="listbox"
+                aria-label="Filter by course code"
+                className="absolute right-0 top-full z-40 mt-space-1 w-full min-w-[9.5rem] p-space-1"
+              >
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={!filterCourseCode}
+                  className={cn(
+                    "flex w-full items-center gap-space-2 rounded-md px-space-2 py-space-2 text-left text-ui",
+                    !filterCourseCode
+                      ? "bg-bg-muted font-semibold text-text-primary"
+                      : "text-text-secondary hover:bg-bg-muted/70 hover:text-text-primary",
+                  )}
+                  onClick={() => {
+                    setFilterCourseCode("");
+                    setFilterOpen(false);
+                  }}
+                >
+                  All subjects
+                </button>
+                {subjectOptions.map((o) => {
+                  const match = classes.find(
+                    (c) => normalizeCourseCode(c.courseCode) === o.norm,
+                  );
+                  const color = resolveScheduleColor(
+                    match?.colorKey,
+                    o.code,
+                  );
+                  const selected = filterCourseCode === o.norm;
+                  return (
+                    <button
+                      key={o.norm}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className={cn(
+                        "flex w-full items-center gap-space-2 rounded-md px-space-2 py-space-2 text-left",
+                        selected
+                          ? "bg-tint-accent-bg font-semibold text-text-primary"
+                          : "text-text-secondary hover:bg-bg-muted/70 hover:text-text-primary",
+                      )}
+                      onClick={() => {
+                        setFilterCourseCode(o.norm);
+                        setFilterOpen(false);
+                      }}
+                    >
+                      <span
+                        className="size-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: color.swatchCss }}
+                        aria-hidden
+                      />
+                      <span className="min-w-0 truncate font-mono text-ui tabular-nums">
+                        {o.code}
+                      </span>
+                    </button>
+                  );
+                })}
+              </Menu>
+            ) : null}
+          </div>
+          <Button
+            variant="Primary"
+            size="md"
+            onClick={onAdd}
+            className="w-full shrink-0 sm:w-auto"
+          >
+            <Plus className="size-4" aria-hidden />
+            Add Class
+          </Button>
+        </div>
       </div>
 
       {/* WHAT: 7 equal day tabs across full width; taller hit targets on large screens. */}
@@ -207,6 +401,9 @@ export function SchedulePanel({
           <span className="hidden sm:inline">{headingDate} · </span>
           {dayClasses.length}{" "}
           {dayClasses.length === 1 ? "class" : "classes"}
+          {filterLabel ? (
+            <span className="text-text-muted"> · {filterLabel}</span>
+          ) : null}
         </p>
       </div>
 
@@ -227,10 +424,19 @@ export function SchedulePanel({
       {dayClasses.length === 0 && !loadError ? (
         <EmptyState
           className="flex min-h-[min(50dvh,28rem)] flex-1 justify-center border border-dashed border-border-subtle bg-bg-elevated/30 px-space-4 py-space-8 sm:px-space-8"
-          title={`No classes on ${SCHEDULE_DAY_FULL[selectedDay]}`}
-          body="Add a class to build your weekly timetable."
-          actionLabel="Add Class"
-          onAction={onAdd}
+          title={
+            filterLabel
+              ? `No classes for ${filterLabel} on ${SCHEDULE_DAY_FULL[selectedDay]}`
+              : `No classes on ${SCHEDULE_DAY_FULL[selectedDay]}`
+          }
+          body={
+            filterLabel
+              ? "Try another day, or clear the subject filter."
+              : "Add a class to build your weekly timetable."
+          }
+          actionLabel={filterLabel ? undefined : "Add Class"}
+          hasAction={!filterLabel}
+          onAction={filterLabel ? undefined : onAdd}
         />
       ) : dayClasses.length === 0 ? (
         <p className="text-ui text-text-muted">
@@ -242,6 +448,11 @@ export function SchedulePanel({
             const duration = formatDuration(row.startTime, row.endTime);
             let statusLabel: string | null = null;
             let statusTone: "ongoing" | "next" | "neutral" = "neutral";
+            const subjectColor = resolveScheduleColor(
+              row.colorKey,
+              row.courseCode,
+            );
+            const open = revealedId === row.id;
 
             if (isToday) {
               const st = classStatusForNow(
@@ -262,15 +473,25 @@ export function SchedulePanel({
               }
             }
 
+            const enrich =
+              enrichmentByCourseNorm[normalizeCourseCode(row.courseCode)];
+            const instructor =
+              (enrich?.instructorLabel ?? "").trim() || "—";
+            const ongoingTopic = (enrich?.latestTopic ?? "").trim() || "—";
+            const start12 = formatScheduleTime12h(row.startTime);
+            const end12 = formatScheduleTime12h(row.endTime);
+
             return (
               <li
                 key={row.id}
-                className="flex w-full min-w-0 flex-col gap-space-3 rounded-lg border border-border-subtle bg-bg-muted p-space-3 sm:flex-row sm:items-start sm:justify-between sm:p-space-4 lg:px-space-5 lg:py-space-4"
+                className="flex w-full min-w-0 flex-col gap-space-3 rounded-lg border border-border-subtle border-l-4 bg-bg-muted p-space-3 sm:flex-row sm:items-center sm:justify-between sm:gap-space-3 sm:p-space-4 lg:px-space-5 lg:py-space-4"
+                style={{ borderLeftColor: subjectColor.swatchCss }}
               >
-                <div className="flex min-w-0 flex-1 flex-col gap-space-1">
+                <div className="flex min-w-0 flex-1 flex-col gap-space-1.5">
+                  {/* SCREEN: 12h time + status chip. */}
                   <div className="flex min-w-0 flex-wrap items-center gap-x-space-2 gap-y-1">
                     <p className="text-body-sm font-medium tabular-nums text-text-primary">
-                      {row.startTime} – {row.endTime}
+                      {start12} – {end12}
                       {duration ? (
                         <span className="text-text-muted"> · {duration}</span>
                       ) : null}
@@ -297,31 +518,90 @@ export function SchedulePanel({
                       — {row.courseTitle}
                     </span>
                   </p>
-                  <p className="min-w-0 break-words text-body-sm text-text-secondary">
-                    {row.location} · {scheduleModeLabel(row.mode)}
-                  </p>
+                  <div className="grid w-full min-w-0 grid-cols-[5.5rem_1fr] gap-x-space-2 gap-y-0.5 text-left">
+                    <span className="text-ui-sm text-text-muted">Instructor</span>
+                    <span className="min-w-0 truncate text-ui text-text-secondary">
+                      {instructor}
+                    </span>
+                    <span className="text-ui-sm text-text-muted">Ongoing</span>
+                    <span className="min-w-0 truncate text-ui text-text-secondary">
+                      {ongoingTopic}
+                    </span>
+                    <span className="text-ui-sm text-text-muted">Where</span>
+                    <span className="min-w-0 truncate text-ui text-text-secondary">
+                      {row.location.trim() || "—"} ·{" "}
+                      {scheduleModeLabel(row.mode)}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-space-1 self-end sm:self-start">
-                  <Button
-                    variant="Ghost"
-                    size="sm"
-                    aria-label={`Edit ${row.courseCode}`}
-                    onClick={() => onEdit(row)}
-                    className="min-w-9"
-                  >
-                    <Pencil className="size-4" aria-hidden />
-                    <span className="hidden sm:inline">Edit</span>
-                  </Button>
-                  <Button
-                    variant="Ghost"
-                    size="sm"
-                    aria-label={`Delete ${row.courseCode}`}
-                    onClick={() => onDelete(row)}
-                    className="min-w-9"
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                    <span className="hidden sm:inline">Delete</span>
-                  </Button>
+                {/* SCREEN: Color label + Eye share one row, vertically centered together. */}
+                <div
+                  ref={open ? actionsRootRef : undefined}
+                  className="flex h-11 w-full shrink-0 items-center justify-end gap-space-2 self-center sm:w-auto"
+                >
+                  <span className="inline-flex items-center gap-space-1 text-ui-sm text-text-muted">
+                    <span
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: subjectColor.swatchCss }}
+                      aria-hidden
+                    />
+                    {subjectColor.label}
+                  </span>
+                  <div className="relative flex h-11 w-[5.5rem] items-center justify-center">
+                    <Button
+                      variant="Ghost"
+                      size="sm"
+                      aria-label={`Show actions for ${row.courseCode}`}
+                      aria-expanded={open}
+                      tabIndex={open ? -1 : 0}
+                      aria-hidden={open}
+                      onClick={() => setRevealedId(row.id)}
+                      className={cn(
+                        "absolute inset-0 m-auto flex size-11 items-center justify-center transition-opacity duration-150 ease-out sm:size-9",
+                        open
+                          ? "pointer-events-none opacity-0"
+                          : "opacity-100",
+                      )}
+                    >
+                      <Eye className="size-4" aria-hidden />
+                    </Button>
+                    <div
+                      className={cn(
+                        "absolute inset-0 flex items-center justify-center gap-space-1 transition-opacity duration-150 ease-out",
+                        open
+                          ? "opacity-100"
+                          : "pointer-events-none opacity-0",
+                      )}
+                      aria-hidden={!open}
+                    >
+                      <Button
+                        variant="Ghost"
+                        size="sm"
+                        tabIndex={open ? 0 : -1}
+                        aria-label={`Edit ${row.courseCode}`}
+                        onClick={() => {
+                          setRevealedId(null);
+                          onEdit(row);
+                        }}
+                        className="flex size-11 items-center justify-center sm:size-9"
+                      >
+                        <Pencil className="size-4" aria-hidden />
+                      </Button>
+                      <Button
+                        variant="Ghost"
+                        size="sm"
+                        tabIndex={open ? 0 : -1}
+                        aria-label={`Delete ${row.courseCode}`}
+                        onClick={() => {
+                          setRevealedId(null);
+                          onDelete(row);
+                        }}
+                        className="flex size-11 items-center justify-center sm:size-9"
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </li>
             );

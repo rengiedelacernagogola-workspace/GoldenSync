@@ -217,9 +217,11 @@ export function FacultyPanel({
 
         <Row label="Instructor">
           {editing ? (
-            <div className="grid w-full min-w-0 grid-cols-1 gap-space-2 sm:grid-cols-[110px_minmax(0,1fr)]">
+            <div className="grid w-full min-w-0 grid-cols-1 items-start gap-space-2 sm:grid-cols-[110px_minmax(0,1fr)] sm:gap-space-3">
               <label className="flex min-w-0 flex-col gap-space-1">
-                <span className="text-caption text-text-muted">Title</span>
+                <span className="text-ui font-medium text-text-secondary">
+                  Title
+                </span>
                 <select
                   value={draftTitle}
                   disabled={saving}
@@ -235,7 +237,9 @@ export function FacultyPanel({
                 </select>
               </label>
               <label className="flex min-w-0 flex-col gap-space-1">
-                <span className="text-caption text-text-muted">Name</span>
+                <span className="text-ui font-medium text-text-secondary">
+                  Instructor name
+                </span>
                 <Input
                   size="Compact"
                   value={draftName}

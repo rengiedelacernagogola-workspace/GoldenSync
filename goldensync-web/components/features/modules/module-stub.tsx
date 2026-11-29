@@ -69,8 +69,7 @@ export function ModuleStub({ activeId, title, blurb }: ModuleStubProps) {
         ) : (
           <EmptyState
             title={appendixA.modules.emptyModule}
-            body="Edit subject to add it."
-            actionLabel="Edit subject"
+            body="This section has no content for the subject yet."
             hasAction={false}
           />
         )}

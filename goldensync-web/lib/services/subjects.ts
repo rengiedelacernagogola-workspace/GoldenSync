@@ -1,14 +1,14 @@
 import "server-only";
 
-// WHAT: Create, update, confirm-delete subjects under owned semesters.
+// WHAT: Create, update, and soft-delete subjects under owned semesters.
 // HOW: Parses policies/faculty JSON via domain helpers; triggers plan skeleton.
-// SCREEN: Subject forms, ingest confirm, subject settings.
+// SCREEN: Subject forms, ingest confirm, subject settings, edit-modal delete.
 // EDIT: createSubject vs patchSubject field lists.
 // KEEP: requireOwnedSubject / semester ownership on every mutation.
 // RISK: High — database; JSON columns easy to corrupt.
 
 /**
- * Subject write use-cases — manual create / edit / soft-archive delete (Phase 1).
+ * Subject write use-cases — manual create / edit / soft-delete (Phase 1).
  */
 
 import { limits } from "@/lib/config/limits";
@@ -52,7 +52,7 @@ export async function createSubject(
   if (isSemesterPast(semester.endDate)) {
     throw new AppError(
       "VALIDATION_FAILED",
-      "Past semesters are view-only. Archive or delete subjects instead of adding new ones.",
+      "Past semesters are view-only. You cannot add subjects.",
     );
   }
 
@@ -157,7 +157,7 @@ export async function updateSubject(
   if (isSemesterPast(semester.endDate)) {
     throw new AppError(
       "VALIDATION_FAILED",
-      "Past semesters are view-only. Archive or delete subjects instead of editing.",
+      "Past semesters are view-only. You cannot edit subjects.",
     );
   }
 
@@ -209,7 +209,7 @@ export async function updateSubject(
 
 /**
  * Soft-delete (archive) subject — requires confirmCourseCode match.
- * Hard delete left for account wipe / later ops.
+ * Hard delete left for purge job / account wipe.
  */
 export async function deleteSubject(
   userId: string,
@@ -235,3 +235,4 @@ export async function deleteSubject(
     archivedAt: new Date(),
   });
 }
+

@@ -11,13 +11,15 @@ import "server-only";
  * Manual checklist — freeform items; never feeds Calculator (I14).
  */
 
+import { dueDateISOToUtcNoon, toDueDateISO } from "@/lib/domain/due-dates";
 import { isSemesterPast } from "@/lib/domain/semester-year";
 import { db } from "@/lib/db";
 import { requireOwnedSubject } from "@/lib/db/ownership-guards";
 import { AppError, notFound } from "@/lib/http/errors";
-import type {
-  CreateManualChecklistInput,
-  UpdateManualChecklistInput,
+import {
+  normalizeDueDateInput,
+  type CreateManualChecklistInput,
+  type UpdateManualChecklistInput,
 } from "@/lib/validation/manual-checklist";
 
 async function requireEditableSubject(userId: string, subjectId: string) {
@@ -43,6 +45,8 @@ export type ManualChecklistItemDto = {
   detail: string;
   done: boolean;
   position: number;
+  /** Asia/Manila calendar date YYYY-MM-DD, or null. */
+  dueDate: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -60,6 +64,7 @@ function mapItem(row: {
   detail: string;
   done: boolean;
   position: number;
+  dueAt?: unknown;
   createdAt: unknown;
   updatedAt: unknown;
 }): ManualChecklistItemDto {
@@ -70,6 +75,11 @@ function mapItem(row: {
     detail: row.detail,
     done: row.done,
     position: row.position,
+    dueDate: toDueDateISO(
+      row.dueAt instanceof Date || typeof row.dueAt === "string"
+        ? row.dueAt
+        : null,
+    ),
     createdAt: toIso(row.createdAt),
     updatedAt: toIso(row.updatedAt),
   };
@@ -108,12 +118,16 @@ export async function createManualChecklistItem(
       ? 0
       : Math.max(...existing.map((r) => r.position)) + 1;
 
+  const dueDate = normalizeDueDateInput(input.dueDate);
+  const dueAt =
+    dueDate != null ? dueDateISOToUtcNoon(dueDate) : null;
   const created = await db.orm.public.ManualChecklistItem.create({
     subjectId,
     title: input.title,
     detail: input.detail ?? "",
     done: false,
     position,
+    ...(dueAt ? { dueAt } : {}),
   });
   return mapItem(created);
 }
@@ -137,6 +151,11 @@ export async function updateManualChecklistItem(
   if (input.detail !== undefined) patch.detail = input.detail;
   if (input.done !== undefined) patch.done = input.done;
   if (input.position !== undefined) patch.position = input.position;
+  if (input.dueDate !== undefined) {
+    const dueDate = normalizeDueDateInput(input.dueDate);
+    patch.dueAt =
+      dueDate == null ? null : dueDateISOToUtcNoon(dueDate);
+  }
 
   await db.orm.public.ManualChecklistItem.where({ id: itemId }).update(patch);
   const updated = await db.orm.public.ManualChecklistItem.where({

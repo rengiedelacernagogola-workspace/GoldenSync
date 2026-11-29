@@ -1,7 +1,7 @@
 "use client";
 
 // WHAT: Personal tasks storage — not tied to plan week rows or grades.
-// SCREEN: Bottom of Checklist page when subject.live.
+// SCREEN: Bottom of Checklist Plan when subject.live.
 // HOW: loadManualChecklist / CRUD in lib/checklist/manual-items (local or API).
 
 /**
@@ -43,10 +43,12 @@ export function ManualChecklistCard({
   const [items, setItems] = React.useState<ManualChecklistItem[]>([]);
   const [title, setTitle] = React.useState("");
   const [detail, setDetail] = React.useState("");
+  const [dueDate, setDueDate] = React.useState("");
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editTitle, setEditTitle] = React.useState("");
   const [editDetail, setEditDetail] = React.useState("");
+  const [editDueDate, setEditDueDate] = React.useState("");
   const [busy, setBusy] = React.useState(false);
 
   React.useEffect(() => {
@@ -67,16 +69,23 @@ export function ManualChecklistCard({
     if (readOnly || busy || !title.trim()) return;
     setBusy(true);
     try {
-      const next = await addManualChecklistItem(subjectId, { title, detail });
+      const next = await addManualChecklistItem(subjectId, {
+        title,
+        detail,
+        dueDate: dueDate.trim() || null,
+      });
       if (next.length === items.length) return;
       setItems(next);
       const savedTitle = title.trim();
       setTitle("");
       setDetail("");
+      setDueDate("");
       void pushActivity({
         kind: "system",
         title: "Checklist item added",
         detail: `${savedTitle}${subjectCode ? ` (${subjectCode})` : ""}`,
+        entity: "Subject",
+        entityId: subjectId,
       });
     } finally {
       setBusy(false);
@@ -93,6 +102,7 @@ export function ManualChecklistCard({
     setEditingId(item.id);
     setEditTitle(item.title);
     setEditDetail(item.detail);
+    setEditDueDate(item.dueDate ?? "");
     setOpenId(null);
   }
 
@@ -102,12 +112,15 @@ export function ManualChecklistCard({
       await updateManualChecklistItem(subjectId, editingId, {
         title: editTitle,
         detail: editDetail,
+        dueDate: editDueDate.trim() || null,
       }),
     );
     void pushActivity({
       kind: "system",
       title: "Checklist item updated",
       detail: editTitle.trim(),
+      entity: "Subject",
+      entityId: subjectId,
     });
     setEditingId(null);
   }
@@ -126,6 +139,8 @@ export function ManualChecklistCard({
       kind: "system",
       title: "Checklist item deleted",
       detail: removed?.title ?? "Item removed",
+      entity: "Subject",
+      entityId: subjectId,
     });
   }
 
@@ -138,10 +153,10 @@ export function ManualChecklistCard({
       className={cn("w-full", className)}
     >
       <div className="flex w-full flex-col gap-space-4">
-        <p className="text-[11px] tracking-tight text-text-muted">
+        <p className="text-ui text-text-muted">
           {readOnly
             ? "Personal tasks (view only for past semesters)."
-            : "Add your own tasks. Separate from week ticks — never affects grades."}
+            : "Add your own tasks and optional due dates. Separate from week ticks — never affects grades."}
           {items.length > 0 ? ` · ${doneCount}/${items.length} done` : ""}
         </p>
 
@@ -150,7 +165,7 @@ export function ManualChecklistCard({
             <div className="flex min-w-0 flex-1 flex-col gap-space-2">
               <Input
                 size="Compact"
-                placeholder="(editable)"
+                placeholder="Task title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 aria-label="Checklist item title"
@@ -163,18 +178,30 @@ export function ManualChecklistCard({
               />
               <Input
                 size="Compact"
-                placeholder="(editable)"
+                placeholder="Detail (optional)"
                 value={detail}
                 onChange={(e) => setDetail(e.target.value)}
                 aria-label="Checklist item detail"
               />
+              <label className="flex flex-col gap-0.5">
+                <span className="text-overline text-text-muted">
+                  Due date (optional)
+                </span>
+                <input
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  aria-label="Due date"
+                  className="h-9 w-full min-w-0 rounded-md border border-border-strong bg-bg-elevated px-space-2 text-body-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                />
+              </label>
             </div>
             <Button
               variant="Secondary"
               size="sm"
               disabled={busy || !title.trim()}
               onClick={() => void handleAdd()}
-              className="shrink-0"
+              className="min-h-11 shrink-0 sm:min-h-9"
             >
               <Plus className="size-3.5" aria-hidden />
               Add
@@ -184,7 +211,7 @@ export function ManualChecklistCard({
 
         <ul className="flex w-full flex-col gap-space-2" aria-label="Manual checklist">
           {items.length === 0 ? (
-            <li className="rounded-md border border-border-subtle bg-bg-subtle px-space-3 py-space-4 text-[11px] tracking-tight text-text-muted">
+            <li className="rounded-md border border-border-subtle bg-bg-subtle px-space-3 py-space-4 text-ui text-text-muted">
               No personal tasks yet.
             </li>
           ) : (
@@ -213,8 +240,20 @@ export function ManualChecklistCard({
                         value={editDetail}
                         onChange={(e) => setEditDetail(e.target.value)}
                         aria-label="Edit detail"
-                        placeholder="(editable)"
+                        placeholder="Detail (optional)"
                       />
+                      <label className="flex flex-col gap-0.5">
+                        <span className="text-overline text-text-muted">
+                          Due date
+                        </span>
+                        <input
+                          type="date"
+                          value={editDueDate}
+                          onChange={(e) => setEditDueDate(e.target.value)}
+                          aria-label="Edit due date"
+                          className="h-9 w-full min-w-0 rounded-md border border-border-strong bg-bg-elevated px-space-2 text-body-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                        />
+                      </label>
                       <div className="flex gap-space-2">
                         <Button
                           variant="Primary"
@@ -242,7 +281,7 @@ export function ManualChecklistCard({
                         }
                         aria-pressed={item.done}
                         className={cn(
-                          "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm border outline-none",
+                          "mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-sm border outline-none sm:size-8",
                           item.done
                             ? "border-accent-primary bg-accent-primary text-white"
                             : "border-border-default bg-bg-base text-transparent",
@@ -250,25 +289,30 @@ export function ManualChecklistCard({
                         )}
                         onClick={() => void toggleDone(item.id, !item.done)}
                       >
-                        <Check className="size-3" aria-hidden />
+                        <Check className="size-4 sm:size-3.5" aria-hidden />
                       </button>
                       <div className="min-w-0 flex-1">
                         <p
                           className={cn(
-                            "text-[11px] font-semibold tracking-tight text-text-primary",
+                            "text-ui font-semibold text-text-primary",
                             item.done && "line-through",
                           )}
                         >
                           {item.title}
                         </p>
                         {item.detail ? (
-                          <p className="text-[10px] tracking-tight text-text-muted">
+                          <p className="text-ui-sm text-text-muted">
                             {item.detail}
+                          </p>
+                        ) : null}
+                        {item.dueDate ? (
+                          <p className="mt-0.5 text-ui-sm text-text-secondary">
+                            Due {item.dueDate}
                           </p>
                         ) : null}
                       </div>
                       {readOnly ? null : (
-                        <div className="relative flex h-7 items-center">
+                        <div className="relative flex h-11 items-center sm:h-9">
                           {/* HOW: ⋯ expands Edit/Delete with fade — empty div reserved for layout. */}
                           <div
                             className={cn(
@@ -292,7 +336,7 @@ export function ManualChecklistCard({
                               type="button"
                               tabIndex={open ? 0 : -1}
                               aria-label="Edit item"
-                              className="flex size-7 items-center justify-center rounded-sm text-text-muted outline-none hover:bg-bg-muted hover:text-text-primary focus-visible:border focus-visible:border-border-focus"
+                              className="flex size-11 items-center justify-center rounded-sm text-text-muted outline-none hover:bg-bg-muted hover:text-text-primary focus-visible:border focus-visible:border-border-focus sm:size-9"
                               onClick={() => startEdit(item)}
                             >
                               <Pencil className="size-3.5" aria-hidden />
@@ -301,7 +345,7 @@ export function ManualChecklistCard({
                               type="button"
                               tabIndex={open ? 0 : -1}
                               aria-label="Delete item"
-                              className="flex size-7 items-center justify-center rounded-sm text-text-muted outline-none hover:bg-bg-muted hover:text-status-error focus-visible:border focus-visible:border-border-focus"
+                              className="flex size-11 items-center justify-center rounded-sm text-text-muted outline-none hover:bg-bg-muted hover:text-status-error focus-visible:border focus-visible:border-border-focus sm:size-9"
                               onClick={() => void handleDelete(item.id)}
                             >
                               <Trash2 className="size-3.5" aria-hidden />
@@ -311,7 +355,7 @@ export function ManualChecklistCard({
                             type="button"
                             aria-label={open ? "Close actions" : "More actions"}
                             aria-expanded={open}
-                            className="relative z-10 flex size-7 items-center justify-center rounded-sm text-text-muted outline-none hover:bg-bg-muted hover:text-text-primary focus-visible:border focus-visible:border-border-focus"
+                            className="relative z-10 flex size-11 items-center justify-center rounded-sm text-text-muted outline-none hover:bg-bg-muted hover:text-text-primary focus-visible:border focus-visible:border-border-focus sm:size-9"
                             onClick={() =>
                               setOpenId((cur) =>
                                 cur === item.id ? null : item.id,

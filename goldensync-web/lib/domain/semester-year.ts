@@ -80,3 +80,13 @@ export function isSemesterPast(
 export function activeSemesterStorageKey(userId: string): string {
   return `gs-active-semester:${userId}`;
 }
+
+/** Remove remembered active semester (e.g. after delete / last semester gone). */
+export function clearActiveSemesterStorage(userId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(activeSemesterStorageKey(userId));
+  } catch {
+    /* ignore quota / private mode */
+  }
+}

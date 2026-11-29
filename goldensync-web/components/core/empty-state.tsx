@@ -32,8 +32,8 @@ export interface EmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
 export function EmptyState({
   className,
   title = "Not in this syllabus.",
-  body = "Edit subject to add it.",
-  actionLabel = "Edit subject",
+  body = "This section has no content for the subject yet.",
+  actionLabel = "Continue",
   hasAction = true,
   onAction,
   icon,

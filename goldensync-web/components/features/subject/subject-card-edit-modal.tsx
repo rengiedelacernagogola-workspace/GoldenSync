@@ -2,15 +2,17 @@
 
 // WHAT: Modal to edit dashboard subject card fields (not full syllabus).
 // SCREEN: Subject grid card → Edit opens centered modal over backdrop.
-// HOW: Local form state; Save calls patchSubject then onSaved/onClose.
+// HOW: Local form state; Save calls patchSubject; Trash → type course code → deleteSubject.
 // EDIT: cardEditValuesFromDetail builds initial state from list/detail DTOs.
 // RISK: Validates title/units/hours client-side; API may return other errors.
 
 /**
  * SubjectCardEditModal — edit card fields (title, prereq, faculty, hours…).
  * FLOW: Dashboard card Edit → PATCH /api/subjects/:id → refresh grid.
+ * FLOW: Trash → type course code → DELETE /api/subjects/:id (soft-archive).
  */
 
+import { Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Backdrop } from "@/components/core/backdrop";
@@ -19,7 +21,11 @@ import { Button } from "@/components/core/button";
 import { FormField } from "@/components/core/form-field";
 import { Modal } from "@/components/core/modal";
 import { ApiClientError } from "@/lib/api/client";
-import { patchSubject } from "@/lib/api/subjects";
+import { deleteSubject, patchSubject } from "@/lib/api/subjects";
+import {
+  courseCodeMatches,
+  normalizeCourseCode,
+} from "@/lib/domain/course-code";
 import {
   parseFaculty,
   serializeFaculty,
@@ -43,6 +49,8 @@ export interface SubjectCardEditModalProps {
   initial: SubjectCardEditValues;
   onClose?: () => void;
   onSaved?: () => void;
+  /** Called after successful soft-delete (parent refreshes grid). */
+  onDeleted?: () => void;
 }
 
 export function SubjectCardEditModal({
@@ -52,6 +60,7 @@ export function SubjectCardEditModal({
   initial,
   onClose,
   onSaved,
+  onDeleted,
 }: SubjectCardEditModalProps) {
   const [title, setTitle] = React.useState(initial.title);
   const [units, setUnits] = React.useState(initial.units);
@@ -72,6 +81,18 @@ export function SubjectCardEditModal({
   );
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  /** editing = card fields; confirmingDelete = type course code to delete. */
+  const [mode, setMode] = React.useState<"editing" | "confirmingDelete">(
+    "editing",
+  );
+  const [confirmCode, setConfirmCode] = React.useState("");
+  const [deleting, setDeleting] = React.useState(false);
+
+  const codeMatches = courseCodeMatches(
+    courseCode,
+    normalizeCourseCode(courseCode),
+    confirmCode,
+  );
 
   // HOW: Reset form from `initial` whenever modal opens (async tick avoids sync flush issues).
   React.useEffect(() => {
@@ -91,6 +112,9 @@ export function SubjectCardEditModal({
           : "",
       );
       setError(null);
+      setMode("editing");
+      setConfirmCode("");
+      setDeleting(false);
     }, 0);
     return () => window.clearTimeout(handle);
   }, [open, initial]);
@@ -148,29 +172,98 @@ export function SubjectCardEditModal({
     }
   }
 
+  async function handleDelete() {
+    if (!codeMatches || deleting) return;
+    setError(null);
+    setDeleting(true);
+    try {
+      await deleteSubject(subjectId, confirmCode.trim());
+      onDeleted?.();
+      onClose?.();
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Could not delete subject.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const confirming = mode === "confirmingDelete";
+
   return (
     <div data-slot="gs-subject-card-edit-modal" className="fixed inset-0 z-50">
       <Backdrop onDismiss={onClose} />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-space-4">
         <div className="pointer-events-auto w-full max-w-lg">
           <Modal
-            title={`Edit ${courseCode}`}
-            description="Update details shown on the subject card."
+            title={confirming ? `Delete ${courseCode}` : `Edit ${courseCode}`}
+            description={
+              confirming
+                ? `This removes the subject from your semester. Type ${courseCode} to confirm.`
+                : "Update details shown on the subject card."
+            }
             onClose={onClose}
-            footer={
-              <>
-                <Button variant="Secondary" size="md" onClick={onClose}>
-                  Cancel
-                </Button>
+            headerActions={
+              confirming ? null : (
                 <Button
-                  variant="Primary"
+                  type="button"
+                  variant="IconOnly"
                   size="md"
-                  disabled={saving}
-                  onClick={() => void handleSave()}
+                  aria-label="Delete subject"
+                  title="Delete subject"
+                  className="text-text-muted hover:text-status-error"
+                  onClick={() => {
+                    setError(null);
+                    setConfirmCode("");
+                    setMode("confirmingDelete");
+                  }}
                 >
-                  {saving ? "Saving…" : "Save"}
+                  <Trash2 className="size-4" aria-hidden />
                 </Button>
-              </>
+              )
+            }
+            footer={
+              confirming ? (
+                <>
+                  <Button
+                    variant="Secondary"
+                    size="md"
+                    disabled={deleting}
+                    onClick={() => {
+                      setError(null);
+                      setConfirmCode("");
+                      setMode("editing");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="Destructive"
+                    size="md"
+                    disabled={!codeMatches || deleting}
+                    onClick={() => void handleDelete()}
+                  >
+                    {deleting ? "Deleting…" : "Delete subject"}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="Secondary" size="md" onClick={onClose}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="Primary"
+                    size="md"
+                    disabled={saving}
+                    onClick={() => void handleSave()}
+                  >
+                    {saving ? "Saving…" : "Save"}
+                  </Button>
+                </>
+              )
             }
           >
             <div className="flex max-h-[60vh] w-full flex-col gap-space-4 overflow-y-auto">
@@ -182,94 +275,110 @@ export function SubjectCardEditModal({
                   className="w-full"
                 />
               ) : null}
-              <FormField
-                label="Subject name"
-                required
-                inputProps={{
-                  value: title,
-                  onChange: (e) => setTitle(e.target.value),
-                }}
-              />
-              <FormField
-                label="Units"
-                required
-                inputProps={{
-                  type: "number",
-                  min: 0,
-                  step: "0.5",
-                  value: units,
-                  onChange: (e) => setUnits(e.target.value),
-                }}
-              />
-              <FormField
-                label="Prerequisite"
-                inputProps={{
-                  value: prerequisite,
-                  placeholder: "e.g. ITE 13",
-                  onChange: (e) => setPrerequisite(e.target.value),
-                }}
-              />
-              <FormField
-                label="Effectivity label"
-                helper="Optional label (semester dates come from the semester)."
-                inputProps={{
-                  value: effectivity,
-                  placeholder: "e.g. AY 2026–2027",
-                  onChange: (e) => setEffectivity(e.target.value),
-                }}
-              />
-              <div className="grid grid-cols-[110px_1fr] gap-space-3">
-                <label className="flex flex-col gap-space-2">
-                  <span className="text-body-sm font-medium text-text-secondary">
-                    Title
-                  </span>
-                  <select
-                    value={facultyTitle}
-                    onChange={(e) =>
-                      setFacultyTitle(e.target.value as FacultyTitle)
-                    }
-                    className={compactSelectClass}
-                  >
-                    <option value="">—</option>
-                    <option value="Mr">Mr</option>
-                    <option value="Ms">Ms</option>
-                  </select>
-                </label>
+              {confirming ? (
                 <FormField
-                  label="Instructor name"
+                  label={`Type ${courseCode} to confirm`}
+                  required
                   inputProps={{
-                    value: facultyName,
-                    onChange: (e) => setFacultyName(e.target.value),
+                    value: confirmCode,
+                    placeholder: courseCode,
+                    autoComplete: "off",
+                    onChange: (e) => setConfirmCode(e.target.value),
                   }}
                 />
-              </div>
-              <FormField
-                label="College"
-                inputProps={{
-                  value: college,
-                  onChange: (e) => setCollege(e.target.value),
-                }}
-              />
-              <FormField
-                label="Consultation time"
-                inputProps={{
-                  value: consultation,
-                  placeholder: "e.g. Mon 1–3 PM",
-                  onChange: (e) => setConsultation(e.target.value),
-                }}
-              />
-              <FormField
-                label="Estimated contact hours"
-                helper="Remaining hours count down with the semester calendar."
-                inputProps={{
-                  type: "number",
-                  min: 0,
-                  step: "1",
-                  value: hours,
-                  placeholder: "e.g. 54",
-                  onChange: (e) => setHours(e.target.value),
-                }}
-              />
+              ) : (
+                <>
+                  <FormField
+                    label="Subject name"
+                    required
+                    inputProps={{
+                      value: title,
+                      onChange: (e) => setTitle(e.target.value),
+                    }}
+                  />
+                  <FormField
+                    label="Units"
+                    required
+                    inputProps={{
+                      type: "number",
+                      min: 0,
+                      step: "0.5",
+                      value: units,
+                      onChange: (e) => setUnits(e.target.value),
+                    }}
+                  />
+                  <FormField
+                    label="Prerequisite"
+                    inputProps={{
+                      value: prerequisite,
+                      placeholder: "e.g. ITE 13",
+                      onChange: (e) => setPrerequisite(e.target.value),
+                    }}
+                  />
+                  <FormField
+                    label="Effectivity label"
+                    helper="Optional label (semester dates come from the semester)."
+                    inputProps={{
+                      value: effectivity,
+                      placeholder: "e.g. AY 2026–2027",
+                      onChange: (e) => setEffectivity(e.target.value),
+                    }}
+                  />
+                  <div className="grid grid-cols-[110px_minmax(0,1fr)] items-start gap-space-3">
+                    <label className="flex min-w-0 flex-col gap-space-1">
+                      <span className="text-ui font-medium text-text-secondary">
+                        Title
+                      </span>
+                      <select
+                        value={facultyTitle}
+                        onChange={(e) =>
+                          setFacultyTitle(e.target.value as FacultyTitle)
+                        }
+                        className={compactSelectClass}
+                        aria-label="Instructor title"
+                      >
+                        <option value="">—</option>
+                        <option value="Mr">Mr</option>
+                        <option value="Ms">Ms</option>
+                      </select>
+                    </label>
+                    <FormField
+                      label="Instructor name"
+                      inputProps={{
+                        value: facultyName,
+                        onChange: (e) => setFacultyName(e.target.value),
+                      }}
+                    />
+                  </div>
+                  <FormField
+                    label="College"
+                    inputProps={{
+                      value: college,
+                      onChange: (e) => setCollege(e.target.value),
+                    }}
+                  />
+                  <FormField
+                    label="Consultation time"
+                    inputProps={{
+                      value: consultation,
+                      placeholder: "e.g. Mon 1–3 PM",
+                      onChange: (e) => setConsultation(e.target.value),
+                    }}
+                  />
+                  <FormField
+                    label="Estimated contact hours"
+                    helper="Remaining hours count down with the semester calendar."
+                    inputProps={{
+                      type: "number",
+                      min: 0,
+                      step: "1",
+                      value: hours,
+                      placeholder: "e.g. 54",
+                      onChange: (e) => setHours(e.target.value),
+                    }}
+                  />
+                </>
+              )}
             </div>
           </Modal>
         </div>
