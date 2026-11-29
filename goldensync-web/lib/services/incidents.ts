@@ -22,28 +22,40 @@ export type CreateSecurityIncidentInput = {
 export async function createSecurityIncident(
   input: CreateSecurityIncidentInput,
 ) {
-  const row = await db.orm.public.SecurityIncident.create({
-    title: input.title.trim(),
-    summary: input.summary.trim(),
-    status: (input.status ?? "open").trim() || "open",
-    evidenceNote: input.evidenceNote?.trim() || null,
-    reportedAt: input.reportedAt ?? null,
-    metadata: structuredClone(input.metadata ?? null) as never,
-  });
-
-  await db.orm.public.AuditLog.create({
-    userId: null,
-    action: "security.incident",
-    entity: "SecurityIncident",
-    entityId: row.id,
-    metadata: structuredClone({ status: row.status }) as never,
-  });
-
-  return {
-    id: row.id,
-    title: row.title,
-    summary: row.summary,
-    status: row.status,
-    createdAt: row.createdAt,
+  let result: {
+    id: string;
+    title: string;
+    summary: string;
+    status: string;
+    createdAt: Date;
   };
+
+  await db.transaction(async (tx) => {
+    const row = await tx.orm.public.SecurityIncident.create({
+      title: input.title.trim(),
+      summary: input.summary.trim(),
+      status: (input.status ?? "open").trim() || "open",
+      evidenceNote: input.evidenceNote?.trim() || null,
+      reportedAt: input.reportedAt ?? null,
+      metadata: structuredClone(input.metadata ?? null) as never,
+    });
+
+    await tx.orm.public.AuditLog.create({
+      userId: null,
+      action: "security.incident",
+      entity: "SecurityIncident",
+      entityId: row.id,
+      metadata: structuredClone({ status: row.status }) as never,
+    });
+
+    result = {
+      id: row.id,
+      title: row.title,
+      summary: row.summary,
+      status: row.status,
+      createdAt: row.createdAt,
+    };
+  });
+
+  return result!;
 }

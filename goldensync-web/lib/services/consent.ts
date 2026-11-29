@@ -16,14 +16,20 @@ import type {
   WithdrawConsentInput,
 } from "@/lib/validation/consent";
 
-async function writeConsentRecord(input: {
-  userId: string;
-  noticeVersion: string;
-  purpose: string;
-  granted: boolean;
-  ageBand?: string | null;
-}) {
-  await db.orm.public.ConsentRecord.create({
+type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function writeConsentRecord(
+  input: {
+    userId: string;
+    noticeVersion: string;
+    purpose: string;
+    granted: boolean;
+    ageBand?: string | null;
+  },
+  tx?: DbTx,
+) {
+  const orm = tx ? tx.orm.public : db.orm.public;
+  await orm.ConsentRecord.create({
     userId: input.userId,
     noticeVersion: input.noticeVersion,
     purpose: input.purpose,
@@ -69,39 +75,47 @@ export async function grantConsent(userId: string, input: GrantConsentInput) {
   if (!user) throw notFound();
 
   const now = new Date();
-  await db.orm.public.User.where({ id: userId }).update({
-    consentAt: now,
-    consentWithdrawnAt: null,
-    consentNoticeVersion: PRIVACY_NOTICE_VERSION,
-    ageBand: input.ageBand,
-    optionalUpdatesAt: input.optionalProductUpdates ? now : null,
-  });
-
-  await writeConsentRecord({
-    userId,
-    noticeVersion: PRIVACY_NOTICE_VERSION,
-    purpose: "core_privacy",
-    granted: true,
-    ageBand: input.ageBand,
-  });
-  await writeConsentRecord({
-    userId,
-    noticeVersion: PRIVACY_NOTICE_VERSION,
-    purpose: "optional_product_updates",
-    granted: input.optionalProductUpdates,
-    ageBand: input.ageBand,
-  });
-
-  await db.orm.public.AuditLog.create({
-    userId,
-    action: "consent.grant",
-    entity: "User",
-    entityId: userId,
-    metadata: {
-      noticeVersion: PRIVACY_NOTICE_VERSION,
+  await db.transaction(async (tx) => {
+    await tx.orm.public.User.where({ id: userId }).update({
+      consentAt: now,
+      consentWithdrawnAt: null,
+      consentNoticeVersion: PRIVACY_NOTICE_VERSION,
       ageBand: input.ageBand,
-      optionalProductUpdates: input.optionalProductUpdates,
-    },
+      optionalUpdatesAt: input.optionalProductUpdates ? now : null,
+    });
+
+    await writeConsentRecord(
+      {
+        userId,
+        noticeVersion: PRIVACY_NOTICE_VERSION,
+        purpose: "core_privacy",
+        granted: true,
+        ageBand: input.ageBand,
+      },
+      tx,
+    );
+    await writeConsentRecord(
+      {
+        userId,
+        noticeVersion: PRIVACY_NOTICE_VERSION,
+        purpose: "optional_product_updates",
+        granted: input.optionalProductUpdates,
+        ageBand: input.ageBand,
+      },
+      tx,
+    );
+
+    await tx.orm.public.AuditLog.create({
+      userId,
+      action: "consent.grant",
+      entity: "User",
+      entityId: userId,
+      metadata: {
+        noticeVersion: PRIVACY_NOTICE_VERSION,
+        ageBand: input.ageBand,
+        optionalProductUpdates: input.optionalProductUpdates,
+      },
+    });
   });
 
   return getConsentStatus(userId);
@@ -117,31 +131,36 @@ export async function withdrawConsent(
 
   const now = new Date();
 
-  if (input.purpose === "core_privacy") {
-    await db.orm.public.User.where({ id: userId }).update({
-      consentAt: null,
-      consentWithdrawnAt: now,
-    });
-  } else {
-    await db.orm.public.User.where({ id: userId }).update({
-      optionalUpdatesAt: null,
-    });
-  }
+  await db.transaction(async (tx) => {
+    if (input.purpose === "core_privacy") {
+      await tx.orm.public.User.where({ id: userId }).update({
+        consentAt: null,
+        consentWithdrawnAt: now,
+      });
+    } else {
+      await tx.orm.public.User.where({ id: userId }).update({
+        optionalUpdatesAt: null,
+      });
+    }
 
-  await writeConsentRecord({
-    userId,
-    noticeVersion: user.consentNoticeVersion ?? PRIVACY_NOTICE_VERSION,
-    purpose: input.purpose,
-    granted: false,
-    ageBand: user.ageBand,
-  });
+    await writeConsentRecord(
+      {
+        userId,
+        noticeVersion: user.consentNoticeVersion ?? PRIVACY_NOTICE_VERSION,
+        purpose: input.purpose,
+        granted: false,
+        ageBand: user.ageBand,
+      },
+      tx,
+    );
 
-  await db.orm.public.AuditLog.create({
-    userId,
-    action: "consent.withdraw",
-    entity: "User",
-    entityId: userId,
-    metadata: { purpose: input.purpose },
+    await tx.orm.public.AuditLog.create({
+      userId,
+      action: "consent.withdraw",
+      entity: "User",
+      entityId: userId,
+      metadata: { purpose: input.purpose },
+    });
   });
 
   return getConsentStatus(userId);

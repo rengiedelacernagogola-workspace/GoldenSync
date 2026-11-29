@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * WHAT: Idempotency-Key validation + persist/replay for create POSTs.
- * HOW: Hash body → lookup (userId,key,route) → replay same JSON or run once and store.
+ * HOW: Reserve key before execute → run once → store response; replay on retries.
  * SCREEN: Retried creates return the first success instead of a duplicate row.
  * KEEP: Unique (userId, key, route); conflict if same key with different body.
  * RISK: High — wrong replay can hide failures or duplicate writes.
@@ -14,13 +14,27 @@ import { NextResponse } from "next/server";
 
 import { db } from "@/lib/db/client";
 import { AppError, validationFailed } from "@/lib/http/errors";
-import {
-  decideIdempotencyReplay,
-  hashRequestPayload,
-} from "@/lib/http/idempotency-pure";
+import { hashRequestPayload } from "@/lib/http/idempotency-pure";
 import { jsonOk } from "@/lib/http/response";
 
 export { decideIdempotencyReplay, hashRequestPayload } from "@/lib/http/idempotency-pure";
+
+/** Marker stored while the first writer is still executing. */
+const PENDING_BODY = { __idempotency: "pending" } as const;
+const PENDING_STATUS = 0;
+
+function isPendingRecord(row: {
+  responseStatus: number;
+  responseBody: unknown;
+}): boolean {
+  if (row.responseStatus !== PENDING_STATUS) return false;
+  const body = row.responseBody;
+  return (
+    !!body &&
+    typeof body === "object" &&
+    (body as { __idempotency?: string }).__idempotency === "pending"
+  );
+}
 
 /** Read and validate Idempotency-Key (required on create POSTs). */
 export function requireIdempotencyKey(request: Request): string {
@@ -47,8 +61,17 @@ export type RunIdempotentOptions<T> = {
   execute: () => Promise<T>;
 };
 
+async function lookupKey(userId: string, key: string, route: string) {
+  return db.orm.public.IdempotencyKey.where({
+    userId,
+    key,
+    route,
+  }).first();
+}
+
 /**
  * Run execute once per (userId, key, route); replay stored JSON on retries.
+ * Reserves the key before execute so overlapping retries cannot double-write.
  * Returns a Response so withApi can pass it through unchanged.
  */
 export async function runIdempotent<T>(
@@ -58,58 +81,82 @@ export async function runIdempotent<T>(
   const requestHash = hashRequestPayload(opts.body);
   const status = opts.status ?? 200;
 
-  const existing = await db.orm.public.IdempotencyKey.where({
-    userId: opts.userId,
-    key,
-    route: opts.route,
-  }).first();
+  const existing = await lookupKey(opts.userId, key, opts.route);
 
-  const decision = decideIdempotencyReplay(existing, requestHash);
-  if (decision === "conflict") {
-    throw new AppError(
-      "IDEMPOTENCY_KEY_REUSED",
-      "Idempotency-Key was already used with a different request body.",
-    );
-  }
-  if (decision === "replay" && existing) {
+  if (existing) {
+    if (existing.requestHash !== requestHash) {
+      throw new AppError(
+        "IDEMPOTENCY_KEY_REUSED",
+        "Idempotency-Key was already used with a different request body.",
+      );
+    }
+    if (isPendingRecord(existing)) {
+      throw new AppError(
+        "CONFLICT_VERSION",
+        "A request with this Idempotency-Key is already in progress. Retry shortly.",
+      );
+    }
     return NextResponse.json(existing.responseBody, {
       status: existing.responseStatus,
     });
   }
 
-  const data = await opts.execute();
-  const response = jsonOk(data, opts.requestId, { status });
-  const responseBody: unknown = await response.clone().json();
-
+  // Reserve the key before business write so concurrent duplicates lose the race.
   try {
     await db.orm.public.IdempotencyKey.create({
       userId: opts.userId,
       key,
       route: opts.route,
       requestHash,
-      responseStatus: status,
-      responseBody: structuredClone(responseBody) as never,
+      responseStatus: PENDING_STATUS,
+      responseBody: structuredClone(PENDING_BODY) as never,
     });
   } catch {
-    // Concurrent first writers: unique (userId, key, route) — re-read and replay/conflict.
-    const raced = await db.orm.public.IdempotencyKey.where({
-      userId: opts.userId,
-      key,
-      route: opts.route,
-    }).first();
-    if (raced && decideIdempotencyReplay(raced, requestHash) === "replay") {
-      return NextResponse.json(raced.responseBody, {
-        status: raced.responseStatus,
-      });
+    const raced = await lookupKey(opts.userId, key, opts.route);
+    if (!raced) {
+      throw new AppError("INTERNAL", "Could not reserve idempotency key.");
     }
-    if (raced) {
+    if (raced.requestHash !== requestHash) {
       throw new AppError(
         "IDEMPOTENCY_KEY_REUSED",
         "Idempotency-Key was already used with a different request body.",
       );
     }
-    throw new AppError("INTERNAL", "Could not persist idempotency record.");
+    if (isPendingRecord(raced)) {
+      throw new AppError(
+        "CONFLICT_VERSION",
+        "A request with this Idempotency-Key is already in progress. Retry shortly.",
+      );
+    }
+    return NextResponse.json(raced.responseBody, {
+      status: raced.responseStatus,
+    });
   }
+
+  let data: T;
+  try {
+    data = await opts.execute();
+  } catch (err) {
+    // Release reservation so a client retry can attempt again after failure.
+    await db.orm.public.IdempotencyKey.where({
+      userId: opts.userId,
+      key,
+      route: opts.route,
+    }).delete();
+    throw err;
+  }
+
+  const response = jsonOk(data, opts.requestId, { status });
+  const responseBody: unknown = await response.clone().json();
+
+  await db.orm.public.IdempotencyKey.where({
+    userId: opts.userId,
+    key,
+    route: opts.route,
+  }).update({
+    responseStatus: status,
+    responseBody: structuredClone(responseBody) as never,
+  });
 
   return response;
 }

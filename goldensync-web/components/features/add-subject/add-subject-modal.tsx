@@ -153,6 +153,9 @@ export function AddSubjectModal({
   const [replaceSummary, setReplaceSummary] = React.useState<string | null>(
     null,
   );
+  const [uploadDetail, setUploadDetail] = React.useState<string | null>(null);
+  /** Bumps on reset so in-flight PDF work cannot write into a reopened form. */
+  const generationRef = React.useRef(0);
   /* WHAT: Phone-width full-bleed dialog (same 639px cut as schedule forms). HOW: matchMedia. RISK: Low */
   const [isNarrow, setIsNarrow] = React.useState(false);
   React.useEffect(() => {
@@ -185,6 +188,7 @@ export function AddSubjectModal({
 
   /** After create — clear form so user can add another without closing the modal. */
   function resetForAnotherSubject() {
+    generationRef.current += 1;
     clearIngestDraft();
     setFile(undefined);
     setFileName(undefined);
@@ -219,7 +223,11 @@ export function AddSubjectModal({
 
   function enterForm(pdf: boolean, patch?: Partial<SubjectFormValues>) {
     setFromPdf(pdf);
-    if (!pdf) clearIngestDraft();
+    if (!pdf) {
+      clearIngestDraft();
+      setFile(undefined);
+      setFileName(undefined);
+    }
     setValues({ ...defaultSubjectFormValues(pdf), ...patch });
     setStep(1);
     setPhase("form");
@@ -229,6 +237,11 @@ export function AddSubjectModal({
   function returnToChoice() {
     clearIngestDraft();
     setFromPdf(false);
+    setFile(undefined);
+    setFileName(undefined);
+    setPendingReplace(false);
+    setShowReplaceSummary(false);
+    setReplaceSummary(null);
     setStep(1);
     setValues(defaultSubjectFormValues(false));
     setShowValidation(false);
@@ -295,8 +308,6 @@ export function AddSubjectModal({
     return rows;
   }
 
-  const [uploadDetail, setUploadDetail] = React.useState<string | null>(null);
-
   function failUpload(code: PdfOutcome, detail?: string | null) {
     setPdfOutcome(code);
     setUploadDetail(detail ?? null);
@@ -328,11 +339,18 @@ export function AddSubjectModal({
   // WHAT: Runs PDF upload + ingest poll (live) or /api/parse-syllabus (demo).
   // HOW: On success, fills form state and sets phase to "form".
   async function startProcessing() {
+    const gen = generationRef.current;
+    const stillCurrent = () => generationRef.current === gen;
+
     setPhase("processing");
     setPdfStep("Uploading");
 
     const advance = (stepState: PdfStepState) =>
       new Promise<void>((resolve) => {
+        if (!stillCurrent()) {
+          resolve();
+          return;
+        }
         setPdfStep(stepState);
         window.setTimeout(resolve, 350);
       });
@@ -340,6 +358,7 @@ export function AddSubjectModal({
     /* Demo Panel can force failure paths without a real PDF */
     if (pdfOutcome !== "ok") {
       await advance("Uploading");
+      if (!stillCurrent()) return;
       failUpload(pdfOutcome);
       return;
     }
@@ -349,6 +368,7 @@ export function AddSubjectModal({
       await advance("Extracting");
       await advance("Parsing");
       await advance("Complete");
+      if (!stillCurrent()) return;
       enterForm(true);
       return;
     }
@@ -358,9 +378,13 @@ export function AddSubjectModal({
       try {
         setPdfStep("Uploading");
         const me = await fetchMe();
+        if (!stillCurrent()) return;
         const { pathname } = await uploadSyllabusPdf(me.id, file);
+        if (!stillCurrent()) return;
         await advance("Extracting");
+        if (!stillCurrent()) return;
         const job = await enqueueIngest(pathname);
+        if (!stillCurrent()) return;
         setPdfStep("Parsing");
         const done =
           job.status === "NEEDS_REVIEW" ||
@@ -369,6 +393,7 @@ export function AddSubjectModal({
           job.status === "EXPIRED"
             ? job
             : await pollIngestJob(job.id);
+        if (!stillCurrent()) return;
         if (done.status === "FAILED") {
           failUpload(
             mapIngestFail(done.errorCode),
@@ -382,6 +407,7 @@ export function AddSubjectModal({
           draft?.previewLines?.[0]?.slice(0, 80) ??
           "";
         await advance("Complete");
+        if (!stillCurrent()) return;
         /* Empty manual defaults + draft patch — do not load seed ITE 14. */
         setFromPdf(true);
         setIngestPlanWeeks(
@@ -447,6 +473,7 @@ export function AddSubjectModal({
         setPhase("form");
         return;
       } catch (err) {
+        if (!stillCurrent()) return;
         if (err instanceof ApiClientError) {
           failUpload(mapIngestFail(err.code));
         } else {
@@ -460,6 +487,7 @@ export function AddSubjectModal({
     await advance("Uploading");
     await advance("Extracting");
     await advance("Parsing");
+    if (!stillCurrent()) return;
     try {
       const body = new FormData();
       body.append("file", file);
@@ -472,6 +500,7 @@ export function AddSubjectModal({
         code?: string;
         previewLines?: string[];
       };
+      if (!stillCurrent()) return;
       if (!data.ok) {
         const allowed: PdfOutcome[] = [
           "invalid",
@@ -488,9 +517,11 @@ export function AddSubjectModal({
         return;
       }
       await advance("Complete");
+      if (!stillCurrent()) return;
       const hint = data.previewLines?.[0]?.slice(0, 80) ?? "";
       enterForm(true, hint ? { title: hint } : undefined);
     } catch {
+      if (!stillCurrent()) return;
       failUpload("timeout");
     }
   }
@@ -504,12 +535,16 @@ export function AddSubjectModal({
 
     if (liveCreate && semesterId) {
       try {
+        const facultyNameForAttribution = values.facultyName.trim();
         const payload = {
           courseCode: values.code.trim(),
           title: values.title.trim(),
           units: values.units.trim() || "3",
           prerequisite: values.prerequisite.trim() || null,
           effectivity: values.effectivity.trim() || null,
+          syllabusSource: fromPdf ? "pdf_upload" : "manual_entry",
+          syllabusAuthor: facultyNameForAttribution || null,
+          syllabusPermission: "user_attested_personal_use" as const,
         };
 
         let nextId: string | null = null;
@@ -539,7 +574,7 @@ export function AddSubjectModal({
             : serializeGradingTemplate(
                 cloneGradingTemplate(DEFAULT_GRADING_TEMPLATE),
               );
-          const facultyName = values.facultyName.trim();
+          const facultyName = facultyNameForAttribution;
           const facultyCollege = values.facultyCollege.trim();
           const facultyConsultation = values.facultyConsultation.trim();
           const hoursRaw = values.estimatedContactHours.trim();
@@ -617,9 +652,6 @@ export function AddSubjectModal({
                   },
                 }
               : {}),
-            syllabusSource: file ? "pdf_upload" : "manual_entry",
-            syllabusAuthor: facultyName || null,
-            syllabusPermission: "user_attested_personal_use",
           });
           nextId = created.id;
           setSubjectCount(Math.min(MAX_SUBJECTS, subjectCount + 1));

@@ -2,7 +2,7 @@
 
 This document describes how GoldenSync handles security reports, day-to-day controls, and ongoing maintenance. **It does not claim the application is fully secure.** An independent security review or penetration test is recommended before treating the product as release-hardened.
 
-**Not legal advice.** Privacy/DPA release gates live under [`context/legal-requirements/`](context/legal-requirements/).
+**Not legal advice.** Detailed privacy/DPA working papers are kept in the private PIC workspace (not published in this repository).
 
 ## Reporting a vulnerability
 
@@ -10,13 +10,16 @@ Email the DPO / PIC: **rengiedelacernagogola@gmail.com**
 
 Please include: affected URL or API path, steps to reproduce, impact, and whether any personal data may have been accessed. Do **not** attach real student PII or live secrets.
 
-We aim to acknowledge reports within **72 hours** and to follow the breach playbook when personal data may be involved.
+We aim to acknowledge reports within **72 hours** and to follow the internal breach playbook when personal data may be involved.
 
 ## Incident response (runbook)
 
-Operational playbook (contain → escalate → notify → after-action):
+Internal playbook (contain → escalate → notify → after-action) is held by the PIC/DPO offline. Summary for operators:
 
-- [`context/legal-requirements/working-papers/03-breach-response-plan.md`](context/legal-requirements/working-papers/03-breach-response-plan.md)
+1. Contain (rotate secrets, revoke sessions, freeze affected paths).
+2. Escalate to PIC/DPO; preserve evidence (no destructive wipes until logged).
+3. Notify affected users / authorities when personal data may be involved.
+4. After-action: root cause, patches, and drill log update.
 
 Ops insert-only log: `POST /api/internal/incidents` with `Authorization: Bearer $CRON_SECRET` (no passwords or full dumps in `metadata`).
 
@@ -31,9 +34,7 @@ Ops insert-only log: `POST /api/internal/incidents` with `Authorization: Bearer 
 | API gate | `withApi` — auth, soft-lock, same-origin on mutations, Zod, rate limits |
 | Ownership | Server-side `requireOwned*` / semester `userId` checks |
 
-Detailed Phase 1–3 analysis and finding IDs:
-
-- [`context/legal-requirements/security-requirements/phase-1-3-security-report.md`](context/legal-requirements/security-requirements/phase-1-3-security-report.md)
+Phase 1–3 finding IDs and verification labels are summarized in the tables below (full analysis stays in the private PIC workspace).
 
 ## What students should expect
 
@@ -49,8 +50,8 @@ Detailed Phase 1–3 analysis and finding IDs:
 | Weekly | Review Vercel / Clerk error spikes; skim dependency Dependabot or `npm audit --omit=dev` | Engineering (PIC) |
 | Monthly | Rotate or confirm age of `CRON_SECRET`, Blob token, DB URLs if policy requires; review Clerk admin MFA | PIC |
 | Quarterly | Access review: who has Vercel / Neon / Clerk / GitHub admin | PIC |
-| Quarterly | Run Neon **non-prod** restore drill ([`08-backup-restore-drill.md`](context/legal-requirements/working-papers/08-backup-restore-drill.md)) | PIC |
-| Quarterly | Breach **tabletop** drill ([`03-breach-response-plan.md`](context/legal-requirements/working-papers/03-breach-response-plan.md) log) | PIC / DPO |
+| Quarterly | Run Neon **non-prod** restore drill (PIC workspace drill log) | PIC |
+| Quarterly | Breach **tabletop** drill (PIC/DPO playbook log) | PIC / DPO |
 | On each release | CI green including `npm audit --omit=dev --audit-level=high`; smoke sign-in + one owned API | Engineering |
 | On dependency alert | Patch Critical/High production deps before merge when feasible | Engineering |
 

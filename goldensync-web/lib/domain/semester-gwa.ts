@@ -26,8 +26,19 @@ export type SemesterGwaSummary = {
 /** Minimum passing GWA on the 1.0–5.0 scale (lower is better). */
 export const SEMESTER_GWA_PASS_MAX = 3;
 
+/** Round half-up to 2 decimals via decimal exponent shift (avoids 1.275 → 1.27). */
 function roundGwa(n: number): number {
-  return Math.round(n * 100) / 100;
+  const [intPart, fracPart = ""] = n.toString().split(".");
+  const padded = (fracPart + "000").slice(0, 3);
+  const hundredths = Number(padded.slice(0, 2));
+  const thousandths = Number(padded.slice(2, 3));
+  let rounded = hundredths + (thousandths >= 5 ? 1 : 0);
+  let whole = Number(intPart);
+  if (rounded >= 100) {
+    whole += 1;
+    rounded = 0;
+  }
+  return whole + rounded / 100;
 }
 
 /**

@@ -40,6 +40,18 @@ describe("computeSemesterGwa", () => {
     assert.equal(s.passing, true);
   });
 
+  it("rounds decimal ties half-up (1.275 → 1.28)", () => {
+    // (1.25*3 + 1.25*3 + 1.25*3 + 1.5*1) / 10 = 12.75 / 10 = 1.275
+    const s = computeSemesterGwa([
+      { units: 3, numerical: 1.25 },
+      { units: 3, numerical: 1.25 },
+      { units: 3, numerical: 1.25 },
+      { units: 1, numerical: 1.5 },
+    ]);
+    assert.equal(s.gwa, 1.28);
+    assert.equal(s.gwaLabel, "1.28");
+  });
+
   it("marks failing when GWA > 3.0", () => {
     const s = computeSemesterGwa([
       { units: 3, numerical: 5.0 },

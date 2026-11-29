@@ -20,6 +20,9 @@ export const replaceSubjectSchema = z.object({
   ]),
   prerequisite: z.string().trim().max(200).nullable().optional(),
   effectivity: z.string().trim().max(120).nullable().optional(),
+  syllabusSource: z.string().trim().max(200).nullable().optional(),
+  syllabusAuthor: z.string().trim().max(200).nullable().optional(),
+  syllabusPermission: z.string().trim().max(200).nullable().optional(),
 });
 
 export type ReplaceSubjectInput = z.infer<typeof replaceSubjectSchema>;

@@ -8,6 +8,7 @@
  */
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { Button } from "@/components/core/button";
@@ -26,6 +27,7 @@ type ConsentStatus = {
 type AgeBand = "adult" | "under18";
 
 export function ConsentGate({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [status, setStatus] = React.useState<ConsentStatus | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [submitting, setSubmitting] = React.useState(false);
@@ -36,29 +38,29 @@ export function ConsentGate({ children }: { children: React.ReactNode }) {
   const [ageBand, setAgeBand] = React.useState<AgeBand | "">("");
   const [guardianAttested, setGuardianAttested] = React.useState(false);
 
-  React.useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await apiFetch<ConsentStatus>("/api/me/consent");
-        if (!cancelled) setStatus(data);
-      } catch {
-        if (!cancelled) {
-          /* If consent API fails (e.g. schema not applied), do not soft-lock forever. */
-          setStatus({
-            noticeVersion: PRIVACY_NOTICE_VERSION,
-            consentRequired: false,
-            ageBand: null,
-          });
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const loadConsent = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiFetch<ConsentStatus>("/api/me/consent");
+      setStatus(data);
+    } catch (err) {
+      setStatus(null);
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Could not load privacy settings.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  React.useEffect(() => {
+    void loadConsent();
+  }, [loadConsent]);
 
   async function submit() {
     setError(null);
@@ -104,7 +106,17 @@ export function ConsentGate({ children }: { children: React.ReactNode }) {
   }
 
   const under18 = ageBand === "under18";
-  const showGate = loading || Boolean(status?.consentRequired);
+  const onAccountRoute =
+    pathname === "/account" || (pathname?.startsWith("/account") ?? false);
+
+  if (status?.consentRequired && onAccountRoute) {
+    return <>{children}</>;
+  }
+
+  const showGate =
+    loading ||
+    Boolean(status?.consentRequired) ||
+    (status === null && !loading && error !== null);
 
   /* Always keep route children mounted so Next Instant Navigation can validate
    * segments (e.g. /account). Hide them visually while the gate is up. */
@@ -122,6 +134,15 @@ export function ConsentGate({ children }: { children: React.ReactNode }) {
           <p className="text-body-sm text-text-muted">
             Checking privacy settings…
           </p>
+        </div>
+      ) : status === null && error ? (
+        <div className="flex min-h-[40dvh] flex-col items-center justify-center gap-space-4 px-space-4">
+          <p className="text-body-sm text-danger" role="alert">
+            {error}
+          </p>
+          <Button variant="Secondary" size="md" onClick={() => void loadConsent()}>
+            Retry
+          </Button>
         </div>
       ) : (
     <div

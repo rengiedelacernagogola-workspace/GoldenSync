@@ -48,6 +48,7 @@ export async function deleteUserIngestBlobs(userId: string): Promise<{
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
   } catch (err) {
+    errors += 1;
     log.warn("blob_list_failed", {
       err: err instanceof Error ? err.message : String(err),
     });

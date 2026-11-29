@@ -55,6 +55,13 @@ export function resetRateLimitBuckets(): void {
   redisClient = undefined;
 }
 
+/** Drop expired in-memory windows so keys do not accumulate across resets. */
+function pruneExpiredBuckets(now: number): void {
+  for (const [k, bucket] of buckets) {
+    if (bucket.resetAt <= now) buckets.delete(k);
+  }
+}
+
 /**
  * Synchronous in-memory limiter (unit tests + local fallback).
  * Prefer `enforceRateLimit` in request handlers.
@@ -65,6 +72,7 @@ export function checkRateLimit(
   windowMs: number,
   now: number = Date.now(),
 ): RateLimitResult {
+  pruneExpiredBuckets(now);
   const { redisKey, resetAt } = rateLimitBucketKey(key, windowMs, now);
   const current = buckets.get(redisKey);
   if (!current || current.resetAt <= now) {
@@ -74,6 +82,15 @@ export function checkRateLimit(
   current.count += 1;
   return rateLimitFromCount(current.count, limit, current.resetAt);
 }
+
+/** Atomic INCR + PEXPIRE-on-create (avoids orphan counters without TTL). */
+const INCR_WITH_EXPIRE = `
+local count = redis.call("INCR", KEYS[1])
+if count == 1 then
+  redis.call("PEXPIRE", KEYS[1], ARGV[1])
+end
+return count
+`;
 
 /**
  * Shared rate limit: Upstash fixed window when configured, else memory.
@@ -93,10 +110,7 @@ export async function enforceRateLimit(
 
   const { redisKey, resetAt } = rateLimitBucketKey(key, windowMs, now);
   try {
-    const count = await redis.incr(redisKey);
-    if (count === 1) {
-      await redis.pexpire(redisKey, windowMs);
-    }
+    const count = await redis.eval(INCR_WITH_EXPIRE, [redisKey], [windowMs]);
     return rateLimitFromCount(Number(count), limit, resetAt);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

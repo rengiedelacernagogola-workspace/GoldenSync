@@ -51,10 +51,26 @@ CREATE TABLE IF NOT EXISTS "SecurityIncident" (
   "status" TEXT NOT NULL,
   "evidenceNote" TEXT,
   "reportedAt" TIMESTAMPTZ(3),
-  "metadata" JSONB,
+  "metadata" JSON,
   "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "SecurityIncident_pkey" PRIMARY KEY ("id")
 );
+
+-- Align existing installs that created metadata as JSONB with the Prisma Json contract.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'SecurityIncident'
+      AND column_name = 'metadata'
+      AND udt_name = 'jsonb'
+  ) THEN
+    ALTER TABLE "SecurityIncident"
+      ALTER COLUMN "metadata" TYPE JSON
+      USING "metadata"::text::json;
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS "SecurityIncident_createdAt_idx"
   ON "SecurityIncident" ("createdAt");

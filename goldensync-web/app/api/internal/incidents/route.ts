@@ -18,10 +18,9 @@ const createIncidentSchema = z.object({
   metadata: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 
-export const POST = withApi(
-  { auth: "none", body: createIncidentSchema, rateLimit: "none" },
+const handlePost = withApi(
+  { auth: "none", body: createIncidentSchema, rateLimit: "write" },
   async (ctx) => {
-    assertCronAuthorized(ctx.request);
     ctx.log.info("security_incident_create");
     return createSecurityIncident({
       title: ctx.body.title,
@@ -35,3 +34,9 @@ export const POST = withApi(
     });
   },
 );
+
+/** Cron auth before body parse / withApi work. */
+export async function POST(request: Request, routeCtx?: { params: Promise<Record<string, string>> }) {
+  assertCronAuthorized(request);
+  return handlePost(request, routeCtx);
+}

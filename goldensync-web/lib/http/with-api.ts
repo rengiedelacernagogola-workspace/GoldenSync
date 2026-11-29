@@ -16,7 +16,14 @@ import type { ZodType } from "zod";
 
 import { ensureUser } from "@/lib/auth/ensure-user";
 import { limits } from "@/lib/config/limits";
-import { AppError, unauthenticated, validationFailed } from "@/lib/http/errors";
+import { db } from "@/lib/db";
+import {
+  AppError,
+  consentRequired,
+  unauthenticated,
+  validationFailed,
+} from "@/lib/http/errors";
+import { needsPrivacyConsent } from "@/lib/legal/consent";
 import { enforceRateLimit } from "@/lib/http/rate-limit";
 import {
   assertNotSoftLocked,
@@ -46,6 +53,13 @@ export type ApiContext<TBody, TParams extends Record<string, string>> = {
 };
 
 type RouteContext = { params: Promise<Record<string, string>> };
+
+function isConsentExemptPath(pathname: string, method: string): boolean {
+  if (pathname === "/api/me/consent") return true;
+  if (pathname === "/api/me/export" && method === "GET") return true;
+  if (pathname === "/api/me" && method === "DELETE") return true;
+  return false;
+}
 
 /**
  * Wrap a Route Handler with auth, validation, and error mapping.
@@ -93,6 +107,23 @@ export function withApi<
             name: clerk?.fullName ?? clerk?.firstName ?? null,
           });
           userId = local.id;
+        }
+      }
+
+      if (userId) {
+        const pathname = new URL(request.url).pathname;
+        if (!isConsentExemptPath(pathname, request.method)) {
+          const user = await db.orm.public.User.where({ id: userId }).first();
+          if (
+            user &&
+            needsPrivacyConsent({
+              consentAt: user.consentAt,
+              consentWithdrawnAt: user.consentWithdrawnAt,
+              consentNoticeVersion: user.consentNoticeVersion,
+            })
+          ) {
+            throw consentRequired();
+          }
         }
       }
 
