@@ -42,6 +42,7 @@ export function createScheduleClass(body: ScheduleClassInput) {
   return apiFetch<ScheduleClassDto>("/api/schedule", {
     method: "POST",
     body,
+    idempotent: true,
   });
 }
 

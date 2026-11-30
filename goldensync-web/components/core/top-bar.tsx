@@ -112,9 +112,8 @@ export function TopBar({
         <ThemeToggle />
         {!hideSemester ? (
           semesterSlot ? (
-            <div className="min-w-0 max-w-[28vw] shrink sm:max-w-none">
-              {semesterSlot}
-            </div>
+            // WHAT: No max-width clamp — phone picker is icon-sized via SemesterPicker.
+            <div className="shrink-0">{semesterSlot}</div>
           ) : (
             <SemesterPicker
               label={semesterLabel}

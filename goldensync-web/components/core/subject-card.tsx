@@ -189,18 +189,19 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
             >
-              <div className="relative inline-flex size-11 items-center justify-center sm:size-8">
+              {/* WHAT: 44px IconOnly hit target + size-5 glyph so Eye stays visible in dark mode. */}
+              <div className="relative inline-flex size-11 items-center justify-center">
                 <Button
                   ref={eyeRef}
                   type="button"
-                  variant="Ghost"
-                  size="sm"
+                  variant="IconOnly"
+                  size="md"
                   tabIndex={editRevealed ? -1 : 0}
                   aria-hidden={editRevealed}
                   aria-label={`Show edit for ${code}`}
                   title="Show edit"
                   className={cn(
-                    "absolute inset-0 min-h-11 min-w-11 px-space-2 text-text-muted hover:text-text-primary sm:min-h-8 sm:min-w-8",
+                    "absolute inset-0 text-text-secondary hover:text-text-primary",
                     "transition-opacity duration-150 ease-out",
                     editRevealed
                       ? "pointer-events-none opacity-0"
@@ -211,18 +212,18 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                     setEditRevealed(true);
                   }}
                 >
-                  <Eye className="size-4" aria-hidden />
+                  <Eye className="size-5" strokeWidth={2} aria-hidden />
                 </Button>
                 <Button
                   ref={editRef}
                   type="button"
-                  variant="Ghost"
-                  size="sm"
+                  variant="IconOnly"
+                  size="md"
                   tabIndex={editRevealed ? 0 : -1}
                   aria-hidden={!editRevealed}
                   aria-label={`Edit ${code}`}
                   className={cn(
-                    "absolute inset-0 min-h-11 min-w-11 px-space-2 text-text-muted hover:text-text-primary sm:min-h-8 sm:min-w-8",
+                    "absolute inset-0 text-text-secondary hover:text-text-primary",
                     "transition-opacity duration-150 ease-out",
                     editRevealed
                       ? "opacity-100"
@@ -234,7 +235,7 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                     setEditRevealed(false);
                   }}
                 >
-                  <Pencil className="size-4" aria-hidden />
+                  <Pencil className="size-5" strokeWidth={2} aria-hidden />
                 </Button>
               </div>
             </div>

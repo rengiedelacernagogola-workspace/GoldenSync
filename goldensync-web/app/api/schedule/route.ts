@@ -6,6 +6,7 @@
  */
 
 import { unauthenticated, withApi } from "@/lib/http";
+import { runIdempotent } from "@/lib/http/idempotency";
 import {
   createScheduleClass,
   listScheduleClasses,
@@ -21,11 +22,18 @@ export const GET = withApi(
   },
 );
 
-/** WHAT: POST — create one class (validated + overlap-checked). */
+/** WHAT: POST — create one class (idempotent + validated + overlap-checked). */
 export const POST = withApi(
   { auth: "required", body: createScheduleClassSchema, rateLimit: "write" },
   async (ctx) => {
     if (!ctx.userId) throw unauthenticated();
-    return createScheduleClass(ctx.userId, ctx.body);
+    return runIdempotent({
+      userId: ctx.userId,
+      request: ctx.request,
+      requestId: ctx.requestId,
+      route: "POST /api/schedule",
+      body: ctx.body,
+      execute: () => createScheduleClass(ctx.userId!, ctx.body),
+    });
   },
 );

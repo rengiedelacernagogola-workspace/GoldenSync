@@ -28,6 +28,8 @@ const eslintConfig = defineConfig([
     ".cursor/**",
     ".devin/**",
     "trigger/**",
+    // Trigger.dev local build cache (not app source):
+    ".trigger/**",
   ]),
   {
     // WHAT: React Compiler rules are useful as guidance but currently trip on

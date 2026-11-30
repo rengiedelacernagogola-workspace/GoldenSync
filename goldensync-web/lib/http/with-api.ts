@@ -74,7 +74,8 @@ export function withApi<
 ) {
   const authMode: AuthMode = options.auth ?? "required";
 
-  return async (request: Request, routeCtx?: RouteContext) => {
+  // WHAT: Second arg required (not optional) so Next.js ParamCheck accepts the handler type.
+  return async (request: Request, routeCtx: RouteContext) => {
     const requestId = newRequestId();
     const log = createLogger(requestId);
 
@@ -170,9 +171,7 @@ export function withApi<
         body = parsed.data;
       }
 
-      const params = (routeCtx
-        ? await routeCtx.params
-        : {}) as TParams;
+      const params = (await routeCtx.params) as TParams;
 
       const result = await handler({
         request,

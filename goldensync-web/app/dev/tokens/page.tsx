@@ -10,8 +10,6 @@
  * Figma twin: Tokens Documentation `2:2`.
  */
 
-import { notFound } from "next/navigation";
-
 import { appendixA } from "@/copy";
 import { goldenSyncSeed } from "@/data/seed";
 import { PROTO_DEFAULTS } from "@/state";
@@ -50,13 +48,9 @@ const semanticSwatches = [
 ] as const;
 
 // WHAT: Renders all token sections — primitives, semantic, typography, smoke data.
+// Production / local-prod gate lives in app/dev/layout.tsx (FT-D06).
 /** Lists token swatches and foundation smoke checks for C1. */
 export default function DevTokensPage() {
-  // F-05: hide token gallery on Vercel production.
-  if (process.env.VERCEL_ENV === "production") {
-    notFound();
-  }
-
   return (
     <main className="bg-ambient mx-auto flex w-full max-w-5xl flex-col gap-space-12 p-space-8">
       <header className="flex flex-col gap-space-2">

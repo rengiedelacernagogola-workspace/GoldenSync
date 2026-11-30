@@ -1,5 +1,5 @@
 // WHAT: Issues upload token for private PDF syllabus files (Vercel Blob).
-// HOW: Same-origin + soft-lock → Clerk session → ensure local user → rate limit → pathname ingest/{userId}/*.pdf.
+// HOW: Same-origin + soft-lock → Clerk → ensure user → privacy consent → rate limit → pathname ingest/{userId}/*.pdf.
 // RISK: High — file storage + auth; never loosen pathname rules.
 
 /**
@@ -13,13 +13,15 @@ import { NextResponse } from "next/server";
 
 import { ensureUser } from "@/lib/auth/ensure-user";
 import { limits } from "@/lib/config/limits";
+import { db } from "@/lib/db";
 import { isValidIngestPathname } from "@/lib/domain/ingest-path";
-import { AppError } from "@/lib/http/errors";
+import { AppError, consentRequired } from "@/lib/http/errors";
 import { enforceRateLimit } from "@/lib/http/rate-limit";
 import {
   assertNotSoftLocked,
   assertSameOrigin,
 } from "@/lib/http/request-guards";
+import { needsPrivacyConsent } from "@/lib/legal/consent";
 
 function errorJson(err: unknown, fallbackStatus = 400): NextResponse {
   if (err instanceof AppError) {
@@ -89,6 +91,19 @@ export async function POST(request: Request): Promise<NextResponse> {
     email,
     name: clerk?.fullName ?? clerk?.firstName ?? null,
   });
+
+  // WHAT: Match withApi — block upload tokens when privacy consent is missing/withdrawn.
+  const consentUser = await db.orm.public.User.where({ id: local.id }).first();
+  if (
+    consentUser &&
+    needsPrivacyConsent({
+      consentAt: consentUser.consentAt,
+      consentWithdrawnAt: consentUser.consentWithdrawnAt,
+      consentNoticeVersion: consentUser.consentNoticeVersion,
+    })
+  ) {
+    return errorJson(consentRequired(), 403);
+  }
 
   try {
     const rl = await enforceRateLimit(
