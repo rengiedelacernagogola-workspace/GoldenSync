@@ -2,9 +2,9 @@
 
 // WHAT: Study streak counter (flame icon + "N days") in the top bar.
 // SCREEN: TopBar right cluster next to notifications bell.
-// HOW: Reads/writes localStorage via lib/streak; defers show until mount (no SSR flicker).
-// KEEP: Height matches IconOnly tile (size-11); days label from streakLabel().
-// EDIT: Icon or copy here — streak rules stay in @/lib/streak.
+// HOW: localStorage via lib/streak; bright gold live flame when active, grey when ended.
+// KEEP: size-11 tile like IconOnly; day count only in title/aria (not visible).
+// EDIT: Flame motion in globals.css gs-flame-*; colors below.
 // RISK: Low
 
 /**
@@ -24,15 +24,45 @@ import { cn } from "@/lib/utils";
 
 export interface StreakBadgeProps {
   className?: string;
-  /** WHAT: Phone shows digit only so TopBar actions fit at ~320px. */
+  /** @deprecated Ignored — badge is icon-only (no day count). */
   compactOnMobile?: boolean;
 }
 
-/** Same control height as notification IconOnly tile; small lettering for days. */
-export function StreakBadge({
-  className,
-  compactOnMobile = false,
-}: StreakBadgeProps) {
+/**
+ * WHAT: Filled flame — glowing gold + fire motion when streak is live; grey when ended.
+ */
+function StreakFlame({ active }: { active: boolean }) {
+  return (
+    <span
+      className="relative inline-flex size-6 shrink-0 items-center justify-center"
+      aria-hidden
+    >
+      {/* Outer tongue — faster wobble */}
+      <Flame
+        className={cn(
+          "absolute inset-0 size-6",
+          active
+            ? "gs-flame-tongue fill-brand-gold text-brand-gold opacity-80"
+            : "fill-text-disabled text-text-disabled opacity-40",
+        )}
+        strokeWidth={1.25}
+      />
+      {/* Core — slower flicker + gold glow */}
+      <Flame
+        className={cn(
+          "relative size-6",
+          active
+            ? "gs-flame-live fill-brand-gold text-brand-gold"
+            : "fill-text-disabled/90 text-text-disabled",
+        )}
+        strokeWidth={1.5}
+      />
+    </span>
+  );
+}
+
+/** Icon-only streak control — day count is only in title/aria, not on screen. */
+export function StreakBadge({ className }: StreakBadgeProps) {
   const [days, setDays] = React.useState<number | null>(null);
 
   React.useEffect(() => {
@@ -50,42 +80,35 @@ export function StreakBadge({
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  const label = days == null ? "…" : streakLabel(days);
+  const active = (days ?? 0) > 0;
 
   return (
     <div
       data-slot="gs-streak-badge"
-      title={days == null ? "Study streak" : `${streakLabel(days)} streak`}
+      data-streak={active ? "active" : "ended"}
+      title={
+        days == null
+          ? "Study streak"
+          : active
+            ? `${streakLabel(days)} streak`
+            : "Streak ended"
+      }
       aria-label={
         days == null
           ? "Study streak"
-          : `Study streak, ${streakLabel(days)} ongoing`
+          : active
+            ? `Study streak, ${streakLabel(days)} ongoing`
+            : "Study streak ended"
       }
       className={cn(
-        "inline-flex h-11 max-w-full shrink-0 items-center gap-1 rounded-[10px] border border-border-default bg-bg-subtle px-space-2 sm:gap-1.5 sm:px-space-3",
-        "text-text-muted",
+        "inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] border",
+        active
+          ? "border-brand-gold/45 bg-[color-mix(in_srgb,var(--brand-gold)_14%,var(--bg-subtle))]"
+          : "border-border-default bg-bg-subtle",
         className,
       )}
     >
-      <Flame
-        className="gs-flame-flicker size-6 shrink-0 text-status-warning"
-        strokeWidth={2}
-        aria-hidden
-      />
-      {compactOnMobile ? (
-        <>
-          <span className="min-w-0 text-ui-sm font-medium leading-none tracking-tight text-text-secondary tabular-nums sm:hidden">
-            {days == null ? "…" : days}
-          </span>
-          <span className="hidden max-w-[4.5rem] truncate text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums sm:inline">
-            {label}
-          </span>
-        </>
-      ) : (
-        <span className="min-w-0 max-w-[4.5rem] truncate text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums">
-          {label}
-        </span>
-      )}
+      <StreakFlame active={active} />
     </div>
   );
 }
