@@ -11,8 +11,7 @@
  * UI-010: Variant Primary|Secondary|Ghost|Destructive|IconOnly · Size sm 36 / md 44 / lg 52.
  * Hierarchy: Primary = highest contrast fill; Secondary = clear outline; Destructive = red outline.
  * Icons: Lucide/SVG glyphs default size-5 (20×20) for sm/md/lg — hit targets stay 36/44/52.
- * Exception: TopBar chrome (search/bell/theme/menu/streak) may use size-6 for clarity.
- * IconOnly is md only (Figma omits sm/lg). Loading keeps width; spinner replaces label.
+ * IconOnly: 44×44 tile (size-11) + size-6 glyph — matches shell nav chrome.
  */
 
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
@@ -35,33 +34,34 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        /* Positive — solid fill, highest contrast */
+        /* Primary — green-700 / white; hover green-800; pressed emerald */
         Primary:
-          "border border-accent-primary bg-accent-primary text-text-inverse shadow-[0_1px_2px_rgba(0,0,0,0.2)] hover:bg-accent-primary/90 hover:border-accent-primary/90 active:bg-accent-primary/80",
-        /* Neutral — clear outline + elevated fill so it reads as a control */
+          "border border-accent-primary bg-accent-primary text-text-inverse shadow-[0_1px_2px_color-mix(in_srgb,var(--brand-emerald)_20%,transparent)] hover:bg-accent-primary-hover hover:border-accent-primary-hover active:bg-accent-primary-pressed active:border-accent-primary-pressed",
+        /* Secondary — white, green-700 border, emerald text; hover green-50 */
         Secondary:
-          "border border-border-strong bg-bg-elevated text-text-primary shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:bg-bg-muted hover:border-border-strong active:bg-bg-subtle",
-        /* Low-emphasis chrome — still shows hover/focus as clickable */
+          "border border-accent-primary bg-bg-elevated text-text-primary shadow-[0_1px_2px_color-mix(in_srgb,var(--brand-emerald)_12%,transparent)] hover:bg-brand-green-50 hover:border-accent-primary active:bg-brand-green-50",
+        /* Low-emphasis chrome */
         Ghost:
           "border border-transparent bg-transparent text-text-secondary hover:border-border-subtle hover:bg-surface-glass hover:text-text-primary active:bg-surface-glass-md",
-        /* Negative — red outline, transparent fill */
+        /* Destructive — red kept (approved exception) */
         Destructive:
           "border border-status-error bg-transparent text-status-error hover:bg-tint-error-bg active:bg-tint-error-hover",
         IconOnly:
-          "border border-transparent bg-transparent text-text-secondary hover:border-border-subtle hover:bg-surface-glass hover:text-text-primary",
+          "border border-border-default bg-bg-subtle text-text-secondary hover:border-border-strong hover:bg-bg-muted hover:text-text-primary",
       },
       size: {
-        /* sm: comfortable 36px + extra-small horizontal pad around centered label */
-        sm: "h-9 min-h-9 px-space-3 text-ui [&_svg:not([class*='size-'])]:size-5",
-        md: "h-11 min-h-11 px-space-4 text-body-sm [&_svg:not([class*='size-'])]:size-5",
-        lg: "h-[52px] min-h-[52px] px-space-6 text-body-md [&_svg:not([class*='size-'])]:size-5",
+        /* Desktop small 32; default 40; large/touch primary 48 */
+        sm: "h-8 min-h-8 px-space-3 text-ui [&_svg:not([class*='size-'])]:size-4",
+        md: "h-10 min-h-10 px-space-4 text-ui [&_svg:not([class*='size-'])]:size-5 max-md:h-11 max-md:min-h-11",
+        lg: "h-12 min-h-12 px-space-6 text-body-md [&_svg:not([class*='size-'])]:size-5",
       },
     },
     compoundVariants: [
       {
         variant: "IconOnly",
         size: "md",
-        className: "size-11 min-h-11 min-w-11 px-0",
+        className:
+          "size-11 min-h-11 min-w-11 rounded-[10px] px-0 [&_svg:not([class*='size-'])]:size-6",
       },
     ],
     defaultVariants: {

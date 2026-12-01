@@ -189,7 +189,7 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
             >
-              {/* WHAT: 44px IconOnly hit target + size-5 glyph so Eye stays visible in dark mode. */}
+              {/* WHAT: size-11 IconOnly tile + size-6 glyph (matches shell chrome). */}
               <div className="relative inline-flex size-11 items-center justify-center">
                 <Button
                   ref={eyeRef}
@@ -212,7 +212,7 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                     setEditRevealed(true);
                   }}
                 >
-                  <Eye className="size-5" strokeWidth={2} aria-hidden />
+                  <Eye className="size-6" strokeWidth={2} aria-hidden />
                 </Button>
                 <Button
                   ref={editRef}
@@ -235,7 +235,7 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                     setEditRevealed(false);
                   }}
                 >
-                  <Pencil className="size-5" strokeWidth={2} aria-hidden />
+                  <Pencil className="size-6" strokeWidth={2} aria-hidden />
                 </Button>
               </div>
             </div>
@@ -342,8 +342,12 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
             >
               <div
                 className={cn(
-                  "h-full rounded-full transition-[width] duration-300 ease-out",
-                  "bg-gradient-to-r from-accent-tertiary to-accent-primary",
+                  "h-full rounded-full transition-[width,background-color] duration-300 ease-out",
+                  estimatedGradeHasScores &&
+                    estimatedGradePercent != null &&
+                    estimatedGradePercent >= 60
+                    ? "bg-brand-gold"
+                    : "bg-status-error",
                 )}
                 style={{
                   width: `${

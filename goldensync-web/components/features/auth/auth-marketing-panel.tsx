@@ -39,12 +39,12 @@ export function AuthMarketingPanel() {
   return (
     <section
       data-slot="gs-auth-marketing"
-      className="relative flex w-full min-w-0 flex-col overflow-hidden px-space-5 py-space-6 sm:px-space-10 sm:py-space-10 lg:px-space-12 lg:py-space-12 xl:px-space-16"
+      className="relative flex w-full min-w-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground px-space-4 py-space-6 sm:px-space-8 sm:py-space-8 lg:px-space-12 lg:py-space-12"
     >
-      {/* WHAT: Decorative gradient blobs (not readable content). */}
+      {/* WHAT: Emerald brand panel + gold accent glow. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,color-mix(in_oklab,var(--accent-primary)_18%,transparent),transparent_55%),radial-gradient(ellipse_at_80%_90%,color-mix(in_oklab,var(--accent-primary)_10%,transparent),transparent_50%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,color-mix(in_oklab,var(--brand-gold)_22%,transparent),transparent_55%),radial-gradient(ellipse_at_80%_90%,color-mix(in_oklab,var(--brand-green)_16%,transparent),transparent_50%)]"
       />
 
       <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col gap-space-4 sm:gap-space-8">
@@ -57,10 +57,10 @@ export function AuthMarketingPanel() {
         </div>
 
         <div className="flex flex-col gap-space-2 sm:gap-space-4">
-          <h1 className="text-display-sm text-balance text-text-primary sm:text-display-md lg:text-display-lg">
+          <h1 className="text-balance text-[1.75rem] leading-9 font-bold text-sidebar-foreground sm:text-[2rem] sm:leading-10">
             Stay in sync with every course.
           </h1>
-          <p className="max-w-xl text-pretty text-body-sm text-text-secondary sm:text-body-lg">
+          <p className="max-w-xl text-pretty text-base leading-6 text-sidebar-foreground/80">
             GoldenSync keeps your syllabus, plan, notes, and grades in one
             place.
           </p>
@@ -72,10 +72,10 @@ export function AuthMarketingPanel() {
         >
           {FEATURES.map(({ icon: Icon, text }) => (
             <li key={text} className="flex min-w-0 items-start gap-space-2 sm:gap-space-3">
-              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-bg-subtle text-accent-primary sm:size-9">
-                <Icon className="size-3.5 sm:size-4" aria-hidden />
+              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-sidebar-border bg-sidebar-accent text-brand-gold sm:size-9">
+                <Icon className="size-4 sm:size-5" aria-hidden />
               </span>
-              <span className="min-w-0 pt-0.5 text-body-sm text-text-primary sm:pt-1.5 sm:text-body-md">
+              <span className="min-w-0 pt-0.5 text-base text-sidebar-foreground sm:pt-1.5">
                 {text}
               </span>
             </li>

@@ -53,8 +53,15 @@
   --color-text-disabled: var(--text-disabled);
   --color-text-inverse: var(--text-inverse);
   --color-accent-primary: var(--accent-primary);
+  --color-accent-primary-hover: var(--accent-primary-hover);
+  --color-accent-primary-pressed: var(--accent-primary-pressed);
   --color-accent-secondary: var(--accent-secondary);
   --color-accent-tertiary: var(--accent-tertiary);
+  --color-brand-emerald: var(--brand-emerald);
+  --color-brand-emerald-90: var(--brand-emerald-90);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-green-50: var(--brand-green-50);
+  --color-brand-gold-50: var(--brand-gold-50);
   /* Brand wordmark only — not the global accent. */
   --color-brand-golden: var(--brand-golden);
   --color-brand-sync: var(--brand-sync);
@@ -153,16 +160,16 @@
   --text-caption--line-height: 1.4;
   --text-caption--letter-spacing: 0.01em;
   --text-caption--font-weight: 400;
-  /* Compact UI density — fields, lists, chrome (not overline) */
-  --text-ui: 11px;
-  --text-ui--line-height: 1.35;
+  /* Compact UI density — floor 12px (polish baseline). Label≈14, caption≈12 */
+  --text-ui: 14px;
+  --text-ui--line-height: 1.4;
   --text-ui--letter-spacing: -0.01em;
   --text-ui--font-weight: 500;
-  --text-ui-sm: 10px;
+  --text-ui-sm: 12px;
   --text-ui-sm--line-height: 1.35;
   --text-ui-sm--letter-spacing: -0.01em;
   --text-ui-sm--font-weight: 500;
-  --text-overline: 11px;
+  --text-overline: 12px;
   --text-overline--line-height: 1;
   --text-overline--letter-spacing: 0.08em;
   --text-overline--font-weight: 500;
@@ -241,79 +248,100 @@
   }
 }
 
-/* WHAT: Default (light) color and spacing values. SCREEN: What users see when html is not .dark. EDIT: Hex values here change brand colors. RISK: Low */
+/* WHAT: Default (light) color and spacing — ui-polish brand baseline. EDIT: Hex only from locked table (+ red error exception). RISK: Low */
 :root {
-  /* Primitives — Figma 1:52–1:67 */
+  /* Brand baseline primitives (locked) + red error exception */
   --primitive-black: #000000;
   --primitive-white: #ffffff;
-  --primitive-blue-400: #4f8ef7;
-  --primitive-purple-400: #9b6dff;
-  --primitive-cyan-400: #00e5ff;
-  --primitive-dark-950: #0a0a0f;
-  --primitive-dark-900: #0d0d1a;
-  --primitive-dark-800: #12121f;
-  --primitive-dark-700: #1a1a2e;
-  --primitive-dark-600: #22223b;
-  --primitive-gray-500: #6b7280;
-  --primitive-gray-400: #9ca3af;
-  --primitive-gray-300: #d1d5db;
-  --primitive-green-400: #22c55e;
-  --primitive-yellow-400: #fbbf24;
-  --primitive-red-400: #f87171;
+  --brand-green: #009900;
+  --brand-gold: #f9dc07;
+  --brand-orange: #ff9900;
+  --brand-emerald: #003300;
+  --brand-gray: #4d4d4d;
+  --brand-green-700: #007a00;
+  --brand-green-800: #006600;
+  --brand-green-50: #ebf7eb;
+  --brand-gold-50: #fef8cd;
+  --brand-orange-50: #fff3e0;
+  --brand-gray-50: #f8f8f8;
+  --brand-gray-200: #dbdbdb;
+  --brand-gray-400: #949494;
+  --brand-emerald-90: #194719;
+  /* Approved exception: errors stay red */
+  --brand-error: #dc2626;
+  --brand-error-soft: #f87171;
 
-  /* Semantic — light (default when html is not .dark) */
-  --bg-base: #f4f5f9;
-  --bg-elevated: #ffffff;
-  --bg-overlay: #ffffff;
-  --bg-subtle: #eef0f6;
-  --bg-muted: #e4e7f0;
-  --surface-glass: #0a0a0f08;
-  --surface-glass-md: #0a0a0f0f;
-  --surface-glass-lg: #0a0a0f14;
-  --border-subtle: #0a0a0f12;
-  --border-default: #0a0a0f1f;
-  --border-strong: #0a0a0f33;
-  --border-focus: var(--primitive-blue-400);
-  --text-primary: #0a0a0ff2;
-  --text-secondary: #3a3f52;
-  --text-muted: #6b7280;
-  --text-disabled: #9ca3af;
-  --text-inverse: #fffffff2;
-  --accent-primary: var(--primitive-blue-400);
-  --accent-secondary: var(--primitive-purple-400);
-  --accent-tertiary: var(--primitive-cyan-400);
+  /* Legacy primitive aliases → brand (keeps old class names from breaking) */
+  --primitive-blue-400: var(--brand-green-700);
+  --primitive-purple-400: var(--brand-gold);
+  --primitive-cyan-400: var(--brand-orange);
+  --primitive-dark-950: var(--brand-emerald);
+  --primitive-dark-900: var(--brand-emerald-90);
+  --primitive-dark-800: var(--brand-emerald-90);
+  --primitive-dark-700: var(--brand-emerald-90);
+  --primitive-dark-600: var(--brand-emerald-90);
+  --primitive-gray-500: var(--brand-gray);
+  --primitive-gray-400: var(--brand-gray-400);
+  --primitive-gray-300: var(--brand-gray-200);
+  --primitive-green-400: var(--brand-green);
+  --primitive-yellow-400: var(--brand-gold);
+  --primitive-red-400: var(--brand-error-soft);
+
+  /* Semantic — light (green + gold wash) */
+  --bg-base: color-mix(in srgb, var(--brand-green-50) 70%, var(--brand-gold-50));
+  --bg-elevated: var(--primitive-white);
+  --bg-overlay: var(--primitive-white);
+  --bg-subtle: var(--brand-green-50);
+  --bg-muted: color-mix(in srgb, var(--brand-green-50) 55%, var(--brand-gold-50));
+  --surface-glass: color-mix(in srgb, var(--brand-emerald) 5%, transparent);
+  --surface-glass-md: color-mix(in srgb, var(--brand-emerald) 8%, transparent);
+  --surface-glass-lg: color-mix(in srgb, var(--brand-emerald) 12%, transparent);
+  --border-subtle: var(--brand-gray-200);
+  --border-default: var(--brand-gray-200);
+  --border-strong: var(--brand-gray-400);
+  --border-focus: var(--brand-emerald);
+  --text-primary: var(--brand-emerald);
+  --text-secondary: var(--brand-gray);
+  --text-muted: var(--brand-gray);
+  --text-disabled: var(--brand-gray-400);
+  --text-inverse: var(--primitive-white);
+  --accent-primary: var(--brand-green-700);
+  --accent-primary-hover: var(--brand-green-800);
+  --accent-primary-pressed: var(--brand-emerald);
+  --accent-secondary: var(--brand-gold);
+  --accent-tertiary: var(--brand-orange);
   /* Product title colors (Golden + Sync) — keep separate from accent-primary. */
-  --brand-golden: #b8860b;
-  --brand-sync: #00674f;
-  --status-success: #16a34a;
-  --status-warning: #d97706;
-  --status-error: #dc2626;
-  --status-info: var(--primitive-blue-400);
-  --tint-success-bg: #16a34a1a;
-  --tint-success-border: #16a34a40;
-  --tint-warning-bg: #d977061a;
-  --tint-warning-border: #d9770640;
-  --tint-error-bg: #dc26261a;
-  --tint-error-border: #dc262640;
-  --tint-error-hover: #dc262633;
-  --tint-accent-bg: #4f8ef71a;
-  --tint-accent-border: #4f8ef740;
-  --accent-glass-bg: #4f8ef714;
-  --accent-glass-border: #4f8ef740;
-  --focus-ring-glow: #4f8ef726;
-  --error-ring-glow: #dc262626;
+  --brand-golden: var(--brand-gold);
+  --brand-sync: var(--brand-green);
+  --status-success: var(--brand-green);
+  --status-warning: var(--brand-orange);
+  --status-error: var(--brand-error);
+  --status-info: var(--brand-emerald);
+  --tint-success-bg: var(--brand-green-50);
+  --tint-success-border: color-mix(in srgb, var(--brand-green) 40%, transparent);
+  --tint-warning-bg: var(--brand-orange-50);
+  --tint-warning-border: color-mix(in srgb, var(--brand-orange) 40%, transparent);
+  --tint-error-bg: color-mix(in srgb, var(--brand-error) 12%, transparent);
+  --tint-error-border: color-mix(in srgb, var(--brand-error) 40%, transparent);
+  --tint-error-hover: color-mix(in srgb, var(--brand-error) 20%, transparent);
+  --tint-accent-bg: var(--brand-green-50);
+  --tint-accent-border: color-mix(in srgb, var(--brand-green-700) 40%, transparent);
+  --accent-glass-bg: var(--brand-gold-50);
+  --accent-glass-border: color-mix(in srgb, var(--brand-gold) 55%, transparent);
+  --focus-ring-glow: color-mix(in srgb, var(--brand-emerald) 20%, transparent);
+  --error-ring-glow: color-mix(in srgb, var(--brand-error) 20%, transparent);
 
-  /* Space — px from Figma Space collection */
+  /* Space — baseline 4–64 only (space-10→32, space-24→64) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
-  --space-10: 40px;
+  --space-10: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --space-24: 96px;
+  --space-24: 64px;
 
   /*
    * WHAT: Fluid layout caps — Figma frame sizes as max widths; panels shrink with the viewport below the cap.
@@ -352,51 +380,76 @@
   --border: var(--border-default);
   --input: var(--border-default);
   --ring: var(--border-focus);
-  --chart-1: var(--accent-primary);
-  --chart-2: var(--accent-secondary);
-  --chart-3: var(--accent-tertiary);
-  --chart-4: var(--status-success);
-  --chart-5: var(--status-warning);
-  --sidebar: var(--bg-elevated);
-  --sidebar-foreground: var(--text-primary);
-  --sidebar-primary: var(--accent-primary);
-  --sidebar-primary-foreground: var(--text-inverse);
-  --sidebar-accent: var(--bg-subtle);
-  --sidebar-accent-foreground: var(--text-primary);
-  --sidebar-border: var(--border-subtle);
-  --sidebar-ring: var(--border-focus);
+  /* Charts: green, orange, emerald, gold, gray */
+  --chart-1: var(--brand-green);
+  --chart-2: var(--brand-orange);
+  --chart-3: var(--brand-emerald);
+  --chart-4: var(--brand-gold);
+  --chart-5: var(--brand-gray);
+  /* Light sidebar — green + gold reaction, emerald text */
+  --sidebar: color-mix(in srgb, var(--brand-green-50) 65%, var(--brand-gold-50));
+  --sidebar-foreground: var(--brand-emerald);
+  --sidebar-primary: var(--brand-gold);
+  --sidebar-primary-foreground: var(--brand-emerald);
+  --sidebar-accent: color-mix(in srgb, var(--brand-gold-50) 70%, var(--brand-green-50));
+  --sidebar-accent-foreground: var(--brand-emerald);
+  --sidebar-border: color-mix(in srgb, var(--brand-green) 22%, var(--brand-gray-200));
+  --sidebar-ring: var(--brand-green-700);
 }
 
-/* WHAT: Dark mode color overrides. HOW: When <html class="dark">, these replace light semantic colors. EDIT: Dark palette here. RISK: Low */
-/* Dark semantic overrides — product baseline (html.dark) */
+/* WHAT: Dark mode — emerald chrome only; white/gold text; red errors kept. RISK: Low */
 .dark {
-  --bg-base: var(--primitive-dark-950);
-  --bg-elevated: var(--primitive-dark-900);
-  --bg-overlay: var(--primitive-dark-800);
-  --bg-subtle: var(--primitive-dark-700);
-  --bg-muted: var(--primitive-dark-600);
-  --surface-glass: #ffffff0a;
-  --surface-glass-md: #ffffff12;
-  --surface-glass-lg: #ffffff1a;
-  --border-subtle: #ffffff0f;
-  --border-default: #ffffff1a;
-  --border-strong: #ffffff2e;
-  --text-primary: #fffffff2;
-  --text-secondary: #ffffffa6;
-  --text-muted: #ffffff80;
-  --text-disabled: #ffffff40;
-  --text-inverse: var(--primitive-dark-950);
-  --status-success: var(--primitive-green-400);
-  --status-warning: var(--primitive-yellow-400);
-  --status-error: var(--primitive-red-400);
-  --tint-success-bg: #22c55e1f;
-  --tint-success-border: #22c55e40;
-  --tint-warning-bg: #fbbf241f;
-  --tint-warning-border: #fbbf2440;
-  --tint-error-bg: #f871711f;
-  --tint-error-border: #f8717140;
-  --tint-error-hover: #f8717133;
-  --error-ring-glow: #f8717126;
+  --bg-base: var(--brand-emerald);
+  --bg-elevated: var(--brand-emerald-90);
+  --bg-overlay: var(--brand-emerald-90);
+  --bg-subtle: var(--brand-emerald-90);
+  --bg-muted: var(--brand-emerald-90);
+  --surface-glass: color-mix(in srgb, var(--primitive-white) 6%, transparent);
+  --surface-glass-md: color-mix(in srgb, var(--primitive-white) 10%, transparent);
+  --surface-glass-lg: color-mix(in srgb, var(--primitive-white) 14%, transparent);
+  --border-subtle: color-mix(in srgb, var(--primitive-white) 14%, transparent);
+  --border-default: color-mix(in srgb, var(--primitive-white) 22%, transparent);
+  --border-strong: color-mix(in srgb, var(--primitive-white) 34%, transparent);
+  --border-focus: var(--brand-gold);
+  --text-primary: var(--primitive-white);
+  --text-secondary: color-mix(in srgb, var(--primitive-white) 78%, transparent);
+  --text-muted: color-mix(in srgb, var(--primitive-white) 65%, transparent);
+  --text-disabled: color-mix(in srgb, var(--primitive-white) 40%, transparent);
+  --text-inverse: var(--brand-emerald);
+  --accent-primary: var(--brand-green);
+  --accent-primary-hover: var(--brand-green-700);
+  --accent-primary-pressed: var(--brand-green-800);
+  --accent-secondary: var(--brand-gold);
+  --accent-tertiary: var(--brand-orange);
+  --status-success: var(--brand-green);
+  --status-warning: var(--brand-orange);
+  --status-error: var(--brand-error-soft);
+  --status-info: var(--brand-gold);
+  --tint-success-bg: color-mix(in srgb, var(--brand-green) 18%, transparent);
+  --tint-success-border: color-mix(in srgb, var(--brand-green) 40%, transparent);
+  --tint-warning-bg: color-mix(in srgb, var(--brand-orange) 18%, transparent);
+  --tint-warning-border: color-mix(in srgb, var(--brand-orange) 40%, transparent);
+  --tint-error-bg: color-mix(in srgb, var(--brand-error-soft) 16%, transparent);
+  --tint-error-border: color-mix(in srgb, var(--brand-error-soft) 40%, transparent);
+  --tint-error-hover: color-mix(in srgb, var(--brand-error-soft) 24%, transparent);
+  --tint-accent-bg: color-mix(in srgb, var(--brand-gold) 16%, transparent);
+  --tint-accent-border: color-mix(in srgb, var(--brand-gold) 40%, transparent);
+  --accent-glass-bg: color-mix(in srgb, var(--brand-gold) 18%, transparent);
+  --accent-glass-border: color-mix(in srgb, var(--brand-gold) 45%, transparent);
+  --focus-ring-glow: color-mix(in srgb, var(--brand-gold) 28%, transparent);
+  --error-ring-glow: color-mix(in srgb, var(--brand-error-soft) 28%, transparent);
+  --primary: var(--accent-primary);
+  --primary-foreground: var(--text-inverse);
+  --ring: var(--border-focus);
+  /* Dark sidebar stays emerald chrome */
+  --sidebar: var(--brand-emerald);
+  --sidebar-foreground: var(--primitive-white);
+  --sidebar-primary: var(--brand-gold);
+  --sidebar-primary-foreground: var(--brand-emerald);
+  --sidebar-accent: var(--brand-emerald-90);
+  --sidebar-accent-foreground: var(--primitive-white);
+  --sidebar-border: color-mix(in srgb, var(--primitive-white) 18%, transparent);
+  --sidebar-ring: var(--brand-gold);
 }
 
 /* WHAT: Named text sizes (display, heading, body) as reusable classes. HOW: Use class text-heading-xl etc. on elements. EDIT: Sizes in @theme block above. RISK: Low */
@@ -569,8 +622,8 @@
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   box-shadow:
-    0 0 0 1px #4f8ef71a,
-    0 8px 32px #4f8ef71f;
+    0 0 0 1px color-mix(in srgb, var(--brand-gold) 25%, transparent),
+    0 8px 32px color-mix(in srgb, var(--brand-emerald) 18%, transparent);
 }
 @utility shadow-hover {
   box-shadow: 0 12px 48px #00000059;
@@ -793,16 +846,37 @@
   background-color: var(--bg-base);
   background-image:
     radial-gradient(
+      circle at 18% 40%,
+      color-mix(in srgb, var(--brand-green) 16%, transparent),
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 82% 18%,
+      color-mix(in srgb, var(--brand-gold) 18%, transparent),
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 70% 85%,
+      color-mix(in srgb, var(--brand-green-50) 55%, transparent),
+      transparent 45%
+    );
+  background-repeat: no-repeat;
+}
+
+/* Dark ambient — softer green/gold glow on emerald base */
+.dark .bg-ambient,
+:is(.dark *) .bg-ambient {
+  background-image:
+    radial-gradient(
       circle at 20% 50%,
-      color-mix(in srgb, var(--primitive-blue-400) 6%, transparent),
+      color-mix(in srgb, var(--brand-green) 14%, transparent),
       transparent 50%
     ),
     radial-gradient(
       circle at 80% 20%,
-      color-mix(in srgb, var(--primitive-purple-400) 6%, transparent),
+      color-mix(in srgb, var(--brand-gold) 12%, transparent),
       transparent 50%
     );
-  background-repeat: no-repeat;
 }
 
 /* WHAT: Base resets for whole site — fonts on html/body, hide scrollbars, image sizing. HOW: Applies to all pages using globals.css. RISK: Medium */

@@ -20,22 +20,22 @@ import { cn } from "@/lib/utils";
 const cardVariants = cva(
   [
     "relative flex w-full min-w-0 flex-col items-start gap-space-2 overflow-hidden sm:gap-space-3",
-    "rounded-lg p-space-3 sm:p-space-4",
+    "rounded-xl border border-border-default bg-bg-elevated p-space-4 sm:p-space-6",
+    "shadow-[0_1px_3px_color-mix(in_srgb,var(--brand-emerald)_12%,transparent)]",
     "transition-[box-shadow,border-color,opacity,background-color] duration-150 ease-out",
   ].join(" "),
   {
     variants: {
       variant: {
-        Default: "glass-md",
+        Default: "",
         Interactive: [
-          "glass-md cursor-pointer outline-none",
-          /* Hover = glass-md-hover (DEC-016): stronger border + shadow-hover */
-          "hover:border-border-strong hover:shadow-[0_12px_48px_#00000059]",
-          "active:border-border-strong active:bg-surface-glass-lg",
-          "focus-visible:border-2 focus-visible:border-border-focus focus-visible:shadow-[0_4px_24px_#00000040]",
+          "cursor-pointer outline-none",
+          "hover:border-border-strong hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--brand-emerald)_18%,transparent)]",
+          "active:bg-brand-green-50",
+          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
           "aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-40",
         ].join(" "),
-        Active: "glass-accent",
+        Active: "border-accent-glass-border bg-accent-glass-bg",
       },
     },
     defaultVariants: {

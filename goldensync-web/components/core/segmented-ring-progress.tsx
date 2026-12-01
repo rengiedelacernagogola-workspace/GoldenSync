@@ -9,7 +9,7 @@
 
 /**
  * SegmentedRingProgress — circular segmented week progress (dashboard SubjectCard).
- * 18 ticks by default; filled segments use a cyan→mint gradient for appeal.
+ * 18 ticks by default; gold when 100%, red when not passed.
  */
 
 import * as React from "react";
@@ -33,15 +33,9 @@ function clampPercent(value: number) {
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
-/** Interpolate teal → mint across filled segments. */
-function segmentColor(index: number, filled: number) {
-  if (filled <= 1) return "var(--accent-tertiary)";
-  const t = index / Math.max(1, filled - 1);
-  /* accent-tertiary cyan → softer mint */
-  const r = Math.round(0 + t * 34);
-  const g = Math.round(229 - t * 40);
-  const b = Math.round(255 - t * 80);
-  return `rgb(${r} ${g} ${b})`;
+/** Gold when fully passed; red while incomplete. */
+function segmentColor(percent: number) {
+  return percent >= 100 ? "var(--brand-gold)" : "var(--status-error)";
 }
 
 /** Interactive circular progress — percent + label in the center. */
@@ -90,7 +84,7 @@ export function SegmentedRingProgress({
               cy={cy}
               r={r}
               fill="none"
-              stroke={active ? segmentColor(i, filled) : "var(--border-strong)"}
+              stroke={active ? segmentColor(percent) : "var(--border-strong)"}
               strokeWidth={stroke}
               strokeLinecap="round"
               strokeDasharray={`${dash} ${circumference - dash}`}

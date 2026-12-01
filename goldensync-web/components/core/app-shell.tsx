@@ -134,7 +134,8 @@ export function AppShell({
             topBar?.semesterSlot ?? (
               <SemesterSwitcher
                 listPlacement="bottom"
-                triggerClassName="w-[min(140px,32vw)] sm:w-[min(260px,40vw)] md:w-[280px]"
+                /* Phone: icon tile only — no wide label that crowds search/bell/streak. */
+                triggerClassName="size-11 w-11 min-w-11 sm:h-11 sm:w-[min(220px,36vw)] sm:min-w-0 md:w-[280px]"
               />
             )
           }

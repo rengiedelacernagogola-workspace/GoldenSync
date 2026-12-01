@@ -59,38 +59,63 @@ export const SubjectSwitcher = React.forwardRef<
       aria-haspopup="listbox"
       aria-label={SUBJECT_SWITCHER_NAME}
       className={cn(
-        "relative flex items-center rounded-md border border-border-default bg-bg-subtle",
+        "relative flex items-center rounded-md border border-sidebar-border bg-sidebar-accent",
         "transition-[background-color,border-color,opacity] duration-150 ease-out outline-none",
         collapsed
           ? "size-11 shrink-0 justify-center gap-0"
-          : "h-10 min-h-9 w-full justify-start gap-space-2 px-space-2.5 py-space-1.5",
+          : /* Expanded: same full-width row + size-9 tile as NavItem */
+            "box-border h-auto min-h-11 w-full justify-start gap-space-2 px-space-2 py-space-2",
         !open &&
           !disabled &&
-          "hover:border-border-strong hover:bg-bg-muted",
+          "hover:border-sidebar-ring hover:bg-sidebar-accent",
         open &&
           !disabled &&
-          "border-accent-glass-border bg-accent-glass-bg",
-        "focus-visible:border-2 focus-visible:border-border-focus",
+          "border-sidebar-primary bg-sidebar-primary text-sidebar-primary-foreground",
+        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
         disabled && "pointer-events-none opacity-40",
         className,
       )}
       {...props}
     >
-      <BookMarked
+      {/* Icon tile size-9 matches NavItem squircle */}
+      <span
         className={cn(
-          "shrink-0 text-text-secondary",
-          collapsed ? "size-5" : "size-4",
+          "relative flex size-9 shrink-0 items-center justify-center rounded-[10px] [&_svg]:size-5",
+          open ? "bg-sidebar-primary-foreground/15" : "bg-sidebar-accent",
         )}
-        aria-hidden
-        strokeWidth={2}
-      />
+      >
+        <BookMarked
+          className={cn(
+            "size-5",
+            open
+              ? "text-sidebar-primary-foreground"
+              : "text-sidebar-foreground",
+          )}
+          aria-hidden
+          strokeWidth={2}
+        />
+      </span>
       {!collapsed ? (
         <span className="flex min-w-0 flex-1 flex-col items-start gap-0 text-left">
-          <span className="text-ui font-semibold antialiased whitespace-nowrap text-text-primary">
+          <span
+            className={cn(
+              "text-ui font-semibold antialiased whitespace-nowrap",
+              open
+                ? "text-sidebar-primary-foreground"
+                : "text-sidebar-foreground",
+            )}
+          >
             {code}
           </span>
           {showTitle ? (
-            <span className="w-full truncate text-ui-sm antialiased text-text-muted">
+            <span
+              className={cn(
+                "w-full truncate text-ui-sm antialiased",
+                open
+                  ? "text-sidebar-primary-foreground/80"
+                  : "text-sidebar-foreground/70",
+              )}
+            >
               {title}
             </span>
           ) : null}
@@ -98,7 +123,12 @@ export const SubjectSwitcher = React.forwardRef<
       ) : null}
       {!collapsed ? (
         <ChevronsUpDown
-          className="size-4 shrink-0 text-text-secondary"
+          className={cn(
+            "size-4 shrink-0",
+            open
+              ? "text-sidebar-primary-foreground"
+              : "text-sidebar-foreground/80",
+          )}
           aria-hidden
           strokeWidth={2}
         />

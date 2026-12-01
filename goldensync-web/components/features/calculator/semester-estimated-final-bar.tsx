@@ -85,8 +85,8 @@ export function SemesterEstimatedFinalBar({
         >
           <div
             className={cn(
-              "h-full rounded-full transition-[width] duration-300 ease-out",
-              "bg-gradient-to-r from-accent-tertiary to-accent-primary",
+              "h-full rounded-full transition-[width,background-color] duration-300 ease-out",
+              hasScores && pct >= 60 ? "bg-brand-gold" : "bg-status-error",
             )}
             style={{ width: `${hasScores ? pct : 0}%` }}
           />

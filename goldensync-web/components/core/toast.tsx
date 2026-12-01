@@ -59,18 +59,24 @@ export function Toast({
       data-slot="gs-toast"
       data-variant={variant}
       className={cn(
-        "flex min-h-12 w-full max-w-[360px] items-center gap-space-3 rounded-lg",
-        "border border-border-strong bg-bg-overlay px-space-4 py-space-3 shadow-hover",
+        "flex min-h-12 w-full max-w-[360px] items-center gap-space-3 rounded-xl",
+        "border border-border-default bg-bg-elevated px-space-4 py-space-3 shadow-hover",
+        "border-l-4",
+        variant === "Success" && "border-l-status-success bg-tint-success-bg",
+        variant === "Error" && "border-l-status-error bg-tint-error-bg",
+        variant === "Info" && "border-l-status-info bg-brand-green-50 dark:bg-tint-accent-bg",
         className,
       )}
       {...props}
     >
       <Icon
-        className={cn("size-3.5 shrink-0", iconClass)}
+        className={cn("size-5 shrink-0", iconClass)}
         aria-hidden
         strokeWidth={2}
       />
-      <p className="min-w-0 flex-1 text-body-sm text-text-primary">{message}</p>
+      <p className="min-w-0 flex-1 text-sm leading-5 font-medium text-text-primary">
+        {message}
+      </p>
       {actionLabel && onAction ? (
         <Button
           variant="Ghost"
@@ -88,7 +94,7 @@ export function Toast({
           aria-label="Dismiss notification"
           onClick={onClose}
         >
-          <X className="size-5" aria-hidden />
+          <X className="size-6" aria-hidden />
         </Button>
       ) : null}
     </div>

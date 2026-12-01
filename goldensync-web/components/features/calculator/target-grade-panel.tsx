@@ -147,9 +147,9 @@ export function TargetGradePanel({
               onClick={() => setResultsHidden((h) => !h)}
             >
               {resultsHidden ? (
-                <Eye className="size-5" aria-hidden />
+                <Eye className="size-6" aria-hidden />
               ) : (
-                <EyeOff className="size-5" aria-hidden />
+                <EyeOff className="size-6" aria-hidden />
               )}
             </Button>
           </div>
@@ -248,7 +248,7 @@ export function TargetGradePanel({
                 title="Save needed scores to open activities"
                 onClick={handleSaveSuggestions}
               >
-                <Save className="size-5" aria-hidden />
+                <Save className="size-6" aria-hidden />
               </Button>
               <Button
                 variant="IconOnly"
@@ -257,7 +257,7 @@ export function TargetGradePanel({
                 title="Clear calculated needed scores"
                 onClick={handleClearPlan}
               >
-                <Trash2 className="size-5" aria-hidden />
+                <Trash2 className="size-6" aria-hidden />
               </Button>
             </div>
           </div>

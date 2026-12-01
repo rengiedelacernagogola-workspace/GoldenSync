@@ -39,25 +39,35 @@ export function TableHeader({
     <div
       data-slot="gs-table-header"
       className={cn(
-        "flex h-8 w-full min-w-[720px] items-center border-b border-border-default bg-bg-subtle",
+        "flex h-10 w-full min-w-[720px] items-center border-b border-border-default bg-sidebar text-sidebar-foreground",
         className,
       )}
       {...props}
     >
       <div className="flex h-full min-w-0 flex-1 items-center px-space-4">
-        <span className="text-overline uppercase text-text-muted">{itemLabel}</span>
+        <span className="text-ui font-medium uppercase text-sidebar-foreground">
+          {itemLabel}
+        </span>
       </div>
       <div className="flex h-full w-24 shrink-0 items-center justify-end px-space-4">
-        <span className="text-overline uppercase text-text-muted">{valueLabel}</span>
+        <span className="text-ui font-medium uppercase text-sidebar-foreground">
+          {valueLabel}
+        </span>
       </div>
       <div className="flex h-full w-40 shrink-0 items-center px-space-4">
-        <span className="text-overline uppercase text-text-muted">{noteLabel}</span>
+        <span className="text-ui font-medium uppercase text-sidebar-foreground">
+          {noteLabel}
+        </span>
       </div>
       <div className="flex h-full w-36 shrink-0 items-center justify-center px-space-4">
-        <span className="text-overline uppercase text-text-muted">{statusLabel}</span>
+        <span className="text-ui font-medium uppercase text-sidebar-foreground">
+          {statusLabel}
+        </span>
       </div>
       <div className="flex h-full w-20 shrink-0 items-center justify-end px-space-4">
-        <span className="text-overline uppercase text-text-muted">{actionsLabel}</span>
+        <span className="text-ui font-medium uppercase text-sidebar-foreground">
+          {actionsLabel}
+        </span>
       </div>
     </div>
   );

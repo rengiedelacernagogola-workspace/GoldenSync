@@ -3,7 +3,7 @@
 // WHAT: Study streak counter (flame icon + "N days") in the top bar.
 // SCREEN: TopBar right cluster next to notifications bell.
 // HOW: Reads/writes localStorage via lib/streak; defers show until mount (no SSR flicker).
-// KEEP: Height matches IconOnly sm button; days label from streakLabel().
+// KEEP: Height matches IconOnly tile (size-11); days label from streakLabel().
 // EDIT: Icon or copy here — streak rules stay in @/lib/streak.
 // RISK: Low
 
@@ -28,7 +28,7 @@ export interface StreakBadgeProps {
   compactOnMobile?: boolean;
 }
 
-/** Same control height as notification IconOnly sm; small lettering for days. */
+/** Same control height as notification IconOnly tile; small lettering for days. */
 export function StreakBadge({
   className,
   compactOnMobile = false,
@@ -62,13 +62,13 @@ export function StreakBadge({
           : `Study streak, ${streakLabel(days)} ongoing`
       }
       className={cn(
-        "inline-flex h-9 max-w-full items-center gap-0.5 rounded-md px-space-1 sm:gap-1 sm:px-space-2",
+        "inline-flex h-11 max-w-full shrink-0 items-center gap-1 rounded-[10px] border border-border-default bg-bg-subtle px-space-2 sm:gap-1.5 sm:px-space-3",
         "text-text-muted",
         className,
       )}
     >
       <Flame
-        className="gs-flame-flicker size-5 shrink-0 text-status-warning sm:size-6"
+        className="gs-flame-flicker size-6 shrink-0 text-status-warning"
         strokeWidth={2}
         aria-hidden
       />
@@ -77,12 +77,12 @@ export function StreakBadge({
           <span className="min-w-0 text-ui-sm font-medium leading-none tracking-tight text-text-secondary tabular-nums sm:hidden">
             {days == null ? "…" : days}
           </span>
-          <span className="hidden min-w-[2.75rem] text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums sm:inline">
+          <span className="hidden max-w-[4.5rem] truncate text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums sm:inline">
             {label}
           </span>
         </>
       ) : (
-        <span className="min-w-0 text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums sm:min-w-[2.75rem]">
+        <span className="min-w-0 max-w-[4.5rem] truncate text-ui-sm font-medium leading-none tracking-tight text-text-secondary whitespace-nowrap tabular-nums">
           {label}
         </span>
       )}

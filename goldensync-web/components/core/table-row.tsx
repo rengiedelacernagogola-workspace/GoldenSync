@@ -84,7 +84,7 @@ export const TableRow = React.forwardRef<HTMLDivElement, TableRowProps>(
         }
         className={cn(
           "relative flex h-9 w-full min-w-[720px] items-center border-b border-border-subtle",
-          !isSkeleton && !isSelected && "hover:bg-surface-glass",
+          !isSkeleton && !isSelected && "hover:bg-brand-green-50 dark:hover:bg-sidebar-accent/40",
           forceHover && !isSelected && "bg-surface-glass",
           isSelected && "bg-accent-glass-bg",
           className,
@@ -144,7 +144,7 @@ export const TableRow = React.forwardRef<HTMLDivElement, TableRowProps>(
         {/* Cell/Actions — 80 */}
         <div className="flex h-full w-20 shrink-0 items-center justify-end px-space-4">
           {isSkeleton ? (
-            <span className="size-8 rounded-md bg-bg-subtle" />
+            <span className="size-11 rounded-[10px] bg-bg-subtle" />
           ) : (
             (actions ?? (
               <Button
@@ -153,7 +153,7 @@ export const TableRow = React.forwardRef<HTMLDivElement, TableRowProps>(
                 aria-label="Delete row"
                 onClick={onDelete}
               >
-                <Trash2 className="size-4" aria-hidden />
+                <Trash2 className="size-6" aria-hidden />
               </Button>
             ))
           )}

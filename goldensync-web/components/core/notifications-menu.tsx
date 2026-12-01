@@ -236,7 +236,7 @@ export function NotificationsMenu({
               </p>
               <Button
                 variant="IconOnly"
-                size="sm"
+                size="md"
                 aria-label={
                   sortOrder === "newest"
                     ? "Sort oldest first"
@@ -244,9 +244,9 @@ export function NotificationsMenu({
                 }
                 title={sortOrder === "newest" ? "Newest" : "Oldest"}
                 onClick={toggleSort}
-                className="size-11 shrink-0 text-text-muted hover:text-text-primary sm:size-8"
+                className="shrink-0 text-text-muted hover:text-text-primary"
               >
-                <ArrowDownUp className="size-5" aria-hidden />
+                <ArrowDownUp className="size-6" aria-hidden />
               </Button>
             </div>
             <ul className="min-h-0 flex-1 overflow-y-auto py-space-1 md:max-h-72">
@@ -277,13 +277,13 @@ export function NotificationsMenu({
                     </div>
                     <Button
                       variant="IconOnly"
-                      size="sm"
+                      size="md"
                       aria-label={`Delete ${item.title}`}
                       disabled={busy}
                       onClick={(e) => handleDeleteOne(e, item.id)}
-                      className="size-11 shrink-0 self-start text-text-muted opacity-100 hover:text-status-error sm:size-8 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:focus-visible:opacity-100 disabled:opacity-40"
+                      className="shrink-0 self-start text-text-muted opacity-100 hover:text-status-error sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:focus-visible:opacity-100 disabled:opacity-40"
                     >
-                      <Trash2 className="size-5" aria-hidden />
+                      <Trash2 className="size-6" aria-hidden />
                     </Button>
                   </li>
                 ))

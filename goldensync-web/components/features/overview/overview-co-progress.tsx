@@ -88,7 +88,12 @@ export function OverviewCoProgress({
               aria-label="Course outcomes passing rate"
             >
               <div
-                className="h-full rounded-full bg-status-success transition-[width] duration-300 ease-out"
+                className={cn(
+                  "h-full rounded-full transition-[width,background-color] duration-300 ease-out",
+                  passed === total && total > 0
+                    ? "bg-brand-gold"
+                    : "bg-status-error",
+                )}
                 style={{ width: `${ratePct}%` }}
               />
             </div>

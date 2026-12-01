@@ -2,21 +2,15 @@
 
 /**
  * NavItem — one sidebar link (Figma `19:222`, UI-021).
- * Edit Active look here (glass-accent + right bar). Disable/enable from Sidebar via `disabled` + Proto `subjectSelected`.
+ * Polish: emerald sidebar — white/muted labels; active = gold fill + emerald text.
+ * Drawer density: Messenger-style squircle icon tile + larger label (phone POV).
  */
-/* WHAT: One clickable link in the left sidebar (Home, Plan, etc.).
- * HOW: Icon + label; collapsed = icon only. Active = glass highlight + left accent bar.
- * SCREEN: Sidebar row the user taps to change pages.
- * EDIT: `label` / `icon` from Sidebar; Active colors in `active &&` classNames below.
- * KEEP: aria-current, aria-label when collapsed, disabled behavior.
- * RISK: Medium — wrong Active styles confuse which page you are on. */
 
 import { LayoutDashboard } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-// WHAT: One clickable row in the sidebar (label, icon, active, collapsed). EDIT: active/hover classes in cn() below. RISK: Low
 export interface NavItemProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   label?: string;
@@ -25,10 +19,11 @@ export interface NavItemProps
   collapsed?: boolean;
   /** Current page (Active state). */
   active?: boolean;
+  /** Phone drawer density — squircle tile + larger label. Desktop stays `default`. */
+  density?: "default" | "drawer";
 }
 
 /** Renders a nav button; collapsed shows icon only (Tooltip later). */
-// WHAT: Single nav button with active highlight bar. HOW: forwardRef lets parent attach a ref to the button. RISK: Low
 export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
   function NavItem(
     {
@@ -38,12 +33,14 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
       collapsed = false,
       active = false,
       disabled = false,
+      density = "default",
       type = "button",
       ...props
     },
     ref,
   ) {
-    // HOW: Default icon if parent did not pass one.
+    const isDrawer = density === "drawer" && !collapsed;
+
     const iconNode = icon ?? (
       <LayoutDashboard className="size-5" aria-hidden strokeWidth={2} />
     );
@@ -55,44 +52,63 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
         data-slot="gs-nav-item"
         data-collapsed={collapsed ? "true" : undefined}
         data-active={active ? "true" : undefined}
+        data-density={isDrawer ? "drawer" : undefined}
         disabled={disabled}
         aria-current={active ? "page" : undefined}
         aria-label={collapsed ? label : undefined}
         aria-disabled={disabled || undefined}
         className={cn(
-          "relative flex items-center gap-space-2 rounded-md px-space-2.5",
-          "text-ui antialiased",
+          "relative flex items-center rounded-md",
+          "antialiased",
           "transition-[background-color,border-color,color] duration-150 ease-out",
           "outline-none select-none",
-          collapsed
-            ? "size-11 shrink-0 justify-center px-0"
-            : "w-full min-h-8 justify-start py-space-1",
-          /* Default */
+          isDrawer
+            ? "w-full justify-start gap-space-3 px-space-2 py-space-3 text-base font-normal"
+            : cn(
+                "text-ui",
+                collapsed
+                  ? "size-11 shrink-0 justify-center gap-0 px-0"
+                  : /* Expanded: room for size-9 icon tile (same as drawer) */
+                    "box-border w-full min-h-11 justify-start gap-space-2 px-space-2 py-space-2",
+              ),
+          /* Default on emerald sidebar */
           !active &&
             !disabled &&
-            "text-text-muted [&_svg]:text-text-secondary",
-          /* Hover (not active) */
+            "text-sidebar-foreground/85 [&_svg]:text-sidebar-foreground",
+          /* Hover → emerald-90 */
           !active &&
             !disabled &&
-            "hover:border hover:border-border-subtle hover:bg-surface-glass hover:text-text-primary",
-          /* Active — glass-accent colors, no blur (DEC-018 / C10) */
+            "hover:bg-sidebar-accent hover:text-sidebar-foreground",
+          /* Active — gold fill, emerald text */
           active &&
             !disabled &&
-            "border border-accent-glass-border bg-accent-glass-bg text-text-primary [&_svg]:text-accent-primary",
-          /* Focus inset ring inside sidebar clip */
-          "focus-visible:border-2 focus-visible:border-border-focus focus-visible:bg-surface-glass",
+            "bg-sidebar-primary text-sidebar-primary-foreground [&_svg]:text-sidebar-primary-foreground",
+          /* Focus — gold ring on dark chrome */
+          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
           /* Disabled */
           disabled &&
-            "pointer-events-none text-text-disabled [&_svg]:text-text-disabled",
+            "pointer-events-none text-sidebar-foreground/40 [&_svg]:text-sidebar-foreground/40",
           className,
         )}
         {...props}
       >
-        <span className="relative flex size-5 shrink-0 items-center justify-center [&_svg]:size-5">
+        {/* WHAT: size-9 squircle tile — same hit size for drawer + expanded + collapsed. */}
+        <span
+          className={cn(
+            "relative flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sidebar-accent [&_svg]:size-5 [&_svg]:text-inherit",
+            active && !disabled && "bg-sidebar-primary-foreground/15",
+            disabled && "opacity-60",
+          )}
+        >
           {iconNode}
         </span>
         {!collapsed ? (
-          <span className="min-w-0 flex-1 overflow-hidden text-left text-ui text-ellipsis [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
+          <span
+            className={cn(
+              "min-w-0 flex-1 overflow-hidden text-left text-ellipsis [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]",
+              isDrawer ? "text-base font-normal leading-snug" : "text-ui",
+            )}
+          >
             {label}
           </span>
         ) : null}
@@ -100,7 +116,10 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
           <span
             aria-hidden
             data-slot="gs-nav-item-active-indicator"
-            className="absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent-primary"
+            className={cn(
+              "absolute top-1/2 left-0 -translate-y-1/2 rounded-full bg-sidebar-primary-foreground",
+              isDrawer ? "h-5 w-0.5" : "h-5 w-0.5",
+            )}
           />
         ) : null}
       </button>

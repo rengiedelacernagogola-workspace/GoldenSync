@@ -3,7 +3,7 @@
 /**
  * WHAT: Full-screen privacy consent gate for signed-in users missing current consent.
  * HOW: Loads /api/me/consent; blocks app until corePrivacy granted (optional unticked).
- * SCREEN: Overlay on (app) routes; under-18 shows child-friendly notice + guardian box.
+ * SCREEN: Overlay on (app) routes; centered PRIVACY title; under-18 shows guardian box.
  * KEEP: Show once per notice version (Option A) — not every login after accept.
  * RISK: High — locks live users until they accept; keep choices equal and unticked.
  */
@@ -20,6 +20,7 @@ import {
   INDEPENDENT_APP_DISCLAIMER,
   PRIVACY_NOTICE_VERSION,
 } from "@/lib/legal/constants";
+import { cn } from "@/lib/utils";
 
 type ConsentStatus = {
   noticeVersion: string;
@@ -180,17 +181,13 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
         >
           {/* WHAT: Formal auth-style card — same shell as sign-in resume. */}
           <div className="flex w-full max-w-md flex-col gap-space-5 rounded-lg border border-border-strong bg-bg-muted p-space-5 shadow-hover sm:p-space-6">
-            <div className="flex flex-col gap-space-2 text-left">
-              <p className="text-overline uppercase tracking-wide text-accent-primary">
-                Privacy
-              </p>
-              <h1 className="text-heading-lg text-text-primary">
-                Before you continue
+            <div className="flex flex-col gap-space-2 text-center">
+              {/* EDIT: Title + tagline — keep centered per product request. */}
+              <h1 className="text-heading-lg text-balance text-text-primary uppercase tracking-wide">
+                PRIVACY AND POLICY NOTICE
               </h1>
               <p className="text-body-sm text-text-secondary">
-                {under18
-                  ? "GoldenSync helps you keep your classes and grades organized. We only use your info for that. Ask a parent or guardian if you are unsure."
-                  : "Please read the short notice, then choose the options below. Nothing is pre-selected."}
+                GoldenSync make your classes and grades organized.
               </p>
             </div>
 
@@ -200,10 +197,8 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
               </p>
             </div>
 
-            <p className="text-body-sm text-text-secondary">
-              We collect your account email/name and the study data you enter
-              (subjects, plans, notes, scores, schedule, syllabus PDFs) to run
-              GoldenSync. Full details:{" "}
+            <p className="text-center text-body-sm text-text-secondary">
+              Full details:{" "}
               <Link
                 href="/privacy"
                 className="underline underline-offset-2"
@@ -214,13 +209,23 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
               (version {PRIVACY_NOTICE_VERSION}).
             </p>
 
-            {/* WHAT: Age band — SegmentedControl matches system binary choice UI. */}
+            {/* WHAT: Age required — red until chosen, gold when selected (gate-only). */}
             <div className="flex flex-col gap-space-2">
               <p className="text-caption uppercase tracking-wide text-text-muted">
                 Age
               </p>
               <SegmentedControl
-                className="w-full [&_[data-slot=gs-segment]]:flex-1"
+                className={cn(
+                  "w-full [&_[data-slot=gs-segment]]:flex-1",
+                  /* Unselected = red; selected = gold (consent gate only). */
+                  "[&_[data-slot=gs-segment][data-state=Default]]:border-status-error",
+                  "[&_[data-slot=gs-segment][data-state=Default]]:bg-status-error/10",
+                  "[&_[data-slot=gs-segment][data-state=Default]]:text-status-error",
+                  "[&_[data-slot=gs-segment][data-state=Default]]:hover:text-status-error",
+                  "[&_[data-slot=gs-segment][data-state=Active]]:border-brand-gold",
+                  "[&_[data-slot=gs-segment][data-state=Active]]:bg-brand-gold/20",
+                  "[&_[data-slot=gs-segment][data-state=Active]]:text-brand-gold",
+                )}
                 aria-label="Age (required)"
                 aria-required={true}
                 options={[...AGE_OPTIONS]}
@@ -276,7 +281,7 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
               variant="Primary"
               size="md"
               className="w-full"
-              disabled={submitting}
+              disabled={submitting || !ageBand}
               onClick={() => void submit()}
             >
               {submitting ? "Saving…" : "Continue"}

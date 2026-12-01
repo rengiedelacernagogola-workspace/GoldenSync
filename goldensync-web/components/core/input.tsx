@@ -17,7 +17,6 @@ import { Input as InputPrimitive } from "@base-ui/react/input";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
-import { compactFloatShellClass } from "@/lib/ui/compact-field";
 import { cn } from "@/lib/utils";
 
 const inputShellVariants = cva(
@@ -41,13 +40,13 @@ const inputShellVariants = cva(
       size: {
         /* Solid shell — larger touch targets when explicitly requested */
         Desktop:
-          "min-h-11 border-border-default bg-bg-subtle hover:border-border-strong",
+          "min-h-10 border-[var(--brand-gray-400)] bg-bg-elevated hover:border-border-strong",
         Mobile:
-          "min-h-12 border-border-default bg-bg-subtle hover:border-border-strong",
-        /* WHAT: System default — 11px + light float (soft fill + subtle shadow). */
+          "min-h-11 border-[var(--brand-gray-400)] bg-bg-elevated hover:border-border-strong",
+        /* Default — white fill, gray-400 border; 16px field text */
         Compact: cn(
-          "min-h-8 px-space-2",
-          compactFloatShellClass,
+          "min-h-10 border-[var(--brand-gray-400)] bg-bg-elevated px-space-3",
+          "shadow-[0_1px_2px_color-mix(in_srgb,var(--brand-emerald)_8%,transparent)]",
         ),
       },
     },
@@ -119,9 +118,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             "placeholder:text-text-muted",
             "disabled:cursor-not-allowed",
             "file:border-0 file:bg-transparent file:text-ui file:font-medium file:text-text-primary",
-            size === "Compact"
-              ? "text-ui antialiased placeholder:text-ui"
-              : "text-body-md",
+            "text-base antialiased placeholder:text-base",
           )}
           {...props}
         />

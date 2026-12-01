@@ -58,10 +58,11 @@ export function SemesterPicker({
         "transition-[background-color,border-color,opacity] duration-150 ease-out",
         "text-body-sm font-medium text-text-primary",
         "focus-visible:border-2 focus-visible:border-border-focus",
-        // WHAT: Phone = square calendar; sm+ = full labeled trigger (unless iconOnly).
+        "rounded-[10px]",
+        /* Phone: icon tile; sm+ labeled width (parent className may override). */
         iconOnly
           ? "size-11 min-w-11 justify-center px-0 py-space-2"
-          : "size-11 min-w-11 justify-center px-0 py-space-2 sm:h-11 sm:w-[280px] sm:min-w-0 sm:justify-start sm:px-space-3",
+          : "size-11 min-w-11 justify-center px-0 py-space-2 sm:h-11 sm:w-auto sm:min-w-0 sm:justify-start sm:px-space-3",
         disabled
           ? "cursor-not-allowed border-border-default bg-bg-subtle opacity-40"
           : open
@@ -73,8 +74,8 @@ export function SemesterPicker({
     >
       <CalendarDays
         aria-hidden
-        className="size-4 shrink-0 text-text-secondary"
-        strokeWidth={1.75}
+        className="size-6 shrink-0 text-text-secondary"
+        strokeWidth={2}
       />
       {!iconOnly ? (
         // WHAT: Hide name + chevron below sm so only the calendar shows on phone.
@@ -82,8 +83,8 @@ export function SemesterPicker({
           <span className="min-w-0 flex-1 truncate text-left">{label}</span>
           <ChevronsUpDown
             aria-hidden
-            className="size-4 shrink-0 text-text-muted"
-            strokeWidth={1.75}
+            className="size-5 shrink-0 text-text-muted"
+            strokeWidth={2}
           />
         </span>
       ) : null}

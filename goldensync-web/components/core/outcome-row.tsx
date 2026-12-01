@@ -139,7 +139,12 @@ export function OutcomeRow({
 
       {showProgress ? (
         <div className="flex h-full w-40 shrink-0 flex-col items-start justify-center gap-space-1 px-space-4">
-          <ProgressBar value={barValue} size={4} className="w-full" />
+          <ProgressBar
+            value={barValue}
+            size={4}
+            passed={status === "Attained"}
+            className="w-full"
+          />
           <span className="whitespace-nowrap font-mono text-mono-sm text-text-muted">
             {scored}
           </span>

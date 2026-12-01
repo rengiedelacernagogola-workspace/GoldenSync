@@ -152,7 +152,7 @@ export function CoScoreCard({
               <span
                 className={cn(
                   "font-semibold",
-                  passed ? "text-status-success" : "text-status-error",
+                  passed ? "text-brand-gold" : "text-status-error",
                 )}
               >
                 {result.status}
@@ -195,7 +195,7 @@ export function CoScoreCard({
             <div
               className={cn(
                 "absolute inset-y-0 left-0 rounded-full transition-[width]",
-                passed ? "bg-status-success" : "bg-status-error",
+                passed ? "bg-brand-gold" : "bg-status-error",
               )}
               style={{ width: `${avgPct}%` }}
             />

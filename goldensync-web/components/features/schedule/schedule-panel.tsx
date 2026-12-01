@@ -548,58 +548,56 @@ export function SchedulePanel({
                     />
                     {subjectColor.label}
                   </span>
-                  <div className="relative flex h-11 w-[5.5rem] items-center justify-center">
+                  <div className="relative flex h-11 min-w-[5.5rem] items-center justify-end gap-space-1">
                     <Button
-                      variant="Ghost"
-                      size="sm"
+                      variant="IconOnly"
+                      size="md"
                       aria-label={`Show actions for ${row.courseCode}`}
                       aria-expanded={open}
                       tabIndex={open ? -1 : 0}
                       aria-hidden={open}
                       onClick={() => setRevealedId(row.id)}
                       className={cn(
-                        "absolute inset-0 m-auto flex size-11 items-center justify-center transition-opacity duration-150 ease-out sm:size-9",
+                        "transition-opacity duration-150 ease-out",
                         open
-                          ? "pointer-events-none opacity-0"
+                          ? "pointer-events-none absolute opacity-0"
                           : "opacity-100",
                       )}
                     >
-                      <Eye className="size-4" aria-hidden />
+                      <Eye className="size-6" aria-hidden />
                     </Button>
                     <div
                       className={cn(
-                        "absolute inset-0 flex items-center justify-center gap-space-1 transition-opacity duration-150 ease-out",
+                        "flex items-center justify-center gap-space-1 transition-opacity duration-150 ease-out",
                         open
                           ? "opacity-100"
-                          : "pointer-events-none opacity-0",
+                          : "pointer-events-none absolute opacity-0",
                       )}
                       aria-hidden={!open}
                     >
                       <Button
-                        variant="Ghost"
-                        size="sm"
+                        variant="IconOnly"
+                        size="md"
                         tabIndex={open ? 0 : -1}
                         aria-label={`Edit ${row.courseCode}`}
                         onClick={() => {
                           setRevealedId(null);
                           onEdit(row);
                         }}
-                        className="flex size-11 items-center justify-center sm:size-9"
                       >
-                        <Pencil className="size-4" aria-hidden />
+                        <Pencil className="size-6" aria-hidden />
                       </Button>
                       <Button
-                        variant="Ghost"
-                        size="sm"
+                        variant="IconOnly"
+                        size="md"
                         tabIndex={open ? 0 : -1}
                         aria-label={`Delete ${row.courseCode}`}
                         onClick={() => {
                           setRevealedId(null);
                           onDelete(row);
                         }}
-                        className="flex size-11 items-center justify-center sm:size-9"
                       >
-                        <Trash2 className="size-4" aria-hidden />
+                        <Trash2 className="size-6" aria-hidden />
                       </Button>
                     </div>
                   </div>
