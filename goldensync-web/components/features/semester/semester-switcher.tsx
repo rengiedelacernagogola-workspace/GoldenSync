@@ -68,6 +68,7 @@ export function SemesterSwitcher({
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [createPos, setCreatePos] = React.useState<PanelPos | null>(null);
+  const [listPos, setListPos] = React.useState<PanelPos | null>(null);
   const [mounted, setMounted] = React.useState(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
 
@@ -101,46 +102,88 @@ export function SemesterSwitcher({
     if (createOpen) setListOpen(false);
   }, [createOpen]);
 
-  /** Measure trigger for fixed create panel (avoids TopBar/shell overflow clip). */
-  const updateCreatePos = React.useCallback(() => {
-    const el = rootRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const width = Math.min(360, Math.max(rect.width, 280), window.innerWidth - 16);
-    let left = rect.right - width;
-    left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
-    const gap = 8;
-    let top = rect.bottom + gap;
-    const maxH = Math.min(window.innerHeight * 0.7, 560);
-    if (top + maxH > window.innerHeight - 8 && rect.top > maxH + gap) {
-      top = rect.top - gap - Math.min(maxH, rect.top - 8);
-    }
-    setCreatePos({ top, left, width });
-  }, []);
+  /** Measure trigger for fixed panels (avoids TopBar blur/overflow clip). */
+  const measureTrigger = React.useCallback(
+    (kind: "create" | "list") => {
+      const el = rootRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const gap = 8;
+      if (kind === "create") {
+        const width = Math.min(
+          360,
+          Math.max(rect.width, 280),
+          window.innerWidth - 16,
+        );
+        let left = rect.right - width;
+        left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+        let top = rect.bottom + gap;
+        const maxH = Math.min(window.innerHeight * 0.7, 560);
+        if (top + maxH > window.innerHeight - 8 && rect.top > maxH + gap) {
+          top = rect.top - gap - Math.min(maxH, rect.top - 8);
+        }
+        setCreatePos({ top, left, width });
+        return;
+      }
+      const width = Math.min(320, window.innerWidth - 16);
+      let left = rect.right - width;
+      left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+      const listH = Math.min(320, window.innerHeight * 0.5);
+      let top = rect.bottom + gap;
+      if (
+        listPlacement === "top" ||
+        (top + listH > window.innerHeight - 8 && rect.top > listH + gap)
+      ) {
+        top = Math.max(8, rect.top - gap - listH);
+      }
+      setListPos({ top, left, width });
+    },
+    [listPlacement],
+  );
 
   React.useEffect(() => {
     if (!createOpen) {
       setCreatePos(null);
       return;
     }
-    updateCreatePos();
-    window.addEventListener("resize", updateCreatePos);
-    window.addEventListener("scroll", updateCreatePos, true);
+    const update = () => measureTrigger("create");
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
     return () => {
-      window.removeEventListener("resize", updateCreatePos);
-      window.removeEventListener("scroll", updateCreatePos, true);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
     };
-  }, [createOpen, updateCreatePos]);
+  }, [createOpen, measureTrigger]);
+
+  React.useEffect(() => {
+    if (!listOpen || createOpen) {
+      setListPos(null);
+      return;
+    }
+    const update = () => measureTrigger("list");
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [listOpen, createOpen, measureTrigger]);
 
   React.useEffect(() => {
     if (!listOpen && !createOpen) return;
     function onDoc(e: MouseEvent) {
       const target = e.target as Node;
       if (rootRef.current?.contains(target)) return;
-      const panel = document.querySelector(
+      const createPanelEl = document.querySelector(
         '[data-slot="gs-semester-create-panel"]',
       );
-      if (panel?.contains(target)) return;
+      if (createPanelEl?.contains(target)) return;
+      const listEl = document.querySelector(
+        '[data-slot="gs-semester-list"]',
+      );
+      if (listEl?.contains(target)) return;
       setListOpen(false);
       setCreateOpen(false);
     }
@@ -208,6 +251,105 @@ export function SemesterSwitcher({
     }
   }
 
+  const listPanel =
+    listOpen && !createOpen && listPos && mounted
+      ? createPortal(
+          <div
+            data-slot="gs-semester-list"
+            role="listbox"
+            aria-label="Semesters"
+            style={{
+              position: "fixed",
+              top: listPos.top,
+              left: listPos.left,
+              width: listPos.width,
+              zIndex: 80,
+            }}
+            className={cn(
+              "flex max-h-[min(50vh,20rem)] flex-col overflow-hidden",
+              "rounded-md border border-border-default bg-bg-elevated shadow-md",
+            )}
+          >
+            <ul className="min-h-0 flex-1 overflow-y-auto py-space-1">
+              {live.semesters.map((s) => {
+                const past = isSemesterPast(s.endDate);
+                const selected = s.id === live.activeSemesterId;
+                const display = formatSemesterDisplayLabel(
+                  s.label,
+                  s.yearLevel,
+                );
+                return (
+                  <li key={s.id} className="flex items-stretch gap-0">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className={cn(
+                        "flex min-w-0 flex-1 items-start gap-space-2 px-space-3 py-space-2 text-left",
+                        "hover:bg-bg-muted",
+                        selected && "bg-accent-glass-bg",
+                      )}
+                      onClick={() => void handleSelect(s.id)}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block w-full truncate text-body-sm font-medium text-text-primary">
+                          {display}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-space-2 text-[11px] text-text-muted">
+                          <span>{yearLevelName(s.yearLevel)}</span>
+                          {past ? (
+                            <span className="rounded-full border border-border-default px-space-2 py-0.5 text-[10px] text-text-secondary">
+                              Past
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                      {selected ? (
+                        <span className="pt-0.5 text-status-success">
+                          <Check className="size-4" aria-hidden />
+                        </span>
+                      ) : null}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${display}`}
+                      disabled={deletingId === s.id}
+                      className="shrink-0 px-space-2 text-text-muted hover:text-status-error"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleDelete(s.id, display);
+                      }}
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {error ? (
+              <p className="border-t border-border-default px-space-3 py-space-2 text-[11px] text-status-error">
+                {error}
+              </p>
+            ) : null}
+            <div className="border-t border-border-default p-space-2">
+              <Button
+                variant="Secondary"
+                size="sm"
+                className="w-full justify-center"
+                onClick={() => {
+                  setListOpen(false);
+                  setCreateOpen(true);
+                }}
+              >
+                <Plus className="size-3.5" aria-hidden />
+                New semester…
+              </Button>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
   const createPanel =
     manageDialog && createOpen && createPos && mounted
       ? createPortal(
@@ -262,94 +404,7 @@ export function SemesterSwitcher({
         className={triggerClassName}
       />
 
-      {listOpen && !createOpen ? (
-        <div
-          role="listbox"
-          aria-label="Semesters"
-          className={cn(
-            "absolute right-0 z-40 flex w-[min(100vw-2rem,320px)] flex-col",
-            "rounded-md border border-border-default bg-bg-elevated shadow-md",
-            "overflow-hidden",
-            listPlacement === "top"
-              ? "bottom-full mb-space-2"
-              : "top-full mt-space-2",
-          )}
-        >
-          <ul className="max-h-64 overflow-y-auto py-space-1">
-            {live.semesters.map((s) => {
-              const past = isSemesterPast(s.endDate);
-              const selected = s.id === live.activeSemesterId;
-              const display = formatSemesterDisplayLabel(s.label, s.yearLevel);
-              return (
-                <li key={s.id} className="flex items-stretch gap-0">
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    className={cn(
-                      "flex min-w-0 flex-1 items-start gap-space-2 px-space-3 py-space-2 text-left",
-                      "hover:bg-bg-muted",
-                      selected && "bg-accent-glass-bg",
-                    )}
-                    onClick={() => void handleSelect(s.id)}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block w-full truncate text-body-sm font-medium text-text-primary">
-                        {display}
-                      </span>
-                      <span className="flex flex-wrap items-center gap-space-2 text-[11px] text-text-muted">
-                        <span>{yearLevelName(s.yearLevel)}</span>
-                        {past ? (
-                          <span className="rounded-full border border-border-default px-space-2 py-0.5 text-[10px] text-text-secondary">
-                            Past
-                          </span>
-                        ) : null}
-                      </span>
-                    </span>
-                    {selected ? (
-                      <span className="pt-0.5 text-status-success">
-                        <Check className="size-4" aria-hidden />
-                      </span>
-                    ) : null}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Delete ${display}`}
-                    disabled={deletingId === s.id}
-                    className="shrink-0 px-space-2 text-text-muted hover:text-status-error"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleDelete(s.id, display);
-                    }}
-                  >
-                    <Trash2 className="size-3.5" aria-hidden />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          {error ? (
-            <p className="border-t border-border-default px-space-3 py-space-2 text-[11px] text-status-error">
-              {error}
-            </p>
-          ) : null}
-          <div className="border-t border-border-default p-space-2">
-            <Button
-              variant="Secondary"
-              size="sm"
-              className="w-full justify-center"
-              onClick={() => {
-                setListOpen(false);
-                setCreateOpen(true);
-              }}
-            >
-              <Plus className="size-3.5" aria-hidden />
-              New semester…
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
+      {listPanel}
       {createPanel}
     </div>
   );

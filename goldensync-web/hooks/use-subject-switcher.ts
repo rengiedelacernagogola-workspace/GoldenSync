@@ -19,24 +19,32 @@ import {
 } from "@/components/core/subject-switcher-popover";
 import { goldenSyncSeed } from "@/data/seed";
 import { useLiveData } from "@/hooks/use-live-data";
+import { emitSubjectSelected } from "@/lib/events/app-events";
 import { pathForNav } from "@/lib/nav";
 
 export { SUBJECT_SWITCHER_EMPTY_LABEL };
 
-/** Resolve path when picking a subject from the switcher. */
-// WHAT: URL to open after switch — keeps user on same module (plan, notes, etc.) when possible.
-export function pathForSubjectSwitch(
-  activeId: SidebarActiveId,
-  subjectId: string,
-): string {
-  if (
+/** Hub modules stay on the current page — no Overview redirect. */
+export function isSubjectSwitchHub(activeId: SidebarActiveId): boolean {
+  return (
     activeId === "home" ||
     activeId === "account" ||
     activeId === "logout" ||
     activeId === "my-schedule"
-  ) {
-    // WHAT: Hubs (incl. My Schedule) open Overview so the shell adopts the selected subject.
-    return `/subjects/${subjectId}/overview`;
+  );
+}
+
+/**
+ * Resolve path when picking a subject from the switcher.
+ * Hubs return null (caller emits preference + refresh in place).
+ * Modules return same-module path via pathForNav.
+ */
+export function pathForSubjectSwitch(
+  activeId: SidebarActiveId,
+  subjectId: string,
+): string | null {
+  if (isSubjectSwitchHub(activeId)) {
+    return null;
   }
   return pathForNav(activeId, subjectId) ?? `/subjects/${subjectId}/overview`;
 }
@@ -89,7 +97,14 @@ export function useSubjectSwitcherControls(opts: {
   const onSubjectSelect = React.useCallback(
     (id: string) => {
       setSwitcherOpen(false);
-      const path = pathForSubjectSwitch(opts.activeId, String(id));
+      const subjectId = String(id);
+      const path = pathForSubjectSwitch(opts.activeId, subjectId);
+      if (path == null) {
+        /* Hub: stay put, remember selection, refresh shell data. */
+        emitSubjectSelected(subjectId);
+        router.refresh();
+        return;
+      }
       router.push(path);
     },
     [opts.activeId, router],

@@ -29,7 +29,12 @@ import {
 } from "@/components/core";
 import { ThisWeekStrip } from "@/components/features/dashboard/this-week-strip";
 import { SetupEmptyWizard } from "@/components/features/onboarding/setup-empty-wizard";
-import { openAddSubjectModal } from "@/lib/events/app-events";
+import {
+  openAddSubjectModal,
+  readPreferredSubjectId,
+  SUBJECT_SELECTED_EVENT,
+  type SubjectSelectedDetail,
+} from "@/lib/events/app-events";
 import {
   SubjectCardEditModal,
   cardEditValuesFromDetail,
@@ -114,6 +119,21 @@ function DashboardBody() {
       window.removeEventListener("focus", bumpScores);
       window.removeEventListener("storage", bumpScores);
       window.removeEventListener("gs-calculator-scores", bumpScores);
+    };
+  }, []);
+
+  /* WHAT: Subject switcher on hub — select in place (no Overview redirect). */
+  React.useEffect(() => {
+    const preferred = readPreferredSubjectId();
+    if (preferred) setSelectedLiveId(preferred);
+
+    function onSubjectSelected(e: Event) {
+      const detail = (e as CustomEvent<SubjectSelectedDetail>).detail;
+      if (detail?.subjectId) setSelectedLiveId(detail.subjectId);
+    }
+    window.addEventListener(SUBJECT_SELECTED_EVENT, onSubjectSelected);
+    return () => {
+      window.removeEventListener(SUBJECT_SELECTED_EVENT, onSubjectSelected);
     };
   }, []);
 

@@ -65,7 +65,8 @@ export function TopBar({
     <header
       data-slot="gs-top-bar"
       className={cn(
-        "relative flex w-full min-w-0 shrink-0 items-center gap-space-2 overflow-hidden",
+        /* overflow-visible so semester/notifications portals/menus are not clipped */
+        "relative z-30 flex w-full min-w-0 shrink-0 items-center gap-space-2 overflow-visible",
         "border-b border-border-default bg-bg-elevated",
         "h-14 px-space-3 sm:h-16 sm:gap-space-3 sm:px-space-6 lg:px-space-8",
         /* Thin gold accent under top bar */
@@ -74,7 +75,7 @@ export function TopBar({
       )}
       {...props}
     >
-      {/* WHAT: Left — menu + title. Title yields space; never paints over actions. */}
+      {/* WHAT: Left — menu + title. Clip only here so title truncates. */}
       <div className="flex min-w-0 flex-1 items-center gap-space-2 overflow-hidden sm:gap-space-3">
         {showMenuButton ? (
           <Button
@@ -93,14 +94,12 @@ export function TopBar({
         </h1>
       </div>
 
-      {/* WHAT: Right actions — no wrap/overlap; scroll sideways if the row is too tight. */}
+      {/* WHAT: Right actions — visible overflow so menus can open; max-width keeps title room. */}
       <div
         data-slot="gs-top-bar-actions"
         className={cn(
-          /* Cap width so title always keeps room — actions scroll instead of overlapping. */
-          "flex max-w-[55%] shrink-0 items-center gap-space-1 overflow-x-auto overscroll-x-contain",
+          "flex max-w-[55%] shrink-0 items-center gap-space-1 overflow-visible",
           "sm:max-w-[min(70%,28rem)] sm:gap-space-2 lg:max-w-none",
-          "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         )}
       >
         {!hideSearch ? (
