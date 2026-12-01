@@ -1,15 +1,15 @@
 "use client";
 
-// WHAT: Study streak counter (flame icon + "N days") in the top bar.
+// WHAT: Study streak flame in the top bar (gold when live, grey when lost).
 // SCREEN: TopBar right cluster next to notifications bell.
-// HOW: localStorage via lib/streak; bright gold live flame when active, grey when ended.
-// KEEP: size-11 tile like IconOnly; day count only in title/aria (not visible).
-// EDIT: Flame motion in globals.css gs-flame-*; colors below.
+// HOW: First day after miss → grey; later day login → auto gold via syncStreakOnVisit.
+// KEEP: size-11 tile; day count only in title/aria.
+// EDIT: Flame motion in globals.css gs-flame-*; restart UX below.
 // RISK: Low
 
 /**
- * StreakBadge — flame + day count beside TopBar notifications.
- * RULE: avoid SSR→client flicker (0 days → N days) by waiting for mount.
+ * StreakBadge — flame only.
+ * Miss a day → grey on next login; login again on a later day → auto gold.
  */
 
 import { Flame } from "lucide-react";
@@ -18,6 +18,7 @@ import * as React from "react";
 import {
   getStreakDays,
   streakLabel,
+  syncStreakOnVisit,
   touchStreak,
 } from "@/lib/streak";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ export interface StreakBadgeProps {
 }
 
 /**
- * WHAT: Filled flame — glowing gold + fire motion when streak is live; grey when ended.
+ * WHAT: Filled flame — glowing gold + fire motion when live; grey when ended.
  */
 function StreakFlame({ active }: { active: boolean }) {
   return (
@@ -37,7 +38,6 @@ function StreakFlame({ active }: { active: boolean }) {
       className="relative inline-flex size-6 shrink-0 items-center justify-center"
       aria-hidden
     >
-      {/* Outer tongue — faster wobble */}
       <Flame
         className={cn(
           "absolute inset-0 size-6",
@@ -47,7 +47,6 @@ function StreakFlame({ active }: { active: boolean }) {
         )}
         strokeWidth={1.25}
       />
-      {/* Core — slower flicker + gold glow */}
       <Flame
         className={cn(
           "relative size-6",
@@ -61,13 +60,13 @@ function StreakFlame({ active }: { active: boolean }) {
   );
 }
 
-/** Icon-only streak control — day count is only in title/aria, not on screen. */
+/** Icon-only streak — grey after a miss; auto gold on a later login day. */
 export function StreakBadge({ className }: StreakBadgeProps) {
   const [days, setDays] = React.useState<number | null>(null);
 
   React.useEffect(() => {
     const handle = window.setTimeout(() => {
-      setDays(touchStreak());
+      setDays(syncStreakOnVisit());
     }, 0);
     return () => window.clearTimeout(handle);
   }, []);
@@ -82,8 +81,14 @@ export function StreakBadge({ className }: StreakBadgeProps) {
 
   const active = (days ?? 0) > 0;
 
+  function restartStreak() {
+    if (active) return;
+    setDays(touchStreak());
+  }
+
   return (
-    <div
+    <button
+      type="button"
       data-slot="gs-streak-badge"
       data-streak={active ? "active" : "ended"}
       title={
@@ -91,17 +96,19 @@ export function StreakBadge({ className }: StreakBadgeProps) {
           ? "Study streak"
           : active
             ? `${streakLabel(days)} streak`
-            : "Streak ended"
+            : "Streak ended — comes back gold next login day"
       }
       aria-label={
         days == null
           ? "Study streak"
           : active
             ? `Study streak, ${streakLabel(days)} ongoing`
-            : "Study streak ended"
+            : "Streak ended. Returns gold on your next login day"
       }
+      onClick={restartStreak}
       className={cn(
-        "inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] border",
+        "inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] border outline-none",
+        "focus-visible:focus-ring",
         active
           ? "border-brand-gold/45 bg-[color-mix(in_srgb,var(--brand-gold)_14%,var(--bg-subtle))]"
           : "border-border-default bg-bg-subtle",
@@ -109,6 +116,6 @@ export function StreakBadge({ className }: StreakBadgeProps) {
       )}
     >
       <StreakFlame active={active} />
-    </div>
+    </button>
   );
 }

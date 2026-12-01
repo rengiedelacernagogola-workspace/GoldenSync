@@ -5,6 +5,8 @@
 /**
  * Study streak — consecutive Manila calendar days with app activity.
  * Client-only (localStorage); no DB.
+ *
+ * After a miss: first login day → grey; login on a later day → auto gold again.
  */
 
 const STORAGE_KEY = "gs-study-streak";
@@ -15,6 +17,11 @@ export type StreakState = {
   days: number;
   /** Last active calendar day YYYY-MM-DD (Asia/Manila). */
   lastDateISO: string;
+  /**
+   * Manila day the broken (grey) state was first shown.
+   * Next calendar day after this → auto-restart gold.
+   */
+  brokenSeenOnISO?: string;
 };
 
 // WHAT: Today's date as YYYY-MM-DD in Asia/Manila (used for streak boundaries).
@@ -53,6 +60,9 @@ function readRaw(): StreakState | null {
     return {
       days: Math.max(0, Math.floor(parsed.days)),
       lastDateISO: parsed.lastDateISO,
+      ...(typeof parsed.brokenSeenOnISO === "string"
+        ? { brokenSeenOnISO: parsed.brokenSeenOnISO }
+        : {}),
     };
   } catch {
     return null;
@@ -64,10 +74,10 @@ function writeRaw(state: StreakState) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-/** Current streak without mutating (0 if never started). */
-// WHAT: Read-only streak count — resets to 0 if user skipped a calendar day.
-export function getStreakDays(): number {
-  const today = manilaTodayISO();
+/** Current streak without mutating (0 if never started or chain broken). */
+// WHAT: Read-only streak count — 0 if user skipped a Manila calendar day.
+export function getStreakDays(now = new Date()): number {
+  const today = manilaTodayISO(now);
   const state = readRaw();
   if (!state || state.days <= 0) return 0;
   if (state.lastDateISO === today) return state.days;
@@ -76,10 +86,55 @@ export function getStreakDays(): number {
 }
 
 /**
- * Record activity for today. Extends streak if yesterday was active,
- * resets to 1 if the chain broke, no-ops if already counted today.
+ * True when the user had a streak but missed a full calendar day (Manila).
+ * First-time users (no storage) are not “broken” — they can start gold.
  */
-// WHAT: Call when user does something meaningful today — bumps or resets streak. HOW: Compares lastDateISO to today/yesterday.
+export function isStreakBroken(now = new Date()): boolean {
+  const today = manilaTodayISO(now);
+  const state = readRaw();
+  if (!state || state.days <= 0) return false;
+  if (state.lastDateISO === today) return false;
+  if (state.lastDateISO === shiftManilaDay(today, -1)) return false;
+  return true;
+}
+
+/**
+ * Visit sync for the badge:
+ * - Live / yesterday → extend (gold)
+ * - First day after a miss → grey (mark brokenSeenOnISO)
+ * - Later day after grey was shown → auto-restart gold
+ */
+export function syncStreakOnVisit(now = new Date()): number {
+  const today = manilaTodayISO(now);
+
+  if (isStreakBroken(now)) {
+    const prev = readRaw();
+    const seen = prev?.brokenSeenOnISO;
+
+    /* Already showed grey on an earlier day → auto start a new gold streak. */
+    if (seen && seen !== today) {
+      return touchStreak(now);
+    }
+
+    /* First login after the miss (or same grey day) → stay grey. */
+    if (prev) {
+      writeRaw({
+        days: prev.days,
+        lastDateISO: prev.lastDateISO,
+        brokenSeenOnISO: today,
+      });
+    }
+    return 0;
+  }
+
+  return touchStreak(now);
+}
+
+/**
+ * Record activity for today. Extends streak if yesterday was active,
+ * starts/resets to 1 if new or chain broke, no-ops if already counted today.
+ */
+// WHAT: Call when user continues or starts a streak. HOW: Compares lastDateISO to today/yesterday.
 export function touchStreak(now = new Date()): number {
   const today = manilaTodayISO(now);
   const prev = readRaw();
@@ -93,6 +148,7 @@ export function touchStreak(now = new Date()): number {
     writeRaw(next);
     return next.days;
   }
+  /* Broken chain — new streak starts at 1. */
   writeRaw({ days: 1, lastDateISO: today });
   return 1;
 }
