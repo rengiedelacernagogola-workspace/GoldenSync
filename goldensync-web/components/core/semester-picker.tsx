@@ -1,7 +1,7 @@
 "use client";
 
 // WHAT: Button showing active semester label; opens semester list popover.
-// SCREEN: Top bar left area — paired with SemesterSwitcher feature logic.
+// SCREEN: Top bar — phone = calendar only; sm+ = label + chevron.
 // HOW: Presentational trigger; parent wraps with popover + list data.
 // KEEP: Chevron indicates open state via aria-expanded from parent.
 // EDIT: Trigger layout and calendar icon here — list in features/semester.
@@ -22,7 +22,7 @@ export interface SemesterPickerProps
   label?: string;
   /** Open popover state (Figma Active). */
   open?: boolean;
-  /** Compact trigger: calendar icon only (no text/chevron). */
+  /** Compact trigger: calendar icon only at every breakpoint (no text/chevron). */
   iconOnly?: boolean;
 }
 
@@ -39,7 +39,8 @@ export function SemesterPicker({
   type = "button",
   ...props
 }: SemesterPickerProps) {
-  const buttonLabel = iconOnly ? "Open semester list" : label;
+  // WHAT: Always expose semester name to AT; icon-only UI on phone still needs a name.
+  const buttonLabel = label;
 
   return (
     <button
@@ -53,12 +54,14 @@ export function SemesterPicker({
       data-state={open ? "open" : "closed"}
       className={cn(
         "inline-flex min-h-11 max-w-full items-center gap-space-2",
-        "rounded-md border px-space-3 py-space-2 outline-none",
+        "rounded-md border outline-none",
         "transition-[background-color,border-color,opacity] duration-150 ease-out",
         "text-body-sm font-medium text-text-primary",
         "focus-visible:border-2 focus-visible:border-border-focus",
-        iconOnly && "size-11 min-w-11 justify-center px-0",
-        !iconOnly && "w-[280px]",
+        // WHAT: Phone = square calendar; sm+ = full labeled trigger (unless iconOnly).
+        iconOnly
+          ? "size-11 min-w-11 justify-center px-0 py-space-2"
+          : "size-11 min-w-11 justify-center px-0 py-space-2 sm:h-11 sm:w-[280px] sm:min-w-0 sm:justify-start sm:px-space-3",
         disabled
           ? "cursor-not-allowed border-border-default bg-bg-subtle opacity-40"
           : open
@@ -74,14 +77,15 @@ export function SemesterPicker({
         strokeWidth={1.75}
       />
       {!iconOnly ? (
-        <>
+        // WHAT: Hide name + chevron below sm so only the calendar shows on phone.
+        <span className="hidden min-w-0 flex-1 items-center gap-space-2 sm:flex">
           <span className="min-w-0 flex-1 truncate text-left">{label}</span>
           <ChevronsUpDown
             aria-hidden
             className="size-4 shrink-0 text-text-muted"
             strokeWidth={1.75}
           />
-        </>
+        </span>
       ) : null}
     </button>
   );

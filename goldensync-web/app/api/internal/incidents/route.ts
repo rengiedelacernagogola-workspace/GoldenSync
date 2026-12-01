@@ -36,7 +36,10 @@ const handlePost = withApi(
 );
 
 /** Cron auth before body parse / withApi work. */
-export async function POST(request: Request, routeCtx?: { params: Promise<Record<string, string>> }) {
+export async function POST(
+  request: Request,
+  routeCtx: { params: Promise<Record<string, string>> },
+) {
   assertCronAuthorized(request);
   return handlePost(request, routeCtx);
 }

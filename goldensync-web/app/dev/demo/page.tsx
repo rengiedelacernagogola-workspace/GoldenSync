@@ -11,15 +11,10 @@
  */
 
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 // WHAT: Static instructions — DemoPanel itself may mount on other routes.
+// Production / local-prod gate lives in app/dev/layout.tsx (FT-D06).
 export default function DemoPage() {
-  // F-05: hide proto demo surface on Vercel production.
-  if (process.env.VERCEL_ENV === "production") {
-    notFound();
-  }
-
   return (
     <div className="bg-ambient relative flex min-h-screen flex-col gap-space-6 bg-bg-base p-space-8 text-text-primary">
       <h1 className="text-display-sm">Proto Demo Panel</h1>
