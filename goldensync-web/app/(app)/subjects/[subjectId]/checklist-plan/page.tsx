@@ -109,8 +109,10 @@ function ChecklistPlanBody() {
           onMenuClick: () => setDrawerOpen(true),
         }}
       >
-        {gate === "loading" ? (
-          <p className="text-body-sm text-text-muted">Loading…</p>
+        {gate === "loading" || (!blocked && !isEmpty && !subject.ready) ? (
+          <div className="flex min-h-[55dvh] w-full flex-1 items-center justify-center">
+            <PageLoader label="Loading checklist plan…" />
+          </div>
         ) : blocked ? (
           <AccountContentEmpty kind={gate} />
         ) : (
@@ -124,10 +126,6 @@ function ChecklistPlanBody() {
             </div>
             {isEmpty ? (
               <EmptyModulePanel subjectId={subject.id} />
-            ) : !subject.ready ? (
-              <p className="text-body-sm text-text-muted">
-                Loading checklist plan…
-              </p>
             ) : subject.live ? (
               liveWeeks.length === 0 ? (
                 <>

@@ -40,6 +40,8 @@ export interface AppShellProps extends React.HTMLAttributes<HTMLDivElement> {
   onSwitcherClick?: () => void;
   /** When false, switcher trigger stays disabled (e.g. empty dashboard). */
   switcherEnabled?: boolean;
+  /** When true, content uses the full screen width (no --gs-content-max cap). Default false. */
+  fullWidth?: boolean;
 }
 
 /**
@@ -61,6 +63,7 @@ export function AppShell({
   onNav,
   onSwitcherClick: onSwitcherClickProp,
   switcherEnabled = true,
+  fullWidth = false,
   ...props
 }: AppShellProps) {
   // HOW: Hook loads subject list and open/close for the switcher popover.
@@ -75,6 +78,11 @@ export function AppShell({
   const displayCode =
     subjectCode ?? (switcher.empty ? "Subject Switcher" : undefined);
   const displayTitle = subjectTitle ?? (switcher.empty ? "" : undefined);
+  const resolvedActiveSubjectId =
+    activeSubjectId ??
+    (displayCode
+      ? (switcher.items.find((i) => i.code === displayCode)?.id ?? null)
+      : null);
 
   function handleNav(id: SidebarActiveId) {
     if (id === "add-subject") {
@@ -100,37 +108,45 @@ export function AppShell({
       data-slot="gs-app-shell"
       data-sidebar={sidebarVariant}
       className={cn(
-        "bg-ambient relative flex h-dvh max-h-dvh w-full min-w-0 items-stretch gap-space-3 overflow-hidden bg-bg-base p-space-3 sm:gap-space-4 sm:p-space-4",
+        "bg-ambient gs-safe-shell relative flex h-dvh max-h-dvh w-full min-w-0 items-stretch gap-space-3 overflow-hidden bg-bg-base sm:gap-space-4",
         className,
       )}
       {...props}
     >
-      {/* WHAT: Left nav — hidden on small screens (md:flex). HOW: Collapsed vs Expanded width from variant. */}
-      <Sidebar
-        variant={sidebarVariant}
-        subjectSelected={subjectSelected}
-        activeId={activeId}
-        subjectCode={displayCode}
-        subjectTitle={displayTitle}
-        switcherOpen={switcherOpen}
-        onToggleCollapse={onToggleCollapse}
-        onNav={handleNav}
-        onSwitcherClick={onSwitcherClick}
-        className="hidden h-full shrink-0 md:flex"
-      />
+      {/* WHAT: Left nav + hover subject popover share group/sidebar so hovering the popover keeps sidebar nav items non-gold. */}
+      <div className="group/sidebar relative hidden h-full shrink-0 md:flex">
+        <Sidebar
+          variant={sidebarVariant}
+          subjectSelected={subjectSelected}
+          activeId={activeId}
+          subjectCode={displayCode}
+          subjectTitle={displayTitle}
+          switcherOpen={switcherOpen}
+          onToggleCollapse={onToggleCollapse}
+          onNav={handleNav}
+          onSwitcherClick={onSwitcherClick}
+          onSwitcherMouseEnter={switcher.onSwitcherMouseEnter}
+          onSwitcherMouseLeave={switcher.onSwitcherMouseLeave}
+          className="h-full shrink-0"
+        />
 
-      {/* WHAT: Subject list popover when switcher is open (desktop only). SCREEN: Floating panel beside sidebar. */}
-      {switcherOpen ? (
-        <div className="absolute top-[136px] left-6 z-30 hidden md:block">
-          <SubjectSwitcherPopover
-            items={switcher.items}
-            activeId={activeSubjectId}
-            empty={switcher.empty || switcher.items.length === 0}
-            emptyLabel={switcher.emptyLabel}
-            onSubjectSelect={(id) => switcher.onSubjectSelect(String(id))}
-          />
-        </div>
-      ) : null}
+        {/* WHAT: Subject list popover when switcher is open (desktop only). SCREEN: Floating panel beside sidebar. */}
+        {switcherOpen ? (
+          <div
+            className="absolute top-[136px] left-6 z-30"
+            onMouseEnter={switcher.onSwitcherMouseEnter}
+            onMouseLeave={switcher.onSwitcherMouseLeave}
+          >
+            <SubjectSwitcherPopover
+              items={switcher.items}
+              activeId={resolvedActiveSubjectId}
+              empty={switcher.empty || switcher.items.length === 0}
+              emptyLabel={switcher.emptyLabel}
+              onSubjectSelect={(id) => switcher.onSubjectSelect(String(id))}
+            />
+          </div>
+        ) : null}
+      </div>
 
       {/* WHAT: Right column — floating top bar + scrollable page body. */}
       <SidebarInset className="gap-space-3 overflow-hidden sm:gap-space-4">
@@ -155,13 +171,18 @@ export function AppShell({
         />
         {/* SCREEN: Page-specific content (dashboard, modules) scrolls here. EDIT: padding/gap classes. RISK: Low */}
         <main
+          id="main-content"
+          tabIndex={-1}
           data-slot="gs-app-shell-main"
-          className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-8 overflow-x-hidden overflow-y-auto px-space-1 pt-space-2 pb-space-10 sm:gap-space-10 sm:px-space-2 sm:pt-space-2 sm:pb-space-12 lg:gap-space-12 lg:px-space-4"
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-8 overflow-x-hidden overflow-y-auto overscroll-y-contain px-space-1 pt-space-2 pb-space-10 outline-none sm:gap-space-10 sm:px-space-2 sm:pt-space-2 sm:pb-space-12 lg:gap-space-12 lg:px-space-4"
         >
-          {/* WHAT: Centered fluid content column — grows with viewport up to --gs-content-max. HOW: mx-auto + w-full. EDIT: --gs-content-max in globals.css. RISK: Low */}
+          {/* WHAT: Centered fluid content column — grows with viewport up to --gs-content-max, or the full screen when fullWidth is set. HOW: mx-auto + w-full. EDIT: --gs-content-max in globals.css. RISK: Low */}
           <div
             data-slot="gs-content-column"
-            className="mx-auto flex w-full min-w-0 max-w-[var(--gs-content-max)] flex-1 flex-col gap-space-8 sm:gap-space-10 lg:gap-space-12"
+            className={cn(
+              "mx-auto flex w-full min-w-0 flex-1 flex-col gap-space-8 sm:gap-space-10 lg:gap-space-12",
+              fullWidth ? "max-w-none" : "max-w-[var(--gs-content-max)]",
+            )}
           >
             {children}
           </div>

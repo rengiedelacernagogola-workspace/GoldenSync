@@ -196,6 +196,12 @@ export async function updateSubject(
     ...(input.effectivity !== undefined
       ? { effectivity: input.effectivity }
       : {}),
+    ...(input.fieldOfStudy !== undefined
+      ? { fieldOfStudy: input.fieldOfStudy }
+      : {}),
+    ...(input.maxAllowedAbsences !== undefined
+      ? { maxAllowedAbsences: input.maxAllowedAbsences }
+      : {}),
     ...(input.grading !== undefined
       ? { grading: structuredClone(input.grading) as never }
       : {}),

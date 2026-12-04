@@ -199,7 +199,7 @@ function EditableList({
                   aria-label={`Remove ${title} row ${index + 1}`}
                   onClick={() => setPendingDeleteIndex(index)}
                 >
-                  <Trash2 className="size-3.5" aria-hidden />
+                  <Trash2 className="size-3.5 text-status-error" aria-hidden />
                 </Button>
               </div>
               <Textarea

@@ -78,10 +78,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
             isCompact
               ? cn(
-                  "min-h-16 px-space-3 py-space-2 text-sm antialiased placeholder:text-sm",
+                  "min-h-16 px-space-3 py-space-2 text-base antialiased placeholder:text-base",
                   compactFloatShellClass,
                 )
-              : "min-h-space-24 px-space-3 py-space-2 text-body-md",
+              : "min-h-space-24 px-space-3 py-space-2 text-base",
             className,
           )}
           {...props}

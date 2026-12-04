@@ -27,6 +27,7 @@ export type SubjectDto = {
   units: string;
   prerequisite: string | null;
   effectivity: string | null;
+  fieldOfStudy?: string | null;
   grading?: unknown;
   policies?: unknown;
   faculty?: unknown;

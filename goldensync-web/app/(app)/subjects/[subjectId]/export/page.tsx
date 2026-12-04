@@ -19,6 +19,7 @@ import {
   Button,
   Card,
   MobileDrawer,
+  PageLoader,
   SegmentedControl,
   ToastHost,
   type SidebarActiveId,
@@ -110,8 +111,10 @@ function ExportBody() {
           onMenuClick: () => setDrawerOpen(true),
         }}
       >
-        {gate === "loading" ? (
-          <p className="text-body-sm text-text-muted">Loading…</p>
+        {gate === "loading" || (!blocked && !subject.ready) ? (
+          <div className="flex min-h-[55dvh] w-full flex-1 items-center justify-center">
+            <PageLoader label="Loading export…" />
+          </div>
         ) : blocked ? (
           <AccountContentEmpty kind={gate} />
         ) : (

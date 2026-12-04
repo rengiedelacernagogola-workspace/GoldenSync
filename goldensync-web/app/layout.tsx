@@ -22,18 +22,20 @@ import "./globals.css";
  * RISK: High — breaking ClerkProvider or the theme script can break sign-in or flash the wrong theme.
  */
 
-// WHAT: Main UI and heading font (Roboto: 400 body, 500 buttons/labels, 700 headings). HOW: next/font loads only these 3 weights (no 300/600) and sets --font-sans on <html>. EDIT: Swap font here for a new look. RISK: Low
+// WHAT: Main UI and heading font (Roboto: 400 body, 500 buttons/labels, 700 headings). HOW: next/font loads only these 3 weights with font-display: swap and sets --font-sans on <html>. EDIT: Swap font here for a new look. RISK: Low
 const roboto = Roboto({
   variable: "--font-sans",
   subsets: ["latin"],
   weight: ["400", "500", "700"],
+  display: "swap",
   fallback: ["system-ui", "sans-serif"],
 });
 
-// WHAT: Monospace font for codes/numbers. HOW: Sets --font-mono. EDIT: Change only if design asks. RISK: Low
+// WHAT: Monospace font for codes/numbers. HOW: Sets --font-mono with font-display: swap. EDIT: Change only if design asks. RISK: Low
 const robotoMono = Roboto_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 // WHAT: Browser tab title, description, and favicon (not the Next.js “N”). RISK: Low
@@ -73,6 +75,13 @@ export default function RootLayout({
     >
       {/* WHAT: Full-page background and column layout. HOW: overflow-x-clip stops horizontal scroll without breaking sticky elements. EDIT: bg-ambient / spacing classes change look. RISK: Low */}
       <body className="bg-ambient flex min-h-dvh w-full min-w-0 flex-col overflow-x-clip">
+        {/* WHAT: Keyboard Skip-to-content link (visible on focus) jumping directly to #main-content. RISK: Low */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-[14px] focus:border focus:border-brand-gold focus:bg-bg-elevated focus:px-4 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         {/* WHAT: Theme before hydration via next/script (avoids React 19 raw <script> warning). RISK: Medium */}
         <Script
           id="gs-theme-boot"

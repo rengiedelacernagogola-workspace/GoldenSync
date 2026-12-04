@@ -29,16 +29,16 @@ export function SyllabusLegalNotice({
     <aside
       data-slot="gs-syllabus-legal-notice"
       className={cn(
-        "gs-glass rounded-[24px] p-space-4 text-body-sm text-text-secondary sm:p-space-6",
+        "gs-glass rounded-[14px] px-3 py-2 text-[11px] leading-snug text-text-secondary sm:rounded-[18px] sm:px-4 sm:py-2.5 sm:text-caption",
         className,
       )}
     >
       <p>{SYLLABUS_OUTDATED_NOTICE}</p>
-      <p className="mt-space-1">
+      <p className="mt-0.5">
         Report or request takedown:{" "}
         <a
           href={mailto}
-          className="underline underline-offset-2 hover:text-text-secondary"
+          className="break-all underline underline-offset-2 hover:text-text-primary"
           data-course={subject}
         >
           {DPO_CONTACT_EMAIL}

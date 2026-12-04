@@ -21,6 +21,7 @@ import type { FacultyTitle } from "@/lib/domain/faculty";
 import { zodFieldErrors } from "@/lib/validation/form-errors";
 import { facultyInputSchema, subjectBasicsSchema } from "@/lib/validation/subject";
 import { compactSelectClass } from "@/lib/ui/compact-field";
+import { getSequentialLocks } from "@/lib/validation/sequential-form";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 
 export type SubjectFormStepIndex = 1 | 2 | 3 | 4 | 5;
@@ -164,6 +165,13 @@ export function SubjectFormSteps({
   const showErr = (key: string, message: string | undefined) =>
     showValidation || touched[key] ? message : undefined;
 
+  const basicsLocks = getSequentialLocks([
+    { key: "code", label: "Subject code", valid: !errs.basics.courseCode },
+    { key: "title", label: "Title", valid: !errs.basics.title },
+    { key: "units", label: "Units", valid: !errs.basics.units },
+    { key: "optional", label: "Optional details", required: false, valid: true },
+  ] as const);
+
   return (
     <div
       data-slot="gs-subject-form-steps"
@@ -187,8 +195,14 @@ export function SubjectFormSteps({
           <FormField
             label="Title"
             required
-            error={showErr("title", errs.basics.title)}
+            error={
+              basicsLocks.disabled.title
+                ? undefined
+                : showErr("title", errs.basics.title)
+            }
             inputProps={{
+              disabled: basicsLocks.disabled.title,
+              tooltip: basicsLocks.reason.title,
               value: values.title,
               onChange: set("title"),
               onBlur: () => markTouched("title"),
@@ -198,8 +212,14 @@ export function SubjectFormSteps({
           <FormField
             label="Units"
             required
-            error={showErr("units", errs.basics.units)}
+            error={
+              basicsLocks.disabled.units
+                ? undefined
+                : showErr("units", errs.basics.units)
+            }
             inputProps={{
+              disabled: basicsLocks.disabled.units,
+              tooltip: basicsLocks.reason.units,
               value: values.units,
               onChange: set("units"),
               onBlur: () => markTouched("units"),
@@ -219,6 +239,8 @@ export function SubjectFormSteps({
               label="Prerequisite"
               error={showErr("prerequisite", errs.basics.prerequisite)}
               inputProps={{
+                disabled: basicsLocks.disabled.optional,
+                tooltip: basicsLocks.reason.optional,
                 value: values.prerequisite,
                 onChange: set("prerequisite"),
                 onBlur: () => markTouched("prerequisite"),
@@ -230,6 +252,8 @@ export function SubjectFormSteps({
             label="Effectivity"
             error={showErr("effectivity", errs.basics.effectivity)}
             inputProps={{
+              disabled: basicsLocks.disabled.optional,
+              tooltip: basicsLocks.reason.optional,
               value: values.effectivity,
               onChange: set("effectivity"),
               onBlur: () => markTouched("effectivity"),

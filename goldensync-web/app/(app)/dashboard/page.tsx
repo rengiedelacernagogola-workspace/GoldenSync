@@ -257,6 +257,7 @@ function DashboardBody() {
             units: Number(detail?.units ?? s.units) || 0,
             prerequisite: detail?.prerequisite ?? s.prerequisite ?? "",
             effectivity: detail?.effectivity ?? s.effectivity ?? "",
+            fieldOfStudy: detail?.fieldOfStudy ?? s.fieldOfStudy ?? null,
             weeksDone,
             weeksTotal,
             latestTask: detail
@@ -293,6 +294,7 @@ function DashboardBody() {
           units: s.units,
           prerequisite: goldenSyncSeed.activeSubject.prerequisite,
           effectivity: goldenSyncSeed.activeSubject.effectivity,
+          fieldOfStudy: null,
           weeksDone: s.weeksDone,
           weeksTotal: s.weeksTotal,
           latestTask: "Week 13 · Secure session handling",
@@ -438,6 +440,7 @@ function DashboardBody() {
         subjectCode={emptySubjects ? "Subject Switcher" : active?.code}
         subjectTitle={emptySubjects ? "" : active?.title}
         switcherEnabled={showLiveShell || !emptySubjects}
+        fullWidth
         onToggleCollapse={() => setCollapsed((c) => !c)}
         onNav={handleNav}
         topBar={{
@@ -449,8 +452,8 @@ function DashboardBody() {
         }}
         className="relative"
       >
-        {/* WHAT: Centered 1200px max-width column for dashboard content. HOW: Keeps wide screens readable with balanced gutters. EDIT: Change max-w-[1200px] for wider/narrower layout. RISK: Low */}
-        <div className="mx-auto flex w-full max-w-[1200px] min-w-0 flex-col gap-space-6">
+        {/* WHAT: Full-width dashboard column (uses the whole screen). HOW: AppShell fullWidth removes the content cap; this column fills it. EDIT: Re-add a max-w here to cap width again. RISK: Low */}
+        <div className="mx-auto flex w-full min-w-0 flex-col gap-space-6">
         {/* T/M: Add moves into body (DEC-059 / UI-121) */}
         <div className="flex w-full flex-col gap-space-3 sm:hidden">
           {!hideAddInBar && semesterReady ? (
@@ -486,7 +489,7 @@ function DashboardBody() {
         ) : !semesterReady ? (
           <SetupEmptyWizard step="semester" />
         ) : loading ? (
-          <div className="grid w-full grid-cols-1 gap-space-6 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid w-full grid-cols-1 gap-space-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             <Skeleton type="SubjectCard" />
             <Skeleton type="SubjectCard" />
             <Skeleton type="SubjectCard" />
@@ -534,10 +537,10 @@ function DashboardBody() {
               if (path) router.push(path);
             }}
           />
-          {/* WHAT: Responsive equal-height subject card grid. HOW: 1 col mobile, 2 tablet, 3 desktop; items-stretch keeps card heights aligned. RISK: Low */}
+          {/* WHAT: Responsive equal-height subject card grid. HOW: 1 col mobile, 2 tablet, 3 desktop, 4 on 2xl+ screens so the full width is used; items-stretch keeps card heights aligned. RISK: Low */}
           <div
             data-slot="gs-subject-grid"
-            className="gs-fade-up grid w-full min-w-0 grid-cols-1 items-stretch gap-space-4 sm:gap-space-6 md:grid-cols-2 xl:grid-cols-3"
+            className="gs-fade-up grid w-full min-w-0 grid-cols-1 items-stretch gap-space-4 sm:gap-space-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
           >
             {gridSubjects.map((s, i) => (
               <SubjectCard
@@ -550,6 +553,7 @@ function DashboardBody() {
                 weeksTotal={s.weeksTotal}
                 active={s.isActive}
                 prerequisite={s.prerequisite}
+                fieldOfStudy={s.fieldOfStudy}
                 semesterStartLabel={s.semesterStartLabel}
                 semesterEndLabel={s.semesterEndLabel}
                 latestTask={s.latestTask}
@@ -598,6 +602,7 @@ function DashboardBody() {
             units: editingCard.units,
             prerequisite: editingCard.prerequisite,
             effectivity: editingCard.effectivity,
+            fieldOfStudy: editingCard.fieldOfStudy,
             faculty: editingCard.facultyRaw,
           })}
           onClose={() => setEditSubjectId(null)}

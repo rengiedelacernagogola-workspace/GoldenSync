@@ -36,6 +36,7 @@ import type { ScheduleClassDto } from "@/lib/api/schedule";
 import { compactSelectClass } from "@/lib/ui/compact-field";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
+import { getSequentialLocks } from "@/lib/validation/sequential-form";
 
 export type ScheduleClassType = "LABORATORY" | "LECTURE";
 
@@ -396,6 +397,16 @@ export function ScheduleClassFormModal({
   if (!open) return null;
 
   const title = mode === "add" ? "Add Class" : "Edit Class";
+  const liveErrs = validate(values);
+  const schedLocks = getSequentialLocks([
+    { key: "courseCode", label: "Course code", valid: !liveErrs.courseCode },
+    { key: "courseTitle", label: "Course title", valid: !liveErrs.courseTitle },
+    { key: "colorKey", label: "Color", valid: !liveErrs.colorKey },
+    { key: "dayOfWeek", label: "Day", valid: !liveErrs.dayOfWeek },
+    { key: "startTime", label: "Start time", valid: !liveErrs.startTime },
+    { key: "endTime", label: "End time", valid: !liveErrs.endTime },
+    { key: "location", label: "Location", valid: !liveErrs.location },
+  ] as const);
   const show = (key: keyof ScheduleFormValues) =>
     submitted ? fieldErrors[key] : undefined;
 
@@ -405,30 +416,16 @@ export function ScheduleClassFormModal({
   return (
     <div data-slot="gs-schedule-class-form" className="fixed inset-0 z-50">
       <Backdrop onDismiss={requestClose} />
-      <div
-        className={cn(
-          "pointer-events-none absolute inset-0 flex",
-          isNarrow
-            ? "items-stretch justify-stretch p-0"
-            : "items-center justify-center p-space-4",
-        )}
-      >
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-3 sm:p-4">
         <div
           className={cn(
             "pointer-events-auto flex min-h-0 w-full flex-col",
-            /* WHAT: Narrow = full bleed; desktop = fluid under modal cap (max-w-lg ≈ 32rem). RISK: Low */
-            isNarrow
-              ? "h-full max-w-none"
-              : "max-h-[min(90dvh,720px)] max-w-[min(100%,var(--gs-modal-max),32rem)]",
+            "max-h-[min(90dvh,720px)] max-w-[min(100%,var(--gs-modal-max),32rem)]",
           )}
         >
           <Modal
             variant={isNarrow ? "Mobile" : "Desktop"}
-            className={cn(
-              isNarrow
-                ? "h-full max-h-none max-w-none"
-                : "max-h-full max-w-[min(100%,var(--gs-modal-max))] overflow-hidden",
-            )}
+            className="max-h-full max-w-[min(100%,var(--gs-modal-max))] overflow-hidden"
             title={title}
             description="Pick a subject to suggest code and title, or type your own."
             onClose={requestClose}
@@ -488,30 +485,34 @@ export function ScheduleClassFormModal({
                 </p>
               </div>
 
-              <FormField
-                label="Course code"
-                required
-                hasHelper={false}
-                error={show("courseCode")}
-                inputProps={{
-                  value: values.courseCode,
-                  onChange: (e) => setField("courseCode", e.target.value),
-                  placeholder: FIELD_PLACEHOLDERS.scheduleCode,
-                  autoComplete: "off",
-                }}
-              />
-              <FormField
-                label="Course title"
-                required
-                hasHelper={false}
-                error={show("courseTitle")}
-                inputProps={{
-                  value: values.courseTitle,
-                  onChange: (e) => setField("courseTitle", e.target.value),
-                  placeholder: FIELD_PLACEHOLDERS.scheduleTitle,
-                  autoComplete: "off",
-                }}
-              />
+              <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-[8.5rem_1fr]">
+                <FormField
+                  label="Course code"
+                  required
+                  hasHelper={false}
+                  error={show("courseCode")}
+                  inputProps={{
+                    value: values.courseCode,
+                    onChange: (e) => setField("courseCode", e.target.value),
+                    placeholder: FIELD_PLACEHOLDERS.scheduleCode,
+                    autoComplete: "off",
+                  }}
+                />
+                <FormField
+                  label="Course title"
+                  required
+                  hasHelper={false}
+                  error={show("courseTitle")}
+                  inputProps={{
+                    disabled: schedLocks.disabled.courseTitle,
+                    tooltip: schedLocks.reason.courseTitle,
+                    value: values.courseTitle,
+                    onChange: (e) => setField("courseTitle", e.target.value),
+                    placeholder: FIELD_PLACEHOLDERS.scheduleTitle,
+                    autoComplete: "off",
+                  }}
+                />
+              </div>
 
               {/* SCREEN: 15 single-color swatches; taken colors disabled for other subjects. */}
               <fieldset className="flex w-full flex-col gap-space-2">
@@ -582,36 +583,37 @@ export function ScheduleClassFormModal({
                 )}
               </fieldset>
 
-              <div className="flex w-full flex-col gap-space-1">
-                <label htmlFor="gs-schedule-day" className={labelClass}>
-                  Day <span className="text-status-error">*</span>
-                </label>
-                <div className="relative w-full min-w-0">
-                  <select
-                    id="gs-schedule-day"
-                    className={selectClass}
-                    value={values.dayOfWeek}
-                    onChange={(e) =>
-                      setField(
-                        "dayOfWeek",
-                        Number(e.target.value) as ScheduleDayOfWeek,
-                      )
-                    }
-                  >
-                    {([1, 2, 3, 4, 5, 6, 7] as ScheduleDayOfWeek[]).map((d) => (
-                      <option key={d} value={d}>
-                        {SCHEDULE_DAY_FULL[d]}
-                      </option>
-                    ))}
-                  </select>
+              <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <label htmlFor="gs-schedule-day" className={labelClass}>
+                    Day <span className="text-status-error">*</span>
+                  </label>
+                  <div className="relative w-full min-w-0">
+                    <select
+                      id="gs-schedule-day"
+                      disabled={schedLocks.disabled.dayOfWeek}
+                      title={schedLocks.reason.dayOfWeek}
+                      className={cn(
+                        selectClass,
+                        "disabled:cursor-not-allowed disabled:opacity-45",
+                      )}
+                      value={values.dayOfWeek}
+                      onChange={(e) =>
+                        setField(
+                          "dayOfWeek",
+                          Number(e.target.value) as ScheduleDayOfWeek,
+                        )
+                      }
+                    >
+                      {([1, 2, 3, 4, 5, 6, 7] as ScheduleDayOfWeek[]).map((d) => (
+                        <option key={d} value={d}>
+                          {SCHEDULE_DAY_FULL[d]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-              </div>
 
-              {/*
-               * WHAT: Time fields — hint in trailing slot to the RIGHT of the native clock
-               * (clock stays inside the input; hint never overlaps the picker control).
-               */}
-              <div className="grid w-full grid-cols-1 gap-space-3 sm:grid-cols-2">
                 <FormField
                   label="Start time"
                   required
@@ -620,6 +622,8 @@ export function ScheduleClassFormModal({
                   className="[&_[data-slot=gs-input]]:min-w-0 [&_[data-slot=gs-input]]:pr-1"
                   inputProps={{
                     type: "time",
+                    disabled: schedLocks.disabled.startTime,
+                    tooltip: schedLocks.reason.startTime,
                     value: values.startTime,
                     onChange: (e) => setField("startTime", e.target.value),
                   }}
@@ -632,6 +636,8 @@ export function ScheduleClassFormModal({
                   className="[&_[data-slot=gs-input]]:min-w-0 [&_[data-slot=gs-input]]:pr-1"
                   inputProps={{
                     type: "time",
+                    disabled: schedLocks.disabled.endTime,
+                    tooltip: schedLocks.reason.endTime,
                     value: values.endTime,
                     onChange: (e) => setField("endTime", e.target.value),
                   }}

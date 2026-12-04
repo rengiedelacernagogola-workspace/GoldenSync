@@ -45,6 +45,8 @@ export function pathForNav(
         : "/calculator";
     case "export":
       return sid ? `/subjects/${sid}/export` : "/dashboard";
+    case "attendance":
+      return "/attendance";
     case "my-schedule":
       return "/my-schedule";
     case "calculator":

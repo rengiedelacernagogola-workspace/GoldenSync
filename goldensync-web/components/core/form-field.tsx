@@ -71,15 +71,15 @@ export const FormField = React.forwardRef<HTMLInputElement, FormFieldProps>(
         data-state={isError ? "Error" : "Default"}
         data-size={size}
         className={cn(
-          "flex w-full min-w-0 flex-col items-start gap-2",
+          "flex w-full min-w-0 flex-col items-start gap-1.5",
           className,
         )}
       >
         <div
-          className="flex w-full items-center gap-1 text-sm font-medium leading-5 whitespace-nowrap"
+          className="flex w-full items-center gap-1 text-caption font-medium leading-none whitespace-nowrap"
           data-slot="gs-form-field-label-row"
         >
-          <label htmlFor={fieldId} className="text-white">
+          <label htmlFor={fieldId} className="text-text-primary/85">
             {label}
           </label>
           {required ? (

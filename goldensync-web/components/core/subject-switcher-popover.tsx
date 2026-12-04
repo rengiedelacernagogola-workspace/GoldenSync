@@ -60,7 +60,7 @@ export function SubjectSwitcherPopover({
       aria-label="Subjects"
       data-slot="gs-subject-switcher-popover"
       className={cn(
-        "w-56 gap-1 p-space-3 sm:p-space-4",
+        "gs-glass-overlay max-h-[7.25rem] w-48 gap-1.5 overflow-y-auto overscroll-contain rounded-[20px] p-space-2 shadow-[0_18px_48px_rgba(0,0,0,0.55)] ring-1 ring-white/15",
         className,
       )}
       {...props}
@@ -80,32 +80,28 @@ export function SubjectSwitcherPopover({
               key={String(item.id)}
               type="button"
               role="menuitem"
+              title={item.title}
               data-slot="gs-subject-switcher-item"
               data-selected={selected ? "true" : undefined}
               onClick={() => onSubjectSelect?.(item.id)}
               className={cn(
-                "relative flex w-full items-center gap-space-1.5 rounded-md px-space-2 py-1.5",
-                "min-h-8 text-left outline-none transition-colors duration-150 ease-out",
+                "gs-float-btn relative flex w-full items-center justify-between gap-space-2 rounded-[12px] bg-white/[0.06] px-space-3 py-2",
+                "min-h-9 text-left outline-none",
                 "hover:bg-surface-glass focus-visible:border-2 focus-visible:border-border-focus",
-                selected && "bg-accent-glass-bg",
+                selected && "!border-brand-gold/55 bg-accent-glass-bg",
               )}
             >
-              <span className="flex min-w-0 flex-1 flex-col items-start gap-0">
-                <span className="text-ui font-semibold antialiased text-text-primary">
-                  {item.code}
-                </span>
-                <span className="w-full truncate text-ui-sm antialiased text-text-muted">
-                  {item.title}
-                </span>
+              <span className="min-w-0 flex-1 truncate font-mono text-ui font-semibold antialiased text-text-primary">
+                {item.code}
               </span>
               {selected ? (
                 <Check
                   aria-hidden
-                  className="size-3.5 shrink-0 text-accent-primary"
-                  strokeWidth={2}
+                  className="size-4 shrink-0 text-status-success"
+                  strokeWidth={3}
                 />
               ) : (
-                <span className="size-3.5 shrink-0" aria-hidden />
+                <span className="size-4 shrink-0" aria-hidden />
               )}
             </button>
           );

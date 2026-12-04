@@ -22,6 +22,7 @@ import { FormField } from "@/components/core/form-field";
 import { Modal } from "@/components/core/modal";
 import { ApiClientError } from "@/lib/api/client";
 import { zodFieldErrors } from "@/lib/validation/form-errors";
+import { getSequentialLocks } from "@/lib/validation/sequential-form";
 import { patchSubjectSchema } from "@/lib/validation/subject";
 import { deleteSubject, patchSubject } from "@/lib/api/subjects";
 import {
@@ -42,6 +43,8 @@ export type SubjectCardEditValues = {
   units: string;
   prerequisite: string;
   effectivity: string;
+  /** "MAJOR" | "MINOR" | "" (not set). */
+  fieldOfStudy: string;
   faculty: FacultyInfo;
 };
 
@@ -69,6 +72,7 @@ export function SubjectCardEditModal({
   const [units, setUnits] = React.useState(initial.units);
   const [prerequisite, setPrerequisite] = React.useState(initial.prerequisite);
   const [effectivity, setEffectivity] = React.useState(initial.effectivity);
+  const [fieldOfStudy, setFieldOfStudy] = React.useState(initial.fieldOfStudy);
   const [facultyTitle, setFacultyTitle] = React.useState<FacultyTitle>(
     initial.faculty.title,
   );
@@ -108,6 +112,7 @@ export function SubjectCardEditModal({
       setUnits(initial.units);
       setPrerequisite(initial.prerequisite);
       setEffectivity(initial.effectivity);
+      setFieldOfStudy(initial.fieldOfStudy);
       setFacultyTitle(initial.faculty.title);
       setFacultyName(initial.faculty.name);
       setCollege(initial.faculty.college);
@@ -138,6 +143,7 @@ export function SubjectCardEditModal({
     units: unitsNum,
     prerequisite: prerequisite.trim() || null,
     effectivity: effectivity.trim() || null,
+    fieldOfStudy: fieldOfStudy === "" ? null : fieldOfStudy,
     faculty: {
       title: facultyTitle,
       name: facultyName,
@@ -147,6 +153,11 @@ export function SubjectCardEditModal({
     },
   });
   const fieldErrors = validation.success ? {} : zodFieldErrors(validation.error);
+  const editLocks = getSequentialLocks([
+    { key: "title", label: "Subject name", valid: !fieldErrors.title },
+    { key: "units", label: "Units", valid: !fieldErrors.units },
+    { key: "rest", label: "Details", required: false, valid: true },
+  ] as const);
   const fieldError = (key: string) =>
     submitted || touched[key] ? fieldErrors[key] : undefined;
   const markTouched = (key: string) =>
@@ -172,6 +183,7 @@ export function SubjectCardEditModal({
         units: unitsNum,
         prerequisite: prerequisite.trim() || null,
         effectivity: effectivity.trim() || null,
+        fieldOfStudy: fieldOfStudy === "MAJOR" || fieldOfStudy === "MINOR" ? fieldOfStudy : null,
         faculty,
       });
       onSaved?.();
@@ -220,6 +232,7 @@ export function SubjectCardEditModal({
                 ? `This removes the subject from your semester. Type ${courseCode} to confirm.`
                 : "Update details shown on the subject card."
             }
+            centerHeader
             onClose={onClose}
             headerActions={
               confirming ? null : (
@@ -236,7 +249,7 @@ export function SubjectCardEditModal({
                     setMode("confirmingDelete");
                   }}
                 >
-                  <Trash2 className="size-5" aria-hidden />
+                  <Trash2 className="size-5 text-status-error" aria-hidden />
                 </Button>
               )
             }
@@ -281,7 +294,7 @@ export function SubjectCardEditModal({
               )
             }
           >
-            <div className="flex max-h-[60vh] w-full flex-col gap-space-4 overflow-y-auto">
+            <div className="flex max-h-[65vh] w-full flex-col gap-space-3 overflow-y-auto">
               {error ? (
                 <Banner
                   variant="Error"
@@ -314,20 +327,51 @@ export function SubjectCardEditModal({
                       onBlur: () => markTouched("title"),
                     }}
                   />
-                  <FormField
-                    label="Units"
-                    required
-                    error={fieldError("units")}
-                    inputProps={{
-                      type: "number",
-                      min: 0,
-                      step: "0.5",
-                      value: units,
-                      placeholder: FIELD_PLACEHOLDERS.units,
-                      onChange: (e) => setUnits(e.target.value),
-                      onBlur: () => markTouched("units"),
-                    }}
-                  />
+                  <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
+                    <FormField
+                      label="Units"
+                      required
+                      error={fieldError("units")}
+                      inputProps={{
+                        type: "number",
+                        min: 0,
+                        step: "0.5",
+                        disabled: editLocks.disabled.units,
+                        tooltip: editLocks.reason.units,
+                        value: units,
+                        placeholder: FIELD_PLACEHOLDERS.units,
+                        onChange: (e) => setUnits(e.target.value),
+                        onBlur: () => markTouched("units"),
+                      }}
+                    />
+                    <label className="flex min-w-0 flex-col gap-1.5">
+                      <span className={fieldLabelClass}>Field of study</span>
+                      <select
+                        value={fieldOfStudy}
+                        disabled={editLocks.disabled.rest}
+                        title={editLocks.reason.rest}
+                        onChange={(e) => setFieldOfStudy(e.target.value)}
+                        className={`${compactSelectClass} disabled:cursor-not-allowed disabled:opacity-45`}
+                        aria-label="Field of study"
+                      >
+                        <option value="">—</option>
+                        <option value="MAJOR">Major Subject</option>
+                        <option value="MINOR">Minor Subject</option>
+                      </select>
+                    </label>
+                    <FormField
+                      label="Effectivity"
+                      error={fieldError("effectivity")}
+                      inputProps={{
+                        disabled: editLocks.disabled.rest,
+                        tooltip: editLocks.reason.rest,
+                        value: effectivity,
+                        placeholder: FIELD_PLACEHOLDERS.effectivity,
+                        onChange: (e) => setEffectivity(e.target.value),
+                        onBlur: () => markTouched("effectivity"),
+                      }}
+                    />
+                  </div>
                   <FormField
                     label="Prerequisite"
                     error={fieldError("prerequisite")}
@@ -338,20 +382,8 @@ export function SubjectCardEditModal({
                       onBlur: () => markTouched("prerequisite"),
                     }}
                   />
-                  <FormField
-                    label="Effectivity label"
-                    helper="Optional label (semester dates come from the semester)."
-                    error={fieldError("effectivity")}
-                    inputProps={{
-                      value: effectivity,
-                      placeholder: FIELD_PLACEHOLDERS.effectivity,
-                      onChange: (e) => setEffectivity(e.target.value),
-                      onBlur: () => markTouched("effectivity"),
-                    }}
-                  />
-                  {/* WHAT: 16px-gap form row where Title select and Instructor name FormField share the same label style, 8px gap, and 48px input height. RISK: Low. */}
-                  <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[minmax(5rem,28%)_minmax(0,1fr)]">
-                    <label className="flex min-w-0 flex-col gap-2">
+                  <div className="grid grid-cols-1 items-start gap-3 border-t border-border-subtle pt-3.5 sm:grid-cols-[minmax(5rem,26%)_minmax(0,1fr)]">
+                    <label className="flex min-w-0 flex-col gap-1.5">
                       <span className={fieldLabelClass}>Title</span>
                       <select
                         value={facultyTitle}
@@ -377,16 +409,32 @@ export function SubjectCardEditModal({
                       }}
                     />
                   </div>
-                  <FormField
-                    label="College"
-                    error={fieldError("faculty.college")}
-                    inputProps={{
-                      value: college,
-                      placeholder: FIELD_PLACEHOLDERS.college,
-                      onChange: (e) => setCollege(e.target.value),
-                      onBlur: () => markTouched("faculty.college"),
-                    }}
-                  />
+                  <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[1fr_9rem]">
+                    <FormField
+                      label="College"
+                      error={fieldError("faculty.college")}
+                      inputProps={{
+                        value: college,
+                        placeholder: FIELD_PLACEHOLDERS.college,
+                        onChange: (e) => setCollege(e.target.value),
+                        onBlur: () => markTouched("faculty.college"),
+                      }}
+                    />
+                    <FormField
+                      label="Contact hours"
+                      error={fieldError("faculty.estimatedContactHours")}
+                      inputProps={{
+                        type: "number",
+                        min: 0,
+                        step: "1",
+                        value: hours,
+                        placeholder: FIELD_PLACEHOLDERS.contactHours,
+                        onChange: (e) => setHours(e.target.value),
+                        onBlur: () =>
+                          markTouched("faculty.estimatedContactHours"),
+                      }}
+                    />
+                  </div>
                   <FormField
                     label="Consultation time"
                     error={fieldError("faculty.consultation")}
@@ -395,20 +443,6 @@ export function SubjectCardEditModal({
                       placeholder: FIELD_PLACEHOLDERS.consultationTime,
                       onChange: (e) => setConsultation(e.target.value),
                       onBlur: () => markTouched("faculty.consultation"),
-                    }}
-                  />
-                  <FormField
-                    label="Estimated contact hours"
-                    helper="Remaining hours count down with the semester calendar."
-                    error={fieldError("faculty.estimatedContactHours")}
-                    inputProps={{
-                      type: "number",
-                      min: 0,
-                      step: "1",
-                      value: hours,
-                      placeholder: FIELD_PLACEHOLDERS.contactHours,
-                      onChange: (e) => setHours(e.target.value),
-                      onBlur: () => markTouched("faculty.estimatedContactHours"),
                     }}
                   />
                 </>
@@ -427,6 +461,7 @@ export function cardEditValuesFromDetail(input: {
   units: string | number;
   prerequisite?: string | null;
   effectivity?: string | null;
+  fieldOfStudy?: string | null;
   faculty?: unknown;
 }): SubjectCardEditValues {
   return {
@@ -434,6 +469,7 @@ export function cardEditValuesFromDetail(input: {
     units: String(input.units),
     prerequisite: input.prerequisite ?? "",
     effectivity: input.effectivity ?? "",
+    fieldOfStudy: input.fieldOfStudy ?? "",
     faculty: parseFaculty(input.faculty),
   };
 }

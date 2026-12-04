@@ -198,7 +198,7 @@ export function GradeEquivalentTable({
                     disabled={rows.length <= 1}
                     onClick={() => setPendingDeleteId(row.id)}
                   >
-                    <Trash2 className="size-3.5" aria-hidden />
+                    <Trash2 className="size-3.5 text-status-error" aria-hidden />
                   </Button>
                 </td>
               </tr>

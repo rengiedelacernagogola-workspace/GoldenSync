@@ -28,12 +28,8 @@ export function Backdrop({ className, onDismiss, onClick, ...props }: BackdropPr
     <div
       data-slot="gs-backdrop"
       aria-hidden
-      className={cn("fixed inset-0 z-40", className)}
-      /* DEC-041: layer opacity via color-mix — never paint-opacity on a bound token */
-      style={{
-        backgroundColor:
-          "color-mix(in srgb, var(--bg-base) 80%, transparent)",
-      }}
+      /* WHAT: gs-overlay-backdrop blurs and tints the page behind every overlay (globals.css). */
+      className={cn("gs-overlay-backdrop fixed inset-0 z-40", className)}
       onClick={(e) => {
         onClick?.(e);
         onDismiss?.();

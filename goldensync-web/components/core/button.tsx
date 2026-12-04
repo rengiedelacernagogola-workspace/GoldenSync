@@ -25,9 +25,9 @@ import { cn } from "@/lib/utils";
 // EDIT: Change Primary/Secondary/Ghost/Destructive/IconOnly colors here to update all buttons app-wide. RISK: Low
 const buttonVariants = cva(
   [
-    "inline-flex shrink-0 items-center justify-center gap-2 text-center",
+    "inline-flex shrink-0 items-center justify-center gap-2 text-center touch-manipulation",
     "rounded-[14px] font-medium whitespace-nowrap",
-    "transition-[background-color,border-color,opacity,box-shadow] duration-150 ease-out",
+    "transition-[background-color,border-color,opacity,box-shadow,transform] duration-150 ease-out active:scale-[0.98]",
     "outline-none select-none",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
     "disabled:pointer-events-none disabled:opacity-45",
@@ -52,9 +52,9 @@ const buttonVariants = cva(
           "border border-white/22 bg-white/10 text-text-secondary hover:border-white/38 hover:bg-white/18 hover:text-text-primary active:bg-white/24",
       },
       size: {
-        /* Standard 44px touch-safe buttons across desktop & mobile; sm 36px for compact inline tables */
-        sm: "h-9 min-h-9 px-3 text-sm [&_svg:not([class*='size-'])]:size-4",
-        md: "h-11 min-h-11 px-4 text-sm [&_svg:not([class*='size-'])]:size-5",
+        /* WHAT: Mobile-first touch targets (44px sm / 48px md on phones; compact 36px/44px on sm+). RISK: Low. */
+        sm: "min-h-11 px-3.5 text-sm sm:h-9 sm:min-h-9 sm:px-3 [&_svg:not([class*='size-'])]:size-4",
+        md: "min-h-12 px-5 text-sm sm:h-11 sm:min-h-11 sm:px-4 [&_svg:not([class*='size-'])]:size-5",
         lg: "h-12 min-h-12 px-6 text-body-md [&_svg:not([class*='size-'])]:size-5",
       },
     },

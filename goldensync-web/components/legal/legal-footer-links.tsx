@@ -35,7 +35,7 @@ export function LegalFooterLinks({
       >
         <Link
           href="/privacy"
-          className="underline-offset-2 hover:text-text-secondary hover:underline"
+          className="inline-flex min-h-11 items-center px-2 py-2 underline-offset-2 hover:text-text-secondary hover:underline"
         >
           Privacy Notice
         </Link>
@@ -44,7 +44,7 @@ export function LegalFooterLinks({
         </span>
         <Link
           href="/terms"
-          className="underline-offset-2 hover:text-text-secondary hover:underline"
+          className="inline-flex min-h-11 items-center px-2 py-2 underline-offset-2 hover:text-text-secondary hover:underline"
         >
           Terms of Use
         </Link>

@@ -43,6 +43,14 @@ const files = [
   "2026-11-29-schedule-class-color-key.sql",
   // WHAT: Consent fields, ConsentRecord, SecurityIncident, syllabus attribution columns.
   "2026-11-29-legal-consent-and-incidents.sql",
+  // WHAT: Student attendance tracking table (AttendanceRecord + AttendanceStatus enum).
+  "011-attendance-tables.sql",
+  // WHAT: Subject.fieldOfStudy (MAJOR | MINOR) for the subject card Field of Study row.
+  "2026-12-04-subject-field-of-study.sql",
+  // WHAT: AttendanceEvent table for the /attendance Event Tracker card.
+  "2026-12-04-attendance-events.sql",
+  // WHAT: Optional per-subject maxAllowedAbsences (1..30) for Attendance tracking.
+  "2026-12-04-subject-max-absences.sql",
 ];
 
 const client = new pg.Client({

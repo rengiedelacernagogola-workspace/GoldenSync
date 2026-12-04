@@ -682,7 +682,7 @@ export function SubjectNotesPanel({
                                 className="flex size-11 items-center justify-center rounded-sm text-status-error outline-none hover:bg-bg-muted sm:size-8"
                                 onClick={() => setPendingDelete(note)}
                               >
-                                <Trash2 className="size-3.5" aria-hidden />
+                                <Trash2 className="size-3.5 text-status-error" aria-hidden />
                               </button>
                             </div>
                           ) : null}

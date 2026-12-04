@@ -727,31 +727,15 @@ export function AddSubjectModal({
     <>
     <div data-slot="gs-add-subject-modal" className="fixed inset-0 z-50">
       <Backdrop onDismiss={onClose} />
-      {/* WHAT: Fluid Add Subject — Figma 960 cap on desktop; full-bleed Mobile under 640px. EDIT: --gs-modal-wide-max. RISK: Low */}
-      <div
-        className={
-          isNarrow
-            ? "pointer-events-none absolute inset-0 flex items-stretch justify-stretch p-0"
-            : "pointer-events-none absolute inset-0 flex items-center justify-center p-space-4"
-        }
-      >
-        <div
-          className={
-            isNarrow
-              ? "pointer-events-auto flex h-full w-full max-w-none flex-col"
-              : "pointer-events-auto w-full max-w-[min(100%,var(--gs-modal-wide-max))]"
-          }
-        >
+      {/* WHAT: Floating glass Add Subject modal on both phone and desktop. EDIT: --gs-modal-wide-max. RISK: Low */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-3 sm:p-4">
+        <div className="pointer-events-auto flex max-h-[min(92dvh,820px)] w-full max-w-[min(100%,var(--gs-modal-wide-max))] flex-col">
           <Modal
             variant={isNarrow ? "Mobile" : "Desktop"}
             title="Add Subject"
             hasDescription={false}
             onClose={onClose}
-            className={
-              isNarrow
-                ? "h-full max-h-none w-full max-w-none"
-                : "w-full max-w-[min(100%,var(--gs-modal-wide-max))]"
-            }
+            className="max-h-full w-full max-w-[min(100%,var(--gs-modal-wide-max))]"
             footer={
               viewPhase === "upload" && tab === "Upload" ? (
                 <>

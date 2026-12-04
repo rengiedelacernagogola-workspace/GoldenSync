@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 // EDIT: Adjust --glass-input-bg or --glass-input-border in globals.css to lighten/darken all inputs. RISK: Low
 const inputShellVariants = cva(
   [
-    "flex w-full min-w-0 items-center gap-space-2 overflow-hidden rounded-[14px]",
+    "flex w-full min-w-0 items-center gap-space-2 overflow-hidden rounded-[12px]",
     "px-space-3",
     "border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] text-white",
     "transition-[border-color,box-shadow,background-color,opacity] duration-150 ease-out",
@@ -43,9 +43,9 @@ const inputShellVariants = cva(
   {
     variants: {
       size: {
-        Desktop: "h-12 min-h-12",
-        Mobile: "h-12 min-h-12",
-        Compact: "h-12 min-h-12 px-3",
+        Desktop: "h-10 min-h-10",
+        Mobile: "h-11 min-h-11",
+        Compact: "h-9 min-h-9 px-3",
       },
     },
     defaultVariants: {
@@ -124,11 +124,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             disabled={disabled}
             aria-invalid={invalid || undefined}
             className={cn(
-              "min-w-0 flex-1 bg-transparent text-white outline-none",
-              "placeholder:text-white/60",
+              "min-w-0 flex-1 bg-transparent text-white outline-none [color-scheme:dark]",
+              "placeholder:text-white/55",
               "disabled:cursor-not-allowed",
               "file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-white",
-              "text-base antialiased placeholder:text-base",
+              size === "Compact"
+                ? "text-ui antialiased placeholder:text-ui"
+                : "text-base antialiased placeholder:text-base",
             )}
             {...props}
           />

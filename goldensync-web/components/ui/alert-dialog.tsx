@@ -39,7 +39,7 @@ function AlertDialogBackdrop({
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-backdrop"
       className={cn(
-        "fixed inset-0 z-[120] bg-[rgba(0,0,0,0.55)] backdrop-blur-sm",
+        "gs-overlay-backdrop fixed inset-0 z-[120]",
         "transition-opacity duration-150 ease-out motion-reduce:transition-none",
         "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
         className,
@@ -65,7 +65,7 @@ function AlertDialogContent({
   return (
     <AlertDialogPortal>
       <AlertDialogBackdrop />
-      <div className="pointer-events-none fixed inset-0 z-[121] flex items-center justify-center p-4">
+      <div className="gs-safe-modal pointer-events-none fixed inset-0 z-[121] flex items-center justify-center">
         <AlertDialogPrimitive.Popup
           data-slot="alert-dialog-content"
           data-size={size}
@@ -284,7 +284,7 @@ function DeleteConfirmDialog({
         <AlertDialogHeader>
           {showIcon ? (
             <AlertDialogMedia>
-              <Trash2 className="size-4" aria-hidden />
+              <Trash2 className="size-4 text-status-error" aria-hidden />
             </AlertDialogMedia>
           ) : null}
           <AlertDialogTitle>{title}</AlertDialogTitle>

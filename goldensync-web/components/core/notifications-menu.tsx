@@ -314,7 +314,7 @@ export function NotificationsMenu({
                           }}
                           className="shrink-0 self-start text-text-muted opacity-100 hover:text-status-error sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:focus-visible:opacity-100 disabled:opacity-40"
                         >
-                          <Trash2 className="size-6" aria-hidden />
+                          <Trash2 className="size-6 text-status-error" aria-hidden />
                         </Button>
                       </li>
                     ))

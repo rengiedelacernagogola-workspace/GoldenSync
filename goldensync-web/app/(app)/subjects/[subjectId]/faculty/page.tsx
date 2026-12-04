@@ -16,6 +16,7 @@ import {
   AppShell,
   Banner,
   MobileDrawer,
+  PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
 import { FacultyPanel } from "@/components/features/faculty/faculty-panel";
@@ -104,8 +105,10 @@ function FacultyBody() {
           onMenuClick: () => setDrawerOpen(true),
         }}
       >
-        {gate === "loading" ? (
-          <p className="text-body-sm text-text-muted">Loading…</p>
+        {gate === "loading" || (!blocked && !forceEmpty && !subject.ready) ? (
+          <div className="flex min-h-[55dvh] w-full flex-1 items-center justify-center">
+            <PageLoader label="Loading faculty…" />
+          </div>
         ) : blocked ? (
           <AccountContentEmpty kind={gate} />
         ) : (

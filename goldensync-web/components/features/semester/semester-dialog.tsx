@@ -12,12 +12,21 @@
  */
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 
 import { useAuth } from "@clerk/nextjs";
 
 import { Banner } from "@/components/core/banner";
 import { Button } from "@/components/core/button";
 import { FormField } from "@/components/core/form-field";
+import { Modal } from "@/components/core/modal";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useLiveData } from "@/hooks/use-live-data";
 import { ApiClientError } from "@/lib/api/client";
 import {
@@ -35,8 +44,8 @@ import {
   YEAR_LEVEL_MIN,
   yearLevelName,
 } from "@/lib/domain/semester-year";
-import { compactSelectClass } from "@/lib/ui/compact-field";
 import { cn } from "@/lib/utils";
+import { getSequentialLocks } from "@/lib/validation/sequential-form";
 import { useProtoActions } from "@/state";
 
 export interface SemesterCreatePanelProps {
@@ -153,31 +162,64 @@ export function SemesterCreatePanel({
     onClose?.();
   }
 
-  /** WHAT: Shared compact select matching core 48px Input height. */
-  const selectClass = compactSelectClass;
+  if (typeof document === "undefined") return null;
 
-  return (
+  const semLocks = getSequentialLocks([
+    { key: "label", label: "Semester label", valid: label.trim().length > 0 },
+    {
+      key: "yearLevel",
+      label: "Year level",
+      valid: yearLevel >= YEAR_LEVEL_MIN && yearLevel <= YEAR_LEVEL_MAX,
+    },
+    {
+      key: "startDate",
+      label: "Start date",
+      valid: Boolean(parseSemesterDate(startDate)),
+    },
+    {
+      key: "endDate",
+      label: "End date",
+      valid: Boolean(parseSemesterDate(endDate)),
+    },
+  ] as const);
+
+  return createPortal(
     <div
       data-slot="gs-semester-create-panel"
-      role="dialog"
-      aria-label="New semester"
-      className={cn(
-        "gs-glass gs-glass-overlay flex max-h-[min(70vh,560px)] w-[min(100vw-1.5rem,360px)] flex-col",
-        "overflow-hidden rounded-[24px] p-space-4 sm:p-space-6",
-        className,
-      )}
+      className="gs-overlay-backdrop fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto p-3 sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose?.();
+      }}
     >
-      <div className="flex shrink-0 items-center justify-between gap-space-2 border-b border-border-subtle px-space-3 py-space-2">
-        <h2 className="text-ui font-semibold text-text-primary">
-          New semester
-        </h2>
-        <Button variant="Ghost" size="sm" onClick={onClose} aria-label="Close">
-          Cancel
-        </Button>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-space-3 py-space-3">
-        <div className="flex w-full flex-col gap-space-3">
+      <Modal
+        title="New semester"
+        description="Set your semester label, year level, and dates."
+        onClose={() => {
+          if (!saving) onClose?.();
+        }}
+        className={cn("max-w-md", className)}
+        footer={
+          <>
+            <Button
+              variant="Secondary"
+              size="md"
+              disabled={saving}
+              onClick={onClose}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="Primary"
+              size="md"
+              onClick={() => void handleCreate()}
+              disabled={saving}
+            >
+              {saving ? "Creating…" : "Create semester"}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex w-full flex-col gap-3.5">
           {fieldError ? (
             <Banner
               variant="Error"
@@ -205,37 +247,40 @@ export function SemesterCreatePanel({
               onChange: (e) => setLabel(e.target.value),
             }}
           />
-          <div className="flex w-full min-w-0 flex-col items-start gap-space-1">
-            <div className={cn("flex w-full items-start gap-0.5", labelClass)}>
+          <div className="flex w-full min-w-0 flex-col items-start gap-1.5">
+            <div className={cn("flex w-full items-start gap-1", labelClass)}>
               <label htmlFor="gs-semester-year-level">Year level</label>
-              <span className="text-status-error" aria-hidden>
+              <span className="text-[#f87171]" aria-hidden>
                 *
               </span>
             </div>
-            <div className="relative w-full min-w-0">
-              <select
+            <Select
+              value={String(yearLevel)}
+              disabled={semLocks.disabled.yearLevel}
+              onValueChange={(v) => {
+                if (v != null) setYearLevel(Number(v));
+              }}
+            >
+              <SelectTrigger
                 id="gs-semester-year-level"
-                value={yearLevel}
-                onChange={(e) => setYearLevel(Number(e.target.value))}
-                className={selectClass}
+                title={semLocks.reason.yearLevel}
+                className="gs-float-btn h-9 min-h-9 w-full rounded-[12px] bg-white/[0.06] px-3 text-ui font-medium text-text-primary focus-visible:border-brand-gold/55 disabled:cursor-not-allowed disabled:opacity-45"
               >
+                <SelectValue>{yearLevelName(yearLevel)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
                 {Array.from(
                   { length: YEAR_LEVEL_MAX - YEAR_LEVEL_MIN + 1 },
                   (_, i) => YEAR_LEVEL_MIN + i,
                 ).map((n) => (
-                  <option key={n} value={n}>
+                  <SelectItem key={n} value={String(n)}>
                     {yearLevelName(n)}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </div>
+              </SelectContent>
+            </Select>
           </div>
-          {/*
-           * WHAT: Date fields — hint in trailing slot to the RIGHT of the native calendar
-           * so the picker icon and date text do not collide with the guide chip.
-           */}
-          {/* Stacked — panel is ~360px; side-by-side date inputs clip the year + calendar. */}
-          <div className="grid grid-cols-1 gap-space-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField
               label="Start date"
               required
@@ -243,6 +288,8 @@ export function SemesterCreatePanel({
               className="[&_[data-slot=gs-input]]:min-w-0 [&_[data-slot=gs-input]]:pr-1"
               inputProps={{
                 type: "date",
+                disabled: semLocks.disabled.startDate,
+                tooltip: semLocks.reason.startDate,
                 value: startDate,
                 onChange: (e) => setStartDate(e.target.value),
               }}
@@ -254,28 +301,17 @@ export function SemesterCreatePanel({
               className="[&_[data-slot=gs-input]]:min-w-0 [&_[data-slot=gs-input]]:pr-1"
               inputProps={{
                 type: "date",
+                disabled: semLocks.disabled.endDate,
+                tooltip: semLocks.reason.endDate,
                 value: endDate,
                 onChange: (e) => setEndDate(e.target.value),
               }}
             />
           </div>
         </div>
-      </div>
-
-      <div className="flex shrink-0 justify-end gap-space-2 border-t border-border-subtle px-space-3 py-space-2">
-        <Button variant="Secondary" size="sm" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button
-          variant="Primary"
-          size="sm"
-          onClick={() => void handleCreate()}
-          disabled={saving}
-        >
-          {saving ? "Creating…" : "Create semester"}
-        </Button>
-      </div>
-    </div>
+      </Modal>
+    </div>,
+    document.body,
   );
 }
 

@@ -32,6 +32,8 @@ export interface ModalProps extends React.HTMLAttributes<HTMLDivElement> {
    * SCREEN: e.g. Cancel + Save on Add Class.
    */
   headerActions?: React.ReactNode;
+  /** Center the modal title and description horizontally in the header. */
+  centerHeader?: boolean;
   onClose?: () => void;
 }
 
@@ -40,17 +42,19 @@ export function Modal({
   className,
   variant = "Desktop",
   title = "Dialog title",
-  description = "Short description of what this dialog does.",
+  description,
   hasDescription = true,
   hasFooter = true,
   hasTertiary = false,
   footer,
   headerActions,
+  centerHeader,
   onClose,
   children,
   ...props
 }: ModalProps) {
   const isMobile = variant === "Mobile";
+  const isCentered = centerHeader ?? !headerActions;
   const titleId = React.useId();
 
   return (
@@ -61,11 +65,11 @@ export function Modal({
       data-slot="gs-modal"
       data-variant={variant}
       className={cn(
-        "gs-glass gs-glass-overlay relative z-50 flex flex-col items-start overflow-hidden gs-overlay-in",
-        /* WHAT: Fluid under Figma caps — full width until drawer/modal max. EDIT: --gs-drawer-max / --gs-modal-max in globals.css. RISK: Low */
+        "gs-glass gs-glass-overlay relative z-50 flex max-h-[min(90dvh,760px)] w-full flex-col items-start overflow-hidden rounded-[24px] gs-overlay-in",
+        /* WHAT: Fluid under Figma caps — full width until drawer/modal max; bounded height so header & footer stay visible and body scrolls on phone. RISK: Low */
         isMobile
-          ? "h-full w-full max-w-[min(100%,var(--gs-drawer-max))] rounded-none border-0"
-          : "w-full max-w-[min(100%,var(--gs-modal-max))] rounded-[24px]",
+          ? "gs-safe-modal max-w-[min(100%,var(--gs-modal-max))]"
+          : "max-w-[min(100%,var(--gs-modal-max))]",
         className,
       )}
       {...props}
@@ -74,25 +78,41 @@ export function Modal({
       <div
         data-slot="gs-modal-header"
         className={cn(
-          "relative flex w-full shrink-0 items-center justify-between gap-3 border-b border-border-subtle",
-          isMobile ? "p-4" : "p-4 sm:p-6",
+          "relative flex w-full shrink-0 items-center gap-3 border-b border-border-subtle",
+          isCentered ? "justify-center" : "justify-between",
+          isMobile ? "px-4 py-3" : "px-4 py-3 sm:px-5 sm:py-3.5",
         )}
       >
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 flex-col gap-0.5",
+            isCentered
+              ? headerActions
+                ? "items-center px-20 text-center"
+                : "items-center px-11 text-center"
+              : "items-start",
+          )}
+        >
           <h2
             id={titleId}
-            className="text-heading-md text-text-primary"
+            className="text-heading-md font-semibold text-text-primary"
           >
             {title}
           </h2>
-          {hasDescription ? (
-            <p className="w-full text-ui-sm text-text-muted">{description}</p>
+          {hasDescription && description ? (
+            <p className="w-full text-caption text-text-secondary">
+              {description}
+            </p>
           ) : null}
         </div>
         {/* WHAT: Header action buttons (e.g., Delete) and Close X share the same 44px height and 12px gap. RISK: Low. */}
         <div
           data-slot="gs-modal-header-actions"
-          className="flex shrink-0 items-center gap-3"
+          className={cn(
+            "flex shrink-0 items-center gap-2",
+            isCentered &&
+              "absolute right-4 top-1/2 -translate-y-1/2 sm:right-5",
+          )}
         >
           {headerActions}
           <Button
@@ -110,8 +130,8 @@ export function Modal({
       <div
         data-slot="gs-modal-body"
         className={cn(
-          "relative min-h-0 w-full flex-1 overflow-x-clip overflow-y-auto",
-          isMobile ? "p-4" : "p-4 sm:p-6",
+          "relative min-h-0 w-full flex-1 overflow-x-clip overflow-y-auto overscroll-contain",
+          isMobile ? "p-3.5" : "p-4 sm:p-5",
         )}
       >
         {children ?? (
@@ -126,9 +146,7 @@ export function Modal({
           data-slot="gs-modal-footer"
           className={cn(
             "relative flex w-full shrink-0 border-t border-border-subtle",
-            isMobile
-              ? "flex-col items-stretch gap-space-3 px-space-4 pt-space-4 pb-space-6"
-              : "items-center justify-end gap-space-3 px-space-6 py-space-4",
+            "flex-row items-center justify-end gap-2.5 px-4 py-3 sm:gap-3 sm:px-5 sm:py-3.5 [&>button]:flex-1 sm:[&>button]:flex-none",
           )}
         >
           {footer ?? (

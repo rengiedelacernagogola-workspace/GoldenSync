@@ -18,6 +18,7 @@ import {
   Card,
   Input,
   MobileDrawer,
+  PageLoader,
   Textarea,
   type SidebarActiveId,
 } from "@/components/core";
@@ -251,6 +252,11 @@ function NotesBody() {
           onMenuClick: () => setDrawerOpen(true),
         }}
       >
+        {gate === "loading" ? (
+          <div className="flex min-h-[55dvh] w-full flex-1 items-center justify-center">
+            <PageLoader label="Loading notes…" />
+          </div>
+        ) : (
         <div className="gs-fade-up flex w-full flex-col gap-space-6">
           {/* WHAT: Floating tinted glass context strip for Notes page. RISK: Low */}
           <div className="gs-glass rounded-[24px] px-space-4 py-space-3 sm:px-space-6 sm:py-space-4">
@@ -261,9 +267,7 @@ function NotesBody() {
             </p>
           </div>
 
-          {gate === "loading" ? (
-            <p className="text-body-sm text-text-muted">Loading…</p>
-          ) : blocked ? (
+          {blocked ? (
             <AccountContentEmpty kind={gate} />
           ) : !subjectSelected ? (
             <AccountContentEmpty kind="no-subjects" />
@@ -397,6 +401,7 @@ function NotesBody() {
             </div>
           )}
         </div>
+        )}
       </AppShell>
 
       <MobileDrawer
