@@ -17,37 +17,35 @@ import { Input as InputPrimitive } from "@base-ui/react/input";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
+import { FieldTooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
+// WHAT: Shared dark-tinted glass input box (14px corners, white text, light red #f87171 outline on error).
+// EDIT: Adjust --glass-input-bg or --glass-input-border in globals.css to lighten/darken all inputs. RISK: Low
 const inputShellVariants = cva(
   [
-    "flex w-full min-w-0 items-center gap-space-2 overflow-hidden rounded-md",
+    "flex w-full min-w-0 items-center gap-space-2 overflow-hidden rounded-[14px]",
     "px-space-3",
-    "border",
-    "transition-[border-color,box-shadow,opacity] duration-150 ease-out",
-    /* Focus / Active (DEC-028: Active = Focus while typing) */
-    "focus-within:border-2 focus-within:border-border-focus",
+    "border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] text-white",
+    "transition-[border-color,box-shadow,background-color,opacity] duration-150 ease-out",
+    "hover:border-white/40 hover:bg-[var(--glass-input-bg-hover)]",
+    /* Focus / Active — crisp 2px focus outline */
+    "focus-within:border-border-focus focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-border-focus",
     "focus-within:shadow-[0_0_0_3px_var(--focus-ring-glow)]",
-    /* Error wins over hover/focus border color */
-    "has-[[data-slot=gs-input][aria-invalid=true]]:border-status-error",
-    "has-[[data-slot=gs-input][aria-invalid=true]]:shadow-[0_0_0_3px_var(--error-ring-glow)]",
-    "has-[[data-slot=gs-input][aria-invalid=true]]:focus-within:border-status-error",
+    /* Error wins over hover/focus border color — light red outline */
+    "has-[[data-slot=gs-input][aria-invalid=true]]:border-[#f87171]",
+    "has-[[data-slot=gs-input][aria-invalid=true]]:shadow-[0_0_0_3px_rgba(248,113,113,0.32)]",
+    "has-[[data-slot=gs-input][aria-invalid=true]]:focus-within:border-[#f87171]",
+    "has-[[data-slot=gs-input][aria-invalid=true]]:focus-within:outline-[#f87171]",
     "has-[[data-slot=gs-input]:disabled]:pointer-events-none",
     "has-[[data-slot=gs-input]:disabled]:opacity-50",
   ].join(" "),
   {
     variants: {
       size: {
-        /* Solid shell — larger touch targets when explicitly requested */
-        Desktop:
-          "min-h-10 border-[var(--brand-gray-400)] bg-bg-elevated hover:border-border-strong",
-        Mobile:
-          "min-h-11 border-[var(--brand-gray-400)] bg-bg-elevated hover:border-border-strong",
-        /* Default — white fill, gray-400 border; 16px field text */
-        Compact: cn(
-          "min-h-10 border-[var(--brand-gray-400)] bg-bg-elevated px-space-3",
-          "shadow-[0_1px_2px_color-mix(in_srgb,var(--brand-emerald)_8%,transparent)]",
-        ),
+        Desktop: "h-12 min-h-12",
+        Mobile: "h-12 min-h-12",
+        Compact: "h-12 min-h-12 px-3",
       },
     },
     defaultVariants: {
@@ -72,6 +70,8 @@ export interface InputProps
   trailingIcon?: React.ReactNode;
   /** Sets aria-invalid for Error state styling. */
   invalid?: boolean;
+  /** Optional override for the compact floating glass tooltip text (defaults to title / aria-label / placeholder). */
+  tooltip?: string | null;
 }
 
 /**
@@ -88,50 +88,61 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       trailingIcon,
       invalid = false,
       disabled,
+      tooltip,
+      title,
       ...props
     },
     ref,
   ) {
+    // WHAT: Auto-resolve compact floating glass tooltip text for every core Input across all screens.
+    // HOW: Uses explicit tooltip prop, else title, aria-label, or placeholder; suppresses native browser title popup. RISK: Low
+    const resolvedTooltip =
+      tooltip === null
+        ? null
+        : (tooltip ?? title ?? props["aria-label"] ?? props.placeholder);
+
     return (
-      <div
-        data-slot="gs-input-shell"
-        data-size={size}
-        className={cn(inputShellVariants({ size }), className)}
-      >
-        {hasLeadingIcon && leadingIcon ? (
-          <span
-            className="pointer-events-none size-4 shrink-0 text-text-muted [&_svg]:size-4"
-            aria-hidden
-            data-slot="gs-input-leading"
-          >
-            {leadingIcon}
-          </span>
-        ) : null}
-        <InputPrimitive
-          ref={ref}
-          data-slot="gs-input"
+      <FieldTooltip tip={resolvedTooltip}>
+        <div
+          data-slot="gs-input-shell"
           data-size={size}
-          disabled={disabled}
-          aria-invalid={invalid || undefined}
-          className={cn(
-            "min-w-0 flex-1 bg-transparent text-text-primary outline-none",
-            "placeholder:text-text-muted",
-            "disabled:cursor-not-allowed",
-            "file:border-0 file:bg-transparent file:text-ui file:font-medium file:text-text-primary",
-            "text-base antialiased placeholder:text-base",
-          )}
-          {...props}
-        />
-        {hasTrailingIcon && trailingIcon ? (
-          <span
-            /* size-auto so text FieldHints fit; icons still sized via [&_svg] */
-            className="flex shrink-0 items-center justify-center text-text-muted [&_svg]:size-4"
-            data-slot="gs-input-trailing"
-          >
-            {trailingIcon}
-          </span>
-        ) : null}
-      </div>
+          className={cn(inputShellVariants({ size }), className)}
+        >
+          {hasLeadingIcon && leadingIcon ? (
+            <span
+              className="pointer-events-none size-4 shrink-0 text-text-muted [&_svg]:size-4"
+              aria-hidden
+              data-slot="gs-input-leading"
+            >
+              {leadingIcon}
+            </span>
+          ) : null}
+          <InputPrimitive
+            ref={ref}
+            data-slot="gs-input"
+            data-size={size}
+            disabled={disabled}
+            aria-invalid={invalid || undefined}
+            className={cn(
+              "min-w-0 flex-1 bg-transparent text-white outline-none",
+              "placeholder:text-white/60",
+              "disabled:cursor-not-allowed",
+              "file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-white",
+              "text-base antialiased placeholder:text-base",
+            )}
+            {...props}
+          />
+          {hasTrailingIcon && trailingIcon ? (
+            <span
+              /* size-auto so text FieldHints fit; icons still sized via [&_svg] */
+              className="flex shrink-0 items-center justify-center text-text-muted [&_svg]:size-4"
+              data-slot="gs-input-trailing"
+            >
+              {trailingIcon}
+            </span>
+          ) : null}
+        </div>
+      </FieldTooltip>
     );
   },
 );

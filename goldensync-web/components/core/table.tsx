@@ -26,7 +26,7 @@ export function Table({ className, header, children, ...props }: TableProps) {
       data-slot="gs-table"
       role="table"
       className={cn(
-        "glass-sm relative flex w-full flex-col items-start overflow-x-auto rounded-lg",
+        "gs-glass relative flex w-full flex-col items-start overflow-x-auto rounded-[24px] p-space-4 sm:p-space-6",
         className,
       )}
       {...props}

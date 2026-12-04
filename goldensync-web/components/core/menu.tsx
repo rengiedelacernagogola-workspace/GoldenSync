@@ -32,8 +32,7 @@ export function Menu({
       aria-label={ariaLabel}
       data-slot="gs-menu"
       className={cn(
-        "flex min-w-[200px] flex-col gap-space-1 rounded-lg border border-border-strong",
-        "bg-bg-overlay p-space-1 shadow-hover",
+        "gs-glass gs-glass-overlay flex min-w-[200px] flex-col gap-space-1 rounded-[24px] p-space-4 sm:p-space-6",
         className,
       )}
       {...props}

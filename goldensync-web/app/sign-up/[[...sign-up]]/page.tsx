@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 
 import { SignUpCard } from "@/components/auth/sign-up-card";
+import { PageLoader } from "@/components/ui/peg-top-loader";
 import { LegalFooterLinks } from "@/components/legal/legal-footer-links";
 
 /**
@@ -17,7 +18,7 @@ export default function SignUpPage() {
       <div className="flex w-full min-w-0 flex-1 items-center justify-center px-space-4 py-space-8 sm:px-space-8 sm:py-space-10">
         <Suspense
           fallback={
-            <p className="text-body-sm text-text-muted">Loading sign up…</p>
+            <PageLoader label="Loading sign up…" className="min-h-[260px]" />
           }
         >
           <div className="flex w-full max-w-md flex-col gap-space-4">

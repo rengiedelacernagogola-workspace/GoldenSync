@@ -14,6 +14,7 @@
 import * as React from "react";
 
 import { Button } from "@/components/core";
+import { toast } from "@/components/ui/toast";
 import { CoAssessmentTable } from "@/components/features/calculator/co-assessment-table";
 import { GradeEquivalentTable } from "@/components/features/calculator/grade-equivalent-table";
 import { GradeStatusTable } from "@/components/features/calculator/grade-status-table";
@@ -133,6 +134,12 @@ export function GradingTemplatePanel({
     /* Keep loaded baseline so Save stays off when already at default. */
     setSaved(false);
     setError(null);
+    /* WHAT: Notify user that default grading template values were loaded. RISK: Low */
+    toast.add({
+      title: "Defaults loaded",
+      description: "Click Save Template to apply the default grading breakdown.",
+      type: "info",
+    });
   }
 
   async function handleSave() {
@@ -146,12 +153,23 @@ export function GradingTemplatePanel({
       setDoc(payload);
       setBaseline(JSON.stringify(payload));
       setSaved(true);
+      /* WHAT: Confirm grading template save with a floating glass toast. RISK: Low */
+      toast.add({
+        title: "Grading template saved",
+        description: "Your updated grading breakdown is now active.",
+        type: "success",
+      });
     } catch (err) {
-      setError(
+      const msg =
         err instanceof ApiClientError
           ? err.message
-          : "Could not save grading template.",
-      );
+          : "Could not save grading template.";
+      setError(msg);
+      toast.add({
+        title: "Could not save template",
+        description: msg,
+        type: "error",
+      });
     } finally {
       setSaving(false);
     }
@@ -159,7 +177,8 @@ export function GradingTemplatePanel({
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-space-6">
-      <div className="flex flex-col gap-space-2 sm:flex-row sm:items-center sm:justify-between">
+      {/* WHAT: Floating tinted glass header for Grading System Breakdown title, subtitle, and actions. RISK: Low */}
+      <div className="gs-glass flex flex-col gap-space-3 rounded-[24px] p-space-4 sm:flex-row sm:items-center sm:justify-between sm:p-space-6">
         <div>
           <p className="text-body-sm text-text-secondary">
             Grading System Breakdown

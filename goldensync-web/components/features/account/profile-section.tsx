@@ -15,6 +15,7 @@ import { UserProfile, useUser } from "@clerk/nextjs";
 import * as React from "react";
 
 import { Button, Input } from "@/components/core";
+import { birthdaySchema } from "@/lib/validation/account";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 
 function birthdayFromMetadata(raw: unknown): string {
@@ -58,6 +59,13 @@ export function ProfileSection() {
 
   async function saveBirthday() {
     if (!user) return;
+    // HOW: Same birthdaySchema as lib/validation/account.ts; the first message is shown.
+    const check = birthdaySchema.safeParse(birthday);
+    if (!check.success) {
+      setError(check.error.issues[0]?.message ?? "Use a valid date.");
+      setMessage(null);
+      return;
+    }
     setSaving(true);
     setError(null);
     setMessage(null);

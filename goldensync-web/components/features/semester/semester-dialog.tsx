@@ -49,18 +49,6 @@ export interface SemesterCreatePanelProps {
 /** WHAT: Compact label for native year-level select. */
 const labelClass = "text-ui text-text-secondary";
 
-/** WHAT: Right-side guide chip (semester panel only). */
-function FieldHint({ children }: { children: React.ReactNode }) {
-  return (
-    <span
-      data-slot="gs-semester-field-hint"
-      className="pointer-events-none select-none text-ui-sm uppercase tracking-wide text-text-muted"
-    >
-      {children}
-    </span>
-  );
-}
-
 function defaultStartDate(): string {
   const d = new Date();
   return d.toISOString().slice(0, 10);
@@ -165,8 +153,8 @@ export function SemesterCreatePanel({
     onClose?.();
   }
 
-  /** WHAT: Shared compact select + room for absolute FieldHint. */
-  const selectClass = cn(compactSelectClass, "pr-14");
+  /** WHAT: Shared compact select matching core 48px Input height. */
+  const selectClass = compactSelectClass;
 
   return (
     <div
@@ -174,8 +162,8 @@ export function SemesterCreatePanel({
       role="dialog"
       aria-label="New semester"
       className={cn(
-        "flex max-h-[min(70vh,560px)] w-[min(100vw-1.5rem,360px)] flex-col",
-        "overflow-hidden rounded-md border border-border-subtle bg-bg-elevated/95 shadow-[0_1px_2px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.18)]",
+        "gs-glass gs-glass-overlay flex max-h-[min(70vh,560px)] w-[min(100vw-1.5rem,360px)] flex-col",
+        "overflow-hidden rounded-[24px] p-space-4 sm:p-space-6",
         className,
       )}
     >
@@ -215,8 +203,6 @@ export function SemesterCreatePanel({
               maxLength: 80,
               placeholder: FIELD_PLACEHOLDERS.semesterLabel,
               onChange: (e) => setLabel(e.target.value),
-              hasTrailingIcon: true,
-              trailingIcon: <FieldHint>Label</FieldHint>,
             }}
           />
           <div className="flex w-full min-w-0 flex-col items-start gap-space-1">
@@ -242,9 +228,6 @@ export function SemesterCreatePanel({
                   </option>
                 ))}
               </select>
-              <span className="pointer-events-none absolute top-1/2 right-space-2 -translate-y-1/2">
-                <FieldHint>Year</FieldHint>
-              </span>
             </div>
           </div>
           {/*
@@ -262,8 +245,6 @@ export function SemesterCreatePanel({
                 type: "date",
                 value: startDate,
                 onChange: (e) => setStartDate(e.target.value),
-                hasTrailingIcon: true,
-                trailingIcon: <FieldHint>Start</FieldHint>,
               }}
             />
             <FormField
@@ -275,8 +256,6 @@ export function SemesterCreatePanel({
                 type: "date",
                 value: endDate,
                 onChange: (e) => setEndDate(e.target.value),
-                hasTrailingIcon: true,
-                trailingIcon: <FieldHint>End</FieldHint>,
               }}
             />
           </div>

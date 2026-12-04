@@ -21,39 +21,41 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+// WHAT: Shared glass button styles (14px rounded corners, 44px height, 20px centered icons, no vertical hover shift).
+// EDIT: Change Primary/Secondary/Ghost/Destructive/IconOnly colors here to update all buttons app-wide. RISK: Low
 const buttonVariants = cva(
   [
-    "inline-flex shrink-0 items-center justify-center gap-space-1.5 text-center",
-    "rounded-md font-medium whitespace-nowrap",
+    "inline-flex shrink-0 items-center justify-center gap-2 text-center",
+    "rounded-[14px] font-medium whitespace-nowrap",
     "transition-[background-color,border-color,opacity,box-shadow] duration-150 ease-out",
     "outline-none select-none",
-    "focus-visible:focus-ring",
-    "disabled:pointer-events-none disabled:opacity-40",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
+    "disabled:pointer-events-none disabled:opacity-45",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
   ].join(" "),
   {
     variants: {
       variant: {
-        /* Primary — green-700 / white; hover green-800; pressed emerald */
+        /* Primary — solid high-contrast brand green with glass highlight so it stands out */
         Primary:
-          "border border-accent-primary bg-accent-primary text-text-inverse shadow-[0_1px_2px_color-mix(in_srgb,var(--brand-emerald)_20%,transparent)] hover:bg-accent-primary-hover hover:border-accent-primary-hover active:bg-accent-primary-pressed active:border-accent-primary-pressed",
-        /* Secondary — white, green-700 border, emerald text; hover green-50 */
+          "border border-white/30 bg-accent-primary text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.35),0_6px_18px_rgba(0,0,0,0.28)] hover:bg-accent-primary-hover hover:border-white/45 active:bg-accent-primary-pressed",
+        /* Secondary — tinted glass control (plain tint, no nested blur) */
         Secondary:
-          "border border-accent-primary bg-bg-elevated text-text-primary shadow-[0_1px_2px_color-mix(in_srgb,var(--brand-emerald)_12%,transparent)] hover:bg-brand-green-50 hover:border-accent-primary active:bg-brand-green-50",
+          "border border-white/25 bg-white/12 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_12px_rgba(0,0,0,0.2)] hover:bg-white/20 hover:border-white/40 active:bg-white/25",
         /* Low-emphasis chrome */
         Ghost:
-          "border border-transparent bg-transparent text-text-secondary hover:border-border-subtle hover:bg-surface-glass hover:text-text-primary active:bg-surface-glass-md",
-        /* Destructive — red kept (approved exception) */
+          "border border-transparent bg-transparent text-text-secondary hover:border-white/18 hover:bg-white/10 hover:text-text-primary active:bg-white/16",
+        /* Destructive — light red outline + tint */
         Destructive:
-          "border border-status-error bg-transparent text-status-error hover:bg-tint-error-bg active:bg-tint-error-hover",
+          "border border-[#f87171]/70 bg-[#f87171]/15 text-[#fecaca] hover:bg-[#f87171]/25 hover:border-[#f87171] active:bg-[#f87171]/35",
         IconOnly:
-          "border border-border-default bg-bg-subtle text-text-secondary hover:border-border-strong hover:bg-bg-muted hover:text-text-primary",
+          "border border-white/22 bg-white/10 text-text-secondary hover:border-white/38 hover:bg-white/18 hover:text-text-primary active:bg-white/24",
       },
       size: {
-        /* Desktop small 32; default 40; large/touch primary 48 */
-        sm: "h-8 min-h-8 px-space-3 text-ui [&_svg:not([class*='size-'])]:size-4",
-        md: "h-10 min-h-10 px-space-4 text-ui [&_svg:not([class*='size-'])]:size-5 max-md:h-11 max-md:min-h-11",
-        lg: "h-12 min-h-12 px-space-6 text-body-md [&_svg:not([class*='size-'])]:size-5",
+        /* Standard 44px touch-safe buttons across desktop & mobile; sm 36px for compact inline tables */
+        sm: "h-9 min-h-9 px-3 text-sm [&_svg:not([class*='size-'])]:size-4",
+        md: "h-11 min-h-11 px-4 text-sm [&_svg:not([class*='size-'])]:size-5",
+        lg: "h-12 min-h-12 px-6 text-body-md [&_svg:not([class*='size-'])]:size-5",
       },
     },
     compoundVariants: [
@@ -61,7 +63,7 @@ const buttonVariants = cva(
         variant: "IconOnly",
         size: "md",
         className:
-          "size-11 min-h-11 min-w-11 rounded-[10px] px-0 [&_svg:not([class*='size-'])]:size-6",
+          "size-11 min-h-11 min-w-11 rounded-[14px] p-0 [&_svg]:size-5",
       },
     ],
     defaultVariants: {

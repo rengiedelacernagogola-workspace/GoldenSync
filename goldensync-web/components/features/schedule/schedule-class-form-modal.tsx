@@ -8,13 +8,17 @@
  * RISK: Medium — form UX only; server remains source of truth for overlaps.
  */
 
+import { Check } from "lucide-react";
 import * as React from "react";
 
 import { Backdrop } from "@/components/core/backdrop";
 import { Button } from "@/components/core/button";
 import { FormField } from "@/components/core/form-field";
 import { Modal } from "@/components/core/modal";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { normalizeCourseCode } from "@/lib/domain/course-code";
+import { zodFieldErrors } from "@/lib/validation/form-errors";
+import { createScheduleClassSchema } from "@/lib/validation/schedule";
 import {
   SCHEDULE_DAY_FULL,
   findOverlapConflict,
@@ -33,6 +37,8 @@ import { compactSelectClass } from "@/lib/ui/compact-field";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
+export type ScheduleClassType = "LABORATORY" | "LECTURE";
+
 export type ScheduleFormValues = {
   courseCode: string;
   courseTitle: string;
@@ -40,6 +46,7 @@ export type ScheduleFormValues = {
   startTime: string;
   endTime: string;
   location: string;
+  classType: ScheduleClassType;
   mode: ScheduleModeValue;
   colorKey: ScheduleColorKey;
 };
@@ -72,18 +79,6 @@ const EMPTY_SUBJECTS: ScheduleSubjectOption[] = [];
 
 /** WHAT: Compact label for native selects / radios (FormField labels come from core). */
 const labelClass = "text-ui text-text-secondary";
-
-/** WHAT: Right-side guide chip inside a field (schedule form only). */
-function FieldHint({ children }: { children: React.ReactNode }) {
-  return (
-    <span
-      data-slot="gs-schedule-field-hint"
-      className="pointer-events-none select-none text-ui-sm uppercase tracking-wide text-text-muted"
-    >
-      {children}
-    </span>
-  );
-}
 
 /** Colors already used by other course codes (not this one). */
 function usedColorKeysForOthers(
@@ -129,6 +124,7 @@ const emptyValues = (
   startTime: "",
   endTime: "",
   location: "",
+  classType: "LECTURE",
   mode: "FACE_TO_FACE",
   colorKey,
 });
@@ -141,6 +137,9 @@ function fromDto(row: ScheduleClassDto): ScheduleFormValues {
     startTime: row.startTime,
     endTime: row.endTime,
     location: row.location,
+    classType:
+      (row as ScheduleClassDto & { classType?: ScheduleClassType }).classType ??
+      "LECTURE",
     mode: row.mode,
     colorKey: isScheduleColorKey(row.colorKey) ? row.colorKey : "blue",
   };
@@ -293,6 +292,24 @@ export function ScheduleClassFormModal({
     if (v.startTime && v.endTime && !isEndAfterStart(v.startTime, v.endTime)) {
       errs.endTime = "End time must be later than start time.";
     }
+    // HOW: Same createScheduleClassSchema the server uses. Adds length messages; keeps messages above.
+    const schemaCheck = createScheduleClassSchema.safeParse({
+      courseCode: v.courseCode,
+      courseTitle: v.courseTitle,
+      dayOfWeek: v.dayOfWeek,
+      startTime: v.startTime,
+      endTime: v.endTime,
+      location: v.location,
+      mode: v.mode,
+      colorKey: v.colorKey,
+    });
+    if (!schemaCheck.success) {
+      for (const [key, message] of Object.entries(
+        zodFieldErrors(schemaCheck.error),
+      )) {
+        if (!(key in errs)) errs[key as keyof ScheduleFormValues] = message;
+      }
+    }
     const conflict = findOverlapConflict(
       {
         dayOfWeek: v.dayOfWeek,
@@ -334,11 +351,13 @@ export function ScheduleClassFormModal({
     );
   }, [open, mode, existing, values.courseCode]);
 
+  const [discardOpen, setDiscardOpen] = React.useState(false);
+
   const requestClose = React.useCallback(() => {
     if (saving) return;
     if (dirty) {
-      const ok = window.confirm("You have unsaved changes. Discard them?");
-      if (!ok) return;
+      setDiscardOpen(true);
+      return;
     }
     onClose();
   }, [dirty, onClose, saving]);
@@ -380,8 +399,8 @@ export function ScheduleClassFormModal({
   const show = (key: keyof ScheduleFormValues) =>
     submitted ? fieldErrors[key] : undefined;
 
-  /** WHAT: Shared compact select + room for absolute FieldHint on the right. */
-  const selectClass = cn(compactSelectClass, "pr-14");
+  /** WHAT: Shared compact select matching core 48px Input height. */
+  const selectClass = compactSelectClass;
 
   return (
     <div data-slot="gs-schedule-class-form" className="fixed inset-0 z-50">
@@ -462,9 +481,6 @@ export function ScheduleClassFormModal({
                       </option>
                     ))}
                   </select>
-                  <span className="pointer-events-none absolute top-1/2 right-space-2 -translate-y-1/2">
-                    <FieldHint>Pick</FieldHint>
-                  </span>
                 </div>
                 <p className="text-ui-sm text-text-muted">
                   Choosing a subject fills course code and title (you can still
@@ -482,8 +498,6 @@ export function ScheduleClassFormModal({
                   onChange: (e) => setField("courseCode", e.target.value),
                   placeholder: FIELD_PLACEHOLDERS.scheduleCode,
                   autoComplete: "off",
-                  hasTrailingIcon: true,
-                  trailingIcon: <FieldHint>Code</FieldHint>,
                 }}
               />
               <FormField
@@ -496,8 +510,6 @@ export function ScheduleClassFormModal({
                   onChange: (e) => setField("courseTitle", e.target.value),
                   placeholder: FIELD_PLACEHOLDERS.scheduleTitle,
                   autoComplete: "off",
-                  hasTrailingIcon: true,
-                  trailingIcon: <FieldHint>Title</FieldHint>,
                 }}
               />
 
@@ -512,7 +524,6 @@ export function ScheduleClassFormModal({
                   <span>
                     Color <span className="text-status-error">*</span>
                   </span>
-                  <FieldHint>Color</FieldHint>
                 </legend>
                 <div
                   role="listbox"
@@ -593,9 +604,6 @@ export function ScheduleClassFormModal({
                       </option>
                     ))}
                   </select>
-                  <span className="pointer-events-none absolute top-1/2 right-space-2 -translate-y-1/2">
-                    <FieldHint>Day</FieldHint>
-                  </span>
                 </div>
               </div>
 
@@ -614,8 +622,6 @@ export function ScheduleClassFormModal({
                     type: "time",
                     value: values.startTime,
                     onChange: (e) => setField("startTime", e.target.value),
-                    hasTrailingIcon: true,
-                    trailingIcon: <FieldHint>Start</FieldHint>,
                   }}
                 />
                 <FormField
@@ -628,8 +634,6 @@ export function ScheduleClassFormModal({
                     type: "time",
                     value: values.endTime,
                     onChange: (e) => setField("endTime", e.target.value),
-                    hasTrailingIcon: true,
-                    trailingIcon: <FieldHint>End</FieldHint>,
                   }}
                 />
               </div>
@@ -644,56 +648,129 @@ export function ScheduleClassFormModal({
                   onChange: (e) => setField("location", e.target.value),
                   placeholder: FIELD_PLACEHOLDERS.scheduleRoom,
                   autoComplete: "off",
-                  hasTrailingIcon: true,
-                  trailingIcon: <FieldHint>Room</FieldHint>,
                 }}
               />
 
-              <fieldset className="flex w-full flex-col gap-space-2">
+              {/* WHAT: Laboratory or Lecture side-by-side checkmark selector matching Mode below. RISK: Low. */}
+              <fieldset className="flex w-full flex-col gap-2">
                 <legend
                   className={cn(
-                    "flex w-full items-center justify-between gap-space-2",
-                    labelClass,
+                    "mb-2 flex w-full items-center justify-between gap-2 text-sm font-medium leading-5 text-white",
                   )}
                 >
                   <span>
-                    Mode <span className="text-status-error">*</span>
+                    Laboratory or Lecture{" "}
+                    <span className="text-[#f87171]">*</span>
                   </span>
-                  <FieldHint>Mode</FieldHint>
                 </legend>
-                <label
+                <div className="grid w-full grid-cols-2 gap-3">
+                  {(
+                    [
+                      { value: "LABORATORY", label: "Laboratory" },
+                      { value: "LECTURE", label: "Lecture" },
+                    ] as const
+                  ).map((opt) => {
+                    const checked = values.classType === opt.value;
+                    return (
+                      <label
+                        key={opt.value}
+                        className={cn(
+                          "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[14px] border px-3 text-sm font-medium transition-colors",
+                          checked
+                            ? "border-accent-primary bg-accent-primary/18 text-white"
+                            : "border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] text-white/80 hover:border-white/35 hover:text-white",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => setField("classType", opt.value)}
+                          className="sr-only"
+                        />
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "flex size-5 shrink-0 items-center justify-center rounded-[6px] border transition-colors",
+                            checked
+                              ? "border-accent-primary bg-accent-primary text-white"
+                              : "border-white/35 bg-white/5 text-transparent",
+                          )}
+                        >
+                          <Check className="size-3.5" strokeWidth={2.5} />
+                        </span>
+                        <span className="truncate">{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              {/* WHAT: Mode side-by-side checkmark selector aligned identically to Laboratory or Lecture above. RISK: Low. */}
+              <fieldset className="flex w-full flex-col gap-2">
+                <legend
                   className={cn(
-                    "flex items-center gap-space-2 text-text-primary",
-                    labelClass,
+                    "mb-2 flex w-full items-center justify-between gap-2 text-sm font-medium leading-5 text-white",
                   )}
                 >
-                  <input
-                    type="radio"
-                    name="gs-schedule-mode"
-                    checked={values.mode === "FACE_TO_FACE"}
-                    onChange={() => setField("mode", "FACE_TO_FACE")}
-                  />
-                  Face-to-face
-                </label>
-                <label
-                  className={cn(
-                    "flex items-center gap-space-2 text-text-primary",
-                    labelClass,
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="gs-schedule-mode"
-                    checked={values.mode === "ONLINE"}
-                    onChange={() => setField("mode", "ONLINE")}
-                  />
-                  Online
-                </label>
+                  <span>
+                    Mode <span className="text-[#f87171]">*</span>
+                  </span>
+                </legend>
+                <div className="grid w-full grid-cols-2 gap-3">
+                  {(
+                    [
+                      { value: "FACE_TO_FACE", label: "Face-to-face" },
+                      { value: "ONLINE", label: "Online" },
+                    ] as const
+                  ).map((opt) => {
+                    const checked = values.mode === opt.value;
+                    return (
+                      <label
+                        key={opt.value}
+                        className={cn(
+                          "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[14px] border px-3 text-sm font-medium transition-colors",
+                          checked
+                            ? "border-accent-primary bg-accent-primary/18 text-white"
+                            : "border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] text-white/80 hover:border-white/35 hover:text-white",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => setField("mode", opt.value)}
+                          className="sr-only"
+                        />
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "flex size-5 shrink-0 items-center justify-center rounded-[6px] border transition-colors",
+                            checked
+                              ? "border-accent-primary bg-accent-primary text-white"
+                              : "border-white/35 bg-white/5 text-transparent",
+                          )}
+                        >
+                          <Check className="size-3.5" strokeWidth={2.5} />
+                        </span>
+                        <span className="truncate">{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </fieldset>
             </div>
           </Modal>
         </div>
       </div>
+      <DeleteConfirmDialog
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        title="Discard unsaved changes?"
+        description="Your edits to this class have not been saved yet."
+        confirmLabel="Discard changes"
+        onConfirm={() => {
+          onClose();
+        }}
+      />
     </div>
   );
 }

@@ -110,11 +110,14 @@ function FacultyBody() {
           <AccountContentEmpty kind={gate} />
         ) : (
           <div className="gs-fade-up flex w-full min-w-0 flex-col gap-space-6">
-            <p className="text-overline uppercase text-text-muted">
-              {subject.code} · {subject.semesterLabel}
-              {subject.live ? " · Live" : ""}
-              {subject.semesterPast ? " · Past" : ""}
-            </p>
+            {/* WHAT: Floating tinted glass context strip for Faculty page. RISK: Low */}
+            <div className="gs-glass rounded-[24px] px-space-4 py-space-3 sm:px-space-6 sm:py-space-4">
+              <p className="text-overline uppercase text-text-muted">
+                {subject.code} · {subject.semesterLabel}
+                {subject.live ? " · Live" : ""}
+                {subject.semesterPast ? " · Past" : ""}
+              </p>
+            </div>
 
             {subject.semesterPast ? (
               <Banner

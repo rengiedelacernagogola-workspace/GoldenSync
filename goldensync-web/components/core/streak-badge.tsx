@@ -107,10 +107,10 @@ export function StreakBadge({ className }: StreakBadgeProps) {
       }
       onClick={restartStreak}
       className={cn(
-        "inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] border outline-none",
+        "gs-float-btn inline-flex size-11 shrink-0 items-center justify-center rounded-[14px] border outline-none",
         "focus-visible:focus-ring",
         active
-          ? "border-brand-gold/45 bg-[color-mix(in_srgb,var(--brand-gold)_14%,var(--bg-subtle))]"
+          ? "border-brand-gold/50 bg-[color-mix(in_srgb,var(--brand-gold)_16%,var(--bg-subtle))]"
           : "border-border-default bg-bg-subtle",
         className,
       )}

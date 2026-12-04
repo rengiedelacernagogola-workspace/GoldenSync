@@ -14,6 +14,8 @@
 import { RotateCcw, Save } from "lucide-react";
 import * as React from "react";
 
+import { toast } from "@/components/ui/toast";
+
 import { Button } from "@/components/core";
 import { CoPassingDashboard } from "@/components/features/calculator/co-passing-dashboard";
 import { CoScoreCard } from "@/components/features/calculator/co-score-card";
@@ -185,6 +187,12 @@ export function GradeCalculatorPanel({
     setYourScores(emptyYourScores(template));
     setMaxScores(defaultMaxScores(template));
     setSaveLabel("Save Scores");
+    /* WHAT: Confirm calculator reset with a floating glass toast. RISK: Low */
+    toast.add({
+      title: "Scores reset",
+      description: "All calculator scores on this device were cleared.",
+      type: "info",
+    });
   }
 
   function handleSaveScores() {
@@ -192,6 +200,14 @@ export function GradeCalculatorPanel({
     const storageId = storageSubjectId(subjectId);
     const ok = saveCalculatorScores(storageId, { yourScores, maxScores });
     setSaveLabel(ok ? "Saved" : "Save failed");
+    /* WHAT: Confirm calculator save/failure with a floating glass toast. RISK: Low */
+    toast.add({
+      title: ok ? "Scores saved" : "Could not save scores",
+      description: ok
+        ? "Your calculator scores are saved on this device."
+        : "Check browser storage permissions and try again.",
+      type: ok ? "success" : "error",
+    });
     if (saveResetTimer.current != null) {
       window.clearTimeout(saveResetTimer.current);
     }
@@ -203,7 +219,8 @@ export function GradeCalculatorPanel({
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-space-6 print:gap-space-4">
-      <div className="flex flex-col gap-space-2 sm:flex-row sm:items-center sm:justify-between">
+      {/* WHAT: Floating tinted glass header for Grade Calculator title, subtitle, and action buttons. RISK: Low */}
+      <div className="gs-glass flex flex-col gap-space-3 rounded-[24px] p-space-4 sm:flex-row sm:items-center sm:justify-between sm:p-space-6">
         <div>
           <p className="text-body-sm text-text-secondary">Grade Calculator</p>
           <p className="text-caption text-text-muted">

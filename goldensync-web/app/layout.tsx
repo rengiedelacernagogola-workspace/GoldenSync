@@ -2,12 +2,14 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { shadcn } from "@clerk/ui/themes";
 import type { Metadata, Viewport } from "next";
-import { Inter, Roboto_Mono } from "next/font/google";
+import { Roboto, Roboto_Mono } from "next/font/google";
 import Script from "next/script";
 import { Suspense, type ReactNode } from "react";
 
 import { SoftLockGate } from "@/components/auth/soft-lock-gate";
 import { ProtoFab } from "@/components/dev/proto-fab";
+import { Toaster } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import "./globals.css";
 
@@ -20,10 +22,12 @@ import "./globals.css";
  * RISK: High — breaking ClerkProvider or the theme script can break sign-in or flash the wrong theme.
  */
 
-// WHAT: Main UI font (Inter). HOW: next/font loads it and sets CSS var --font-sans on <html>. EDIT: Swap font here for a new look. RISK: Low
-const inter = Inter({
+// WHAT: Main UI and heading font (Roboto: 400 body, 500 buttons/labels, 700 headings). HOW: next/font loads only these 3 weights (no 300/600) and sets --font-sans on <html>. EDIT: Swap font here for a new look. RISK: Low
+const roboto = Roboto({
   variable: "--font-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  fallback: ["system-ui", "sans-serif"],
 });
 
 // WHAT: Monospace font for codes/numbers. HOW: Sets --font-mono. EDIT: Change only if design asks. RISK: Low
@@ -65,10 +69,10 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${robotoMono.variable} dark h-full antialiased`}
+      className={`${roboto.variable} ${robotoMono.variable} dark h-full antialiased`}
     >
-      {/* SCREEN: Full-page background and column layout. EDIT: bg-ambient / spacing classes change look. RISK: Low */}
-      <body className="bg-ambient flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden">
+      {/* WHAT: Full-page background and column layout. HOW: overflow-x-clip stops horizontal scroll without breaking sticky elements. EDIT: bg-ambient / spacing classes change look. RISK: Low */}
+      <body className="bg-ambient flex min-h-dvh w-full min-w-0 flex-col overflow-x-clip">
         {/* WHAT: Theme before hydration via next/script (avoids React 19 raw <script> warning). RISK: Medium */}
         <Script
           id="gs-theme-boot"
@@ -81,7 +85,10 @@ export default function RootLayout({
           <Suspense fallback={null}>
             <SoftLockGate />
           </Suspense>
-          {children}
+          {/* WHAT: Shared Base UI TooltipProvider so every input tooltip across all screens coordinates cleanly. RISK: Low */}
+          <TooltipProvider delay={250}>{children}</TooltipProvider>
+          {/* WHAT: Global floating glass toast stack for major save/create/delete feedback across devices. RISK: Low */}
+          <Toaster />
           {/* WHAT: Developer-only floating button (prototype tools). SCREEN: Small FAB when enabled. */}
           <ProtoFab />
         </ClerkProvider>

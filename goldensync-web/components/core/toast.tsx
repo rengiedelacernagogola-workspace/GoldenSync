@@ -59,12 +59,11 @@ export function Toast({
       data-slot="gs-toast"
       data-variant={variant}
       className={cn(
-        "flex min-h-12 w-full max-w-[360px] items-center gap-space-3 rounded-xl",
-        "border border-border-default bg-bg-elevated px-space-4 py-space-3 shadow-hover",
+        "gs-glass gs-glass-overlay flex min-h-12 w-full max-w-[360px] items-center gap-space-3 rounded-[24px] p-space-4 sm:p-space-6",
         "border-l-4",
-        variant === "Success" && "border-l-status-success bg-tint-success-bg",
-        variant === "Error" && "border-l-status-error bg-tint-error-bg",
-        variant === "Info" && "border-l-status-info bg-brand-green-50 dark:bg-tint-accent-bg",
+        variant === "Success" && "border-l-status-success",
+        variant === "Error" && "border-l-status-error",
+        variant === "Info" && "border-l-brand-gold",
         className,
       )}
       {...props}

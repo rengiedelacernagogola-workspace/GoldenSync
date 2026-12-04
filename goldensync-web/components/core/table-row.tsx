@@ -19,6 +19,7 @@ import * as React from "react";
 
 import { Button } from "@/components/core/button";
 import { StatusChip, type StatusChipStatus } from "@/components/core/status-chip";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 
 export type TableRowState = "Default" | "Hover" | "Selected" | "Skeleton";
@@ -68,6 +69,8 @@ export const TableRow = React.forwardRef<HTMLDivElement, TableRowProps>(
     const isSkeleton = skeleton || state === "Skeleton";
     const isSelected = selected || state === "Selected";
     const forceHover = state === "Hover";
+    // WHAT: Controls the floating glass AlertDialog before running the row onDelete callback. RISK: Low.
+    const [confirmOpen, setConfirmOpen] = React.useState(false);
 
     return (
       <div
@@ -84,7 +87,7 @@ export const TableRow = React.forwardRef<HTMLDivElement, TableRowProps>(
         }
         className={cn(
           "relative flex h-9 w-full min-w-[720px] items-center border-b border-border-subtle",
-          !isSkeleton && !isSelected && "hover:bg-brand-green-50 dark:hover:bg-sidebar-accent/40",
+          !isSkeleton && !isSelected && "hover:bg-white/10",
           forceHover && !isSelected && "bg-surface-glass",
           isSelected && "bg-accent-glass-bg",
           className,
@@ -151,13 +154,24 @@ export const TableRow = React.forwardRef<HTMLDivElement, TableRowProps>(
                 variant="IconOnly"
                 size="md"
                 aria-label="Delete row"
-                onClick={onDelete}
+                onClick={() => setConfirmOpen(true)}
               >
                 <Trash2 className="size-6" aria-hidden />
               </Button>
             ))
           )}
         </div>
+        {/* WHAT: Floating glass popup asking the user to confirm before deleting this table row. RISK: Medium. */}
+        <DeleteConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title="Delete row?"
+          description="This item will be removed. This cannot be undone."
+          confirmLabel="Delete"
+          onConfirm={() => {
+            onDelete?.();
+          }}
+        />
       </div>
     );
   },

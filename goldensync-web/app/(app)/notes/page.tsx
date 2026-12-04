@@ -44,6 +44,7 @@ import {
 } from "@/lib/notes/saved-notes";
 import { pathForNav } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { createPlanNoteSchema } from "@/lib/validation/plan-note";
 
 // WHAT: Two-column layout — composer card + NotesLibraryCard with filters.
 function NotesBody() {
@@ -62,6 +63,7 @@ function NotesBody() {
   const [topicName, setTopicName] = React.useState("");
   const [savingNotes, setSavingNotes] = React.useState(false);
   const [notesSaved, setNotesSaved] = React.useState(false);
+  const [notesError, setNotesError] = React.useState<string | null>(null);
   const [library, setLibrary] = React.useState<PlanNoteItem[]>([]);
   const [filterSubjectId, setFilterSubjectId] = React.useState<string>("all");
   const [editingNoteId, setEditingNoteId] = React.useState<string | null>(null);
@@ -143,6 +145,13 @@ function NotesBody() {
     const title = noteTitle.trim();
     const topic = topicName.trim();
     if (!body || !title || savingNotes || !activeSubject) return;
+    // HOW: Same createPlanNoteSchema the server uses; the first message is shown above the Save button.
+    const check = createPlanNoteSchema.safeParse({ title, topic: topicName.trim(), body });
+    if (!check.success) {
+      setNotesError(check.error.issues[0]?.message ?? "Check the note.");
+      return;
+    }
+    setNotesError(null);
 
     setSavingNotes(true);
     try {
@@ -243,11 +252,14 @@ function NotesBody() {
         }}
       >
         <div className="gs-fade-up flex w-full flex-col gap-space-6">
-          <p className="text-overline uppercase text-text-muted">
-            All subjects · note-taker
-            {live.signedIn ? " · Live" : ""}
-            {notesReadOnly ? " · Past (view only)" : ""}
-          </p>
+          {/* WHAT: Floating tinted glass context strip for Notes page. RISK: Low */}
+          <div className="gs-glass rounded-[24px] px-space-4 py-space-3 sm:px-space-6 sm:py-space-4">
+            <p className="text-overline uppercase text-text-muted">
+              All subjects · note-taker
+              {live.signedIn ? " · Live" : ""}
+              {notesReadOnly ? " · Past (view only)" : ""}
+            </p>
+          </div>
 
           {gate === "loading" ? (
             <p className="text-body-sm text-text-muted">Loading…</p>
@@ -321,6 +333,11 @@ function NotesBody() {
                       rows={6}
                       aria-label="Note body"
                     />
+                    {notesError ? (
+                      <p role="alert" className="mt-space-3 text-ui-sm text-status-error">
+                        {notesError}
+                      </p>
+                    ) : null}
                     <div className="mt-space-3 flex flex-wrap items-center gap-space-3">
                       <Button
                         variant="Primary"

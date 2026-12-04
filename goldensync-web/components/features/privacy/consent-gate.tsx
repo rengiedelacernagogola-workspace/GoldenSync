@@ -13,6 +13,7 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { Button } from "@/components/core/button";
+import { PageLoader } from "@/components/ui/peg-top-loader";
 import { Checkbox } from "@/components/core/checkbox";
 import { SegmentedControl } from "@/components/core/segmented-control";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
@@ -39,13 +40,7 @@ const AGE_OPTIONS = [
 export function ConsentGate({ children }: { children: React.ReactNode }) {
   return (
     <React.Suspense
-      fallback={
-        <div className="flex min-h-[40dvh] items-center justify-center px-space-4">
-          <p className="text-body-sm text-text-muted">
-            Checking privacy settings…
-          </p>
-        </div>
-      }
+      fallback={<PageLoader label="Checking privacy settings…" />}
     >
       <ConsentGateInner>{children}</ConsentGateInner>
     </React.Suspense>
@@ -156,11 +151,7 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
         {children}
       </div>
       {loading ? (
-        <div className="flex min-h-[40dvh] items-center justify-center px-space-4">
-          <p className="text-body-sm text-text-muted">
-            Checking privacy settings…
-          </p>
-        </div>
+        <PageLoader label="Checking privacy settings…" />
       ) : status === null && error ? (
         <div className="flex min-h-[40dvh] flex-col items-center justify-center gap-space-4 px-space-4">
           <p className="text-body-sm text-danger" role="alert">
@@ -180,7 +171,7 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
           className="bg-ambient flex min-h-dvh w-full items-center justify-center px-space-4 py-space-8"
         >
           {/* WHAT: Formal auth-style card — same shell as sign-in resume. */}
-          <div className="flex w-full max-w-md flex-col gap-space-5 rounded-lg border border-border-strong bg-bg-muted p-space-5 shadow-hover sm:p-space-6">
+          <div className="gs-glass gs-glass-overlay flex w-full max-w-md flex-col gap-space-5 rounded-[24px] p-space-4 sm:p-space-6">
             <div className="flex flex-col gap-space-2 text-center">
               {/* EDIT: Title + tagline — keep centered per product request. */}
               <h1 className="text-heading-lg text-balance text-text-primary uppercase tracking-wide">

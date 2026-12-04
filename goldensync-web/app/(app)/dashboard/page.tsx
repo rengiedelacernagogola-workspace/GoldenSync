@@ -68,6 +68,7 @@ import {
   summarizeThisWeekPlan,
 } from "@/lib/domain/this-week-strip";
 import { performSoftLogout } from "@/lib/auth/soft-lock";
+import { PageLoader } from "@/components/ui/peg-top-loader";
 import { pathForNav } from "@/lib/nav";
 import {
   useHasSemester,
@@ -448,13 +449,15 @@ function DashboardBody() {
         }}
         className="relative"
       >
+        {/* WHAT: Centered 1200px max-width column for dashboard content. HOW: Keeps wide screens readable with balanced gutters. EDIT: Change max-w-[1200px] for wider/narrower layout. RISK: Low */}
+        <div className="mx-auto flex w-full max-w-[1200px] min-w-0 flex-col gap-space-6">
         {/* T/M: Add moves into body (DEC-059 / UI-121) */}
-        <div className="mb-space-6 flex w-full flex-col gap-space-3 sm:hidden">
+        <div className="flex w-full flex-col gap-space-3 sm:hidden">
           {!hideAddInBar && semesterReady ? (
             <Button
               variant="Primary"
               size="md"
-              className="w-full"
+              className="min-h-11 w-full"
               onClick={openAdd}
             >
               + Add Subject
@@ -531,9 +534,10 @@ function DashboardBody() {
               if (path) router.push(path);
             }}
           />
+          {/* WHAT: Responsive equal-height subject card grid. HOW: 1 col mobile, 2 tablet, 3 desktop; items-stretch keeps card heights aligned. RISK: Low */}
           <div
             data-slot="gs-subject-grid"
-            className="gs-fade-up grid w-full min-w-0 grid-cols-1 gap-space-4 sm:gap-space-6 md:grid-cols-2 xl:grid-cols-3"
+            className="gs-fade-up grid w-full min-w-0 grid-cols-1 items-stretch gap-space-4 sm:gap-space-6 md:grid-cols-2 xl:grid-cols-3"
           >
             {gridSubjects.map((s, i) => (
               <SubjectCard
@@ -576,15 +580,12 @@ function DashboardBody() {
                       ? "gs-stagger-2"
                       : "gs-stagger-3"
                 }
-                onClick={() => {
-                  setSelectedLiveId(s.id);
-                  router.push(`/subjects/${s.id}/overview`);
-                }}
               />
             ))}
           </div>
           </>
         )}
+        </div>
       </AppShell>
 
       {editingCard && showLiveShell ? (
@@ -685,11 +686,7 @@ function DashboardBody() {
 export default function DashboardPage() {
   return (
     <React.Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-bg-base text-text-muted">
-          Loading…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading…" />}
     >
       <DashboardBody />
     </React.Suspense>

@@ -11,6 +11,7 @@
 
 import { NextResponse } from "next/server";
 
+import { isPdfMagic } from "@/lib/domain/pdf-magic";
 import { parseSyllabusPdf } from "@/lib/pdf/syllabus-parser";
 import { unauthenticated, withApi } from "@/lib/http";
 
@@ -39,6 +40,16 @@ export const POST = withApi(
       }
 
       const buffer = Buffer.from(await file.arrayBuffer());
+
+      // WHAT: Checks the real file header, not just the browser-declared type.
+      // HOW: A PDF must start with the bytes "%PDF-". RISK: Low — rejects renamed non-PDF files.
+      if (!isPdfMagic(buffer)) {
+        return NextResponse.json(
+          { ok: false, code: "invalid", message: "File is not a valid PDF." },
+          { status: 400, headers: { "X-Request-Id": ctx.requestId } },
+        );
+      }
+
       const result = await parseSyllabusPdf(buffer);
 
       if (!result.ok) {

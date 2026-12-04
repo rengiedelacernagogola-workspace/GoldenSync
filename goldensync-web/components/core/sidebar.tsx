@@ -35,6 +35,18 @@ import {
   SUBJECT_SWITCHER_NAME,
   SubjectSwitcher,
 } from "@/components/core/subject-switcher";
+import {
+  Sidebar as SidebarRoot,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarRail,
+} from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
 // WHAT: Three layouts — full width, icon-only, or mobile drawer. EDIT: Add variant only with design approval. RISK: Medium
@@ -116,18 +128,6 @@ const ACCOUNT_ITEMS: ModuleNavItem[] = [
   { id: "logout", label: "Log out", icon: <LogOut /> },
 ];
 
-/** Muted section label — Drawer (phone) only. */
-function DrawerSectionHeader({ children }: { children: React.ReactNode }) {
-  return (
-    <p
-      data-slot="gs-sidebar-section-header"
-      className="mt-space-3 mb-space-1 px-space-2 text-ui-sm font-medium text-sidebar-foreground/70"
-    >
-      {children}
-    </p>
-  );
-}
-
 function isModuleDisabled(
   id: SidebarActiveId,
   modulesDisabled: boolean,
@@ -167,44 +167,51 @@ export function Sidebar({
         : "Close navigation";
 
   const renderModuleItem = (item: ModuleNavItem) => (
-    <NavItem
+    <SidebarMenuItem
       key={item.id}
-      label={item.label}
-      icon={item.icon}
-      collapsed={collapsed}
-      density={density}
-      active={activeId === item.id}
-      disabled={isModuleDisabled(item.id, modulesDisabled)}
-      className={collapsed ? undefined : "box-border w-full"}
-      onClick={() => onNav?.(item.id)}
-    />
+      className={collapsed ? "justify-center" : undefined}
+    >
+      <NavItem
+        label={item.label}
+        icon={item.icon}
+        collapsed={collapsed}
+        density={density}
+        active={activeId === item.id}
+        disabled={isModuleDisabled(item.id, modulesDisabled)}
+        className={collapsed ? undefined : "box-border w-full"}
+        onClick={() => onNav?.(item.id)}
+      />
+    </SidebarMenuItem>
   );
 
   return (
-    <aside
+    /* WHAT: Floating tinted glass navigation bar composed from base-nova Sidebar primitives. SCREEN: Rounded 24px glass panel on desktop; slide-over drawer on mobile. EDIT: Width/padding classes below. RISK: Low */
+    <SidebarRoot
+      variant="floating"
+      collapsible={isDrawer ? "none" : "icon"}
       data-slot="gs-sidebar"
       data-variant={variant}
+      data-state={collapsed ? "collapsed" : "expanded"}
       className={cn(
-        "relative flex flex-col gap-space-4 overflow-hidden bg-sidebar text-sidebar-foreground",
-        "text-ui antialiased",
-        /* WHAT: Drawer is fluid under --gs-drawer-max; desktop stays fixed w-56 / w-14. RISK: Low */
+        "gap-space-4 text-ui antialiased",
+        /* WHAT: Drawer is fluid under --gs-drawer-max; desktop floats as a 24px glass island. RISK: Low */
         isDrawer
-          ? "h-full w-full max-w-[min(100%,var(--gs-drawer-max))] items-stretch p-space-4"
+          ? "h-full w-full max-w-[min(100%,var(--gs-drawer-max))] items-stretch rounded-none rounded-r-[24px] p-space-4 sm:p-space-6"
           : collapsed
-            ? "h-full w-14 items-center border-r border-sidebar-border px-space-2 py-space-3"
-            : "h-full w-56 items-stretch border-r border-sidebar-border px-space-4 py-space-3",
+            ? "h-full w-[72px] items-center px-space-2 py-space-4"
+            : "h-full w-60 items-stretch px-space-4 py-space-4 sm:p-space-5",
         className,
       )}
       {...props}
     >
       {/* Logo row — mark + dual-color wordmark (collapsed: mark + toggle stacked). */}
-      <div
+      <SidebarHeader
         data-slot="gs-sidebar-logo-row"
         className={cn(
           "relative flex w-full shrink-0 gap-space-2",
           collapsed
             ? "h-auto flex-col items-center justify-center gap-space-2"
-            : "min-h-11 items-center justify-start",
+            : "min-h-11 flex-row items-center justify-start",
         )}
       >
         <BrandLogo size={24} className="size-6" />
@@ -216,7 +223,7 @@ export function Sidebar({
           size="md"
           aria-label={toggleLabel}
           className={cn(
-            "border-sidebar-border bg-sidebar-accent text-sidebar-foreground hover:border-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-foreground",
+            "gs-float-btn border-sidebar-border bg-sidebar-accent text-sidebar-foreground hover:border-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-foreground",
             collapsed
               ? "relative"
               : "absolute top-1/2 right-0 -translate-y-1/2",
@@ -224,20 +231,19 @@ export function Sidebar({
           onClick={isDrawer ? onCloseDrawer : onToggleCollapse}
         >
           {variant === "Expanded" ? (
-            <PanelLeftClose className="size-6" aria-hidden />
+            <PanelLeftClose className="size-6 rtl:rotate-180" aria-hidden />
           ) : variant === "Collapsed" ? (
-            <PanelLeftOpen className="size-6" aria-hidden />
+            <PanelLeftOpen className="size-6 rtl:rotate-180" aria-hidden />
           ) : (
             <X className="size-6" aria-hidden />
           )}
         </Button>
-      </div>
+      </SidebarHeader>
 
       {/* Nav list — Drawer: grouped sections; Expanded/Collapsed: flat list. */}
-      <nav
+      <SidebarContent
         data-slot="gs-sidebar-nav"
         className={cn(
-          "flex min-h-0 w-full flex-1 flex-col overflow-x-clip overflow-y-auto",
           isDrawer ? "gap-0" : "justify-between",
           collapsed ? "items-center" : "items-stretch",
         )}
@@ -245,103 +251,154 @@ export function Sidebar({
         {isDrawer ? (
           <>
             {/* Unlabeled top: Home + Subject Switcher */}
-            <div className="flex w-full flex-col">
-              <NavItem
-                label="Home"
-                icon={<LayoutDashboard />}
-                density="drawer"
-                active={activeId === "home"}
-                className="w-full"
-                onClick={() => onNav?.("home")}
-              />
-              <SubjectSwitcher
-                code={subjectCode}
-                title={subjectTitle}
-                open={switcherOpen}
-                disabled={!onSwitcherClick && !switcherOpen}
-                className="mt-space-1 w-full"
-                onClick={onSwitcherClick}
-              />
-            </div>
-
-            <DrawerSectionHeader>Subject</DrawerSectionHeader>
-            <div className="flex w-full flex-col">
-              {SUBJECT_ITEMS.map(renderModuleItem)}
-            </div>
-
-            <DrawerSectionHeader>Tools</DrawerSectionHeader>
-            <div className="flex w-full flex-col">
-              {TOOLS_ITEMS.map(renderModuleItem)}
-            </div>
-
-            <DrawerSectionHeader>Account</DrawerSectionHeader>
-            <div className="flex w-full flex-col pb-space-2">
-              {ACCOUNT_ITEMS.map((item) => (
-                <NavItem
-                  key={item.id}
-                  label={item.label}
-                  icon={item.icon}
-                  density="drawer"
-                  active={activeId === item.id}
-                  className="w-full"
-                  onClick={() => onNav?.(item.id)}
+            <SidebarGroup>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-0">
+                  <SidebarMenuItem>
+                    <NavItem
+                      label="Home"
+                      icon={<LayoutDashboard />}
+                      density="drawer"
+                      active={activeId === "home"}
+                      className="w-full"
+                      onClick={() => onNav?.("home")}
+                    />
+                  </SidebarMenuItem>
+                </SidebarMenu>
+                <SubjectSwitcher
+                  code={subjectCode}
+                  title={subjectTitle}
+                  open={switcherOpen}
+                  disabled={!onSwitcherClick && !switcherOpen}
+                  className="mt-space-1 w-full"
+                  onClick={onSwitcherClick}
                 />
-              ))}
-            </div>
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <SidebarGroup>
+              <SidebarGroupLabel data-slot="gs-sidebar-section-header">
+                Subject
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-0">
+                  {SUBJECT_ITEMS.map(renderModuleItem)}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <SidebarGroup>
+              <SidebarGroupLabel data-slot="gs-sidebar-section-header">
+                Tools
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-0">
+                  {TOOLS_ITEMS.map(renderModuleItem)}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <SidebarGroup className="pb-space-2">
+              <SidebarGroupLabel data-slot="gs-sidebar-section-header">
+                Account
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-0">
+                  {ACCOUNT_ITEMS.map((item) => (
+                    <SidebarMenuItem key={item.id}>
+                      <NavItem
+                        label={item.label}
+                        icon={item.icon}
+                        density="drawer"
+                        active={activeId === item.id}
+                        className="w-full"
+                        onClick={() => onNav?.(item.id)}
+                      />
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
           </>
         ) : (
           <>
-            <div
-              className={cn(
-                "flex w-full flex-col",
-                collapsed ? "items-center gap-space-1" : "items-stretch gap-space-1",
-              )}
-            >
-              <NavItem
-                label="Home"
-                icon={<LayoutDashboard />}
-                collapsed={collapsed}
-                active={activeId === "home"}
-                className={collapsed ? undefined : "box-border w-full"}
-                onClick={() => onNav?.("home")}
-              />
-              <SubjectSwitcher
-                code={subjectCode}
-                title={subjectTitle}
-                collapsed={collapsed}
-                open={switcherOpen}
-                /* Parent omits onSwitcherClick when the list must stay closed. */
-                disabled={!onSwitcherClick && !switcherOpen}
-                className={collapsed ? undefined : "box-border w-full"}
-                onClick={onSwitcherClick}
-              />
-              {MODULE_ITEMS.map(renderModuleItem)}
-            </div>
+            <SidebarGroup>
+              <SidebarGroupContent
+                className={cn(
+                  collapsed ? "items-center gap-space-1" : "items-stretch gap-space-1",
+                )}
+              >
+                <SidebarMenu
+                  className={cn(
+                    collapsed ? "items-center" : "items-stretch",
+                  )}
+                >
+                  <SidebarMenuItem
+                    className={collapsed ? "justify-center" : undefined}
+                  >
+                    <NavItem
+                      label="Home"
+                      icon={<LayoutDashboard />}
+                      collapsed={collapsed}
+                      active={activeId === "home"}
+                      className={collapsed ? undefined : "box-border w-full"}
+                      onClick={() => onNav?.("home")}
+                    />
+                  </SidebarMenuItem>
+                  <SidebarMenuItem
+                    className={collapsed ? "justify-center" : undefined}
+                  >
+                    <SubjectSwitcher
+                      code={subjectCode}
+                      title={subjectTitle}
+                      collapsed={collapsed}
+                      open={switcherOpen}
+                      /* Parent omits onSwitcherClick when the list must stay closed. */
+                      disabled={!onSwitcherClick && !switcherOpen}
+                      className={collapsed ? undefined : "box-border w-full"}
+                      onClick={onSwitcherClick}
+                    />
+                  </SidebarMenuItem>
+                  {MODULE_ITEMS.map(renderModuleItem)}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
 
             <div aria-hidden className="h-px w-full shrink-0" />
 
-            <div
+            <SidebarFooter
               data-slot="gs-sidebar-bottom"
               className={cn(
-                "flex w-full shrink-0 flex-col gap-space-1 border-t border-sidebar-border pt-space-2",
+                "border-t border-sidebar-border pt-space-2",
                 collapsed ? "items-center" : "items-stretch",
               )}
             >
-              {ACCOUNT_ITEMS.map((item) => (
-                <NavItem
-                  key={item.id}
-                  label={item.label}
-                  icon={item.icon}
-                  collapsed={collapsed}
-                  active={activeId === item.id}
-                  className={collapsed ? undefined : "box-border w-full"}
-                  onClick={() => onNav?.(item.id)}
-                />
-              ))}
-            </div>
+              <SidebarMenu
+                className={cn(collapsed ? "items-center" : "items-stretch")}
+              >
+                {ACCOUNT_ITEMS.map((item) => (
+                  <SidebarMenuItem
+                    key={item.id}
+                    className={collapsed ? "justify-center" : undefined}
+                  >
+                    <NavItem
+                      label={item.label}
+                      icon={item.icon}
+                      collapsed={collapsed}
+                      active={activeId === item.id}
+                      className={collapsed ? undefined : "box-border w-full"}
+                      onClick={() => onNav?.(item.id)}
+                    />
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarFooter>
           </>
         )}
-      </nav>
-    </aside>
+      </SidebarContent>
+
+      {/* WHAT: Edge rail for quick click-to-toggle on desktop without altering any button or icon. RISK: Low. */}
+      {!isDrawer ? <SidebarRail onClick={onToggleCollapse} /> : null}
+    </SidebarRoot>
   );
 }

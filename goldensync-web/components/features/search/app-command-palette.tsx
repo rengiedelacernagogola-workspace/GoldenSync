@@ -15,6 +15,7 @@ import * as React from "react";
 
 import { Backdrop } from "@/components/core/backdrop";
 import { Modal } from "@/components/core/modal";
+import { FieldTooltip } from "@/components/ui/tooltip";
 import { useAppSearchIndex } from "@/hooks/use-app-search-index";
 import {
   filterSearchHits,
@@ -151,21 +152,23 @@ export function AppCommandPalette({
           data-slot="gs-command-palette"
         >
           <div className="flex w-full min-w-0 flex-col gap-space-3 py-space-3 sm:py-space-4">
-            <div className="flex items-center gap-space-2 rounded-md border border-border-strong bg-bg-elevated px-space-3">
-              <Search className="size-4 shrink-0 text-text-muted" aria-hidden />
-              <input
-                ref={inputRef}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={onKeyDown}
-                placeholder={FIELD_PLACEHOLDERS.commandSearch}
-                className="h-11 w-full min-w-0 bg-transparent text-body-sm text-text-primary outline-none placeholder:text-text-muted"
-                aria-label="Search"
-              />
-              <kbd className="hidden shrink-0 rounded border border-border-subtle px-1.5 py-0.5 text-ui-sm text-text-muted sm:inline">
-                Esc
-              </kbd>
-            </div>
+            <FieldTooltip tip={FIELD_PLACEHOLDERS.commandSearch}>
+              <div className="flex items-center gap-space-2 rounded-[14px] border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-space-3 text-white">
+                <Search className="size-4 shrink-0 text-text-muted" aria-hidden />
+                <input
+                  ref={inputRef}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={onKeyDown}
+                  placeholder={FIELD_PLACEHOLDERS.commandSearch}
+                  className="h-11 w-full min-w-0 bg-transparent text-body-sm text-text-primary outline-none placeholder:text-text-muted"
+                  aria-label="Search"
+                />
+                <kbd className="hidden shrink-0 rounded border border-border-subtle px-1.5 py-0.5 text-ui-sm text-text-muted sm:inline">
+                  Esc
+                </kbd>
+              </div>
+            </FieldTooltip>
 
             {error ? (
               <p className="text-caption text-status-error" role="alert">

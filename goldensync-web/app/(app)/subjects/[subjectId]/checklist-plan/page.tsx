@@ -36,6 +36,7 @@ import {
 import { ITE14_WEEKS } from "@/data/seed";
 import { useAccountContentGate } from "@/hooks/use-account-content-gate";
 import { useLiveSubject } from "@/hooks/use-live-subject";
+import { PageLoader } from "@/components/ui/peg-top-loader";
 import { pathForNav } from "@/lib/nav";
 
 // WHAT: Maps API planWeeks into editable row shape for EditablePlanTable.
@@ -84,11 +85,6 @@ function ChecklistPlanBody() {
     [liveWeeks],
   );
 
-  const doneCount = liveWeeks.filter((w) => w.status === "Done").length;
-  const totalWeeks = liveWeeks.length;
-  const progress =
-    totalWeeks === 0 ? 0 : Math.round((doneCount / totalWeeks) * 100);
-
   function handleNav(id: SidebarActiveId) {
     const path = pathForNav(id, subjectSelected ? subject.id : undefined);
     if (path) router.push(path);
@@ -119,10 +115,13 @@ function ChecklistPlanBody() {
           <AccountContentEmpty kind={gate} />
         ) : (
           <div className="gs-fade-up flex w-full flex-col gap-space-6">
-            <p className="text-overline uppercase text-text-muted">
-              {subject.code} · {subject.semesterLabel}
-              {subject.live ? " · Live" : ""}
-            </p>
+            {/* WHAT: Floating tinted glass context strip for Checklist Plan page. RISK: Low */}
+            <div className="gs-glass rounded-[24px] px-space-4 py-space-3 sm:px-space-6 sm:py-space-4">
+              <p className="text-overline uppercase text-text-muted">
+                {subject.code} · {subject.semesterLabel}
+                {subject.live ? " · Live" : ""}
+              </p>
+            </div>
             {isEmpty ? (
               <EmptyModulePanel subjectId={subject.id} />
             ) : !subject.ready ? (
@@ -150,20 +149,7 @@ function ChecklistPlanBody() {
                 </>
               ) : (
                 <>
-                  <div className="flex w-full flex-col gap-space-2">
-                    <p className="font-mono text-[11px] font-medium tracking-tight text-text-secondary">
-                      {doneCount} of {totalWeeks || "—"} weeks done
-                    </p>
-                    <ProgressBar
-                      value={progress}
-                      size={4}
-                      className="w-full"
-                    />
-                    <p className="text-[11px] tracking-tight text-text-muted">
-                      Set week status to Done to track progress. Status does not
-                      change your grades.
-                    </p>
-                  </div>
+                  {/* WHAT: The progress card now lives inside EditablePlanTable (one card, not two). RISK: Low */}
                   <EditablePlanTable
                     subjectId={subject.id}
                     initialRows={draftRows}
@@ -233,11 +219,7 @@ function ChecklistPlanBody() {
 export default function ChecklistPlanPage() {
   return (
     <React.Suspense
-      fallback={
-        <div className="bg-ambient flex min-h-screen items-center justify-center bg-bg-base text-body-sm text-text-muted">
-          Loading checklist plan…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading checklist plan…" />}
     >
       <ChecklistPlanBody />
     </React.Suspense>

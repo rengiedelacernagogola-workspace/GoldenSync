@@ -17,6 +17,8 @@ import { Card, Input } from "@/components/core";
 import { CardEditReveal } from "@/components/features/shared/card-edit-reveal";
 import { ApiClientError } from "@/lib/api/client";
 import { patchSubject } from "@/lib/api/subjects";
+import { zodFieldErrors } from "@/lib/validation/form-errors";
+import { facultyInputSchema } from "@/lib/validation/subject";
 import {
   formatInstructorName,
   parseFaculty,
@@ -106,6 +108,25 @@ export function FacultyPanel({
       ? String(info.estimatedContactHours)
       : "",
   );
+  // HOW: Same facultyInputSchema as the server. Errors show after blur, or for all fields after Save.
+  const [submitted, setSubmitted] = React.useState(false);
+  const [touched, setTouched] = React.useState<Record<string, boolean>>({});
+  const draftHoursTrim = draftHours.trim();
+  const facultyCheck = facultyInputSchema.safeParse({
+    title: draftTitle,
+    name: draftName,
+    college: draftCollege,
+    consultation: draftConsultation,
+    estimatedContactHours:
+      draftHoursTrim === "" ? null : Number(draftHoursTrim),
+  });
+  const facultyErrors = facultyCheck.success
+    ? {}
+    : zodFieldErrors(facultyCheck.error);
+  const shownFacultyError = (key: string) =>
+    submitted || touched[key] ? facultyErrors[key] : undefined;
+  const markFacultyTouched = (key: string) =>
+    setTouched((prev) => ({ ...prev, [key]: true }));
 
   function hydrateDrafts() {
     setDraftTitle(info.title);
@@ -122,6 +143,8 @@ export function FacultyPanel({
   function beginEdit() {
     if (!live || readOnly) return;
     setError(null);
+    setSubmitted(false);
+    setTouched({});
     hydrateDrafts();
     setEditing(true);
   }
@@ -129,34 +152,30 @@ export function FacultyPanel({
   function cancelEdit() {
     setEditing(false);
     setError(null);
+    setSubmitted(false);
+    setTouched({});
   }
 
   async function saveAll() {
     if (!live || readOnly) return;
-
-    const hoursTrim = draftHours.trim();
-    let estimatedContactHours: number | null = null;
-    if (hoursTrim !== "") {
-      const n = Number(hoursTrim);
-      if (!Number.isFinite(n) || n < 0) {
-        setError("Contact hours must be a non-negative number.");
-        return;
-      }
-      estimatedContactHours = n;
-    }
+    setSubmitted(true);
+    if (!facultyCheck.success) return;
 
     const next = serializeFaculty({
       title: draftTitle,
       name: draftName,
       college: draftCollege,
       consultation: draftConsultation,
-      estimatedContactHours,
+      estimatedContactHours:
+        draftHoursTrim === "" ? null : Number(draftHoursTrim),
     });
 
     setSaving(true);
     setError(null);
     try {
       await patchSubject(subjectId, { faculty: next });
+      setSubmitted(false);
+      setTouched({});
       setEditing(false);
       onSaved?.();
       onActivity?.({
@@ -246,10 +265,19 @@ export function FacultyPanel({
                   value={draftName}
                   disabled={saving}
                   onChange={(e) => setDraftName(e.target.value)}
+                  onBlur={() => markFacultyTouched("name")}
                   aria-label="Instructor name"
+                  aria-invalid={shownFacultyError("name") ? true : undefined}
+                  aria-describedby={shownFacultyError("name") ? "faculty-name-error" : undefined}
+                  invalid={Boolean(shownFacultyError("name"))}
                   placeholder={FIELD_PLACEHOLDERS.instructorName}
                   className="w-full min-w-0"
                 />
+                {shownFacultyError("name") ? (
+                  <p id="faculty-name-error" role="alert" className="text-ui-sm text-status-error">
+                    {shownFacultyError("name")}
+                  </p>
+                ) : null}
               </label>
             </div>
           ) : (
@@ -264,7 +292,11 @@ export function FacultyPanel({
               value={draftCollege}
               disabled={saving}
               onChange={(e) => setDraftCollege(e.target.value)}
+              onBlur={() => markFacultyTouched("college")}
               aria-label="College"
+              aria-invalid={shownFacultyError("college") ? true : undefined}
+              aria-describedby={shownFacultyError("college") ? "faculty-college-error" : undefined}
+              invalid={Boolean(shownFacultyError("college"))}
               placeholder={FIELD_PLACEHOLDERS.college}
               className="w-full min-w-0"
             />
@@ -280,7 +312,11 @@ export function FacultyPanel({
               value={draftConsultation}
               disabled={saving}
               onChange={(e) => setDraftConsultation(e.target.value)}
+              onBlur={() => markFacultyTouched("consultation")}
               aria-label="Consultation"
+              aria-invalid={shownFacultyError("consultation") ? true : undefined}
+              aria-describedby={shownFacultyError("consultation") ? "faculty-consultation-error" : undefined}
+              invalid={Boolean(shownFacultyError("consultation"))}
               placeholder={FIELD_PLACEHOLDERS.consultationTime}
               className="w-full min-w-0"
             />
@@ -291,18 +327,29 @@ export function FacultyPanel({
 
         <Row label="Contact hours">
           {editing ? (
-            <Input
-              size="Compact"
-              type="number"
-              min={0}
-              step="1"
-              value={draftHours}
-              disabled={saving}
-              onChange={(e) => setDraftHours(e.target.value)}
-              aria-label="Estimated contact hours"
-              placeholder={FIELD_PLACEHOLDERS.contactHours}
-              className="w-full min-w-0"
-            />
+            <div className="flex w-full min-w-0 flex-col gap-space-1">
+              <Input
+                size="Compact"
+                type="number"
+                min={0}
+                step="1"
+                value={draftHours}
+                disabled={saving}
+                onChange={(e) => setDraftHours(e.target.value)}
+                onBlur={() => markFacultyTouched("estimatedContactHours")}
+                aria-label="Estimated contact hours"
+                aria-invalid={shownFacultyError("estimatedContactHours") ? true : undefined}
+                aria-describedby={shownFacultyError("estimatedContactHours") ? "faculty-hours-error" : undefined}
+                invalid={Boolean(shownFacultyError("estimatedContactHours"))}
+                placeholder={FIELD_PLACEHOLDERS.contactHours}
+                className="w-full min-w-0"
+              />
+              {shownFacultyError("estimatedContactHours") ? (
+                <p id="faculty-hours-error" role="alert" className="text-ui-sm text-status-error">
+                  {shownFacultyError("estimatedContactHours")}
+                </p>
+              ) : null}
+            </div>
           ) : (
             <SpecValue>
               {info.estimatedContactHours != null

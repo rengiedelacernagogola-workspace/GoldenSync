@@ -23,9 +23,9 @@ export type StatusChipStatus = "Not Started" | "In Progress" | "Completed";
 
 const statusChipVariants = cva(
   [
-    "inline-flex h-6 shrink-0 items-center justify-center gap-space-1",
-    "rounded-full border px-space-2",
-    "text-[12px] font-medium leading-[1.2] whitespace-nowrap",
+    "inline-flex min-h-7 shrink-0 items-center justify-center gap-space-1.5",
+    "rounded-full border px-space-3 py-0.5",
+    "text-sm font-medium leading-[1.2] whitespace-nowrap",
   ].join(" "),
   {
     variants: {

@@ -9,6 +9,11 @@
 import { LayoutDashboard } from "lucide-react";
 import * as React from "react";
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export interface NavItemProps
@@ -45,7 +50,8 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
       <LayoutDashboard className="size-5" aria-hidden strokeWidth={2} />
     );
 
-    return (
+    const buttonEl = (
+      /* WHAT: One floating sidebar navigation button. HOW: Uses .gs-float-btn for raised depth and hover lift; active page turns gold. RISK: Low */
       <button
         ref={ref}
         type={type}
@@ -58,9 +64,8 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
         aria-label={collapsed ? label : undefined}
         aria-disabled={disabled || undefined}
         className={cn(
-          "relative flex items-center rounded-md",
+          "gs-float-btn relative flex items-center rounded-[14px]",
           "antialiased",
-          "transition-[background-color,border-color,color] duration-150 ease-out",
           "outline-none select-none",
           isDrawer
             ? "w-full justify-start gap-space-3 px-space-2 py-space-3 text-base font-normal"
@@ -71,23 +76,23 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
                   : /* Expanded: room for size-9 icon tile (same as drawer) */
                     "box-border w-full min-h-11 justify-start gap-space-2 px-space-2 py-space-2",
               ),
-          /* Default on emerald sidebar */
+          /* Default floating button on glass sidebar */
           !active &&
             !disabled &&
-            "text-sidebar-foreground/85 [&_svg]:text-sidebar-foreground",
-          /* Hover → emerald-90 */
+            "bg-white/8 text-sidebar-foreground/90 [&_svg]:text-sidebar-foreground",
+          /* Hover → brighter floating tint */
           !active &&
             !disabled &&
-            "hover:bg-sidebar-accent hover:text-sidebar-foreground",
+            "hover:bg-white/16 hover:text-sidebar-foreground",
           /* Active — gold fill, emerald text */
           active &&
             !disabled &&
-            "bg-sidebar-primary text-sidebar-primary-foreground [&_svg]:text-sidebar-primary-foreground",
+            "border-brand-gold/60 bg-sidebar-primary text-sidebar-primary-foreground [&_svg]:text-sidebar-primary-foreground",
           /* Focus — gold ring on dark chrome */
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
           /* Disabled */
           disabled &&
-            "pointer-events-none text-sidebar-foreground/40 [&_svg]:text-sidebar-foreground/40",
+            "pointer-events-none bg-white/5 text-sidebar-foreground/40 shadow-none [&_svg]:text-sidebar-foreground/40",
           className,
         )}
         {...props}
@@ -123,6 +128,20 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
           />
         ) : null}
       </button>
+    );
+
+    if (!collapsed || !label) {
+      return buttonEl;
+    }
+
+    // WHAT: Show the nav item label in a side="right" tooltip when the sidebar is collapsed to icons. RISK: Low.
+    return (
+      <Tooltip>
+        <TooltipTrigger render={buttonEl} />
+        <TooltipContent side="right" sideOffset={10}>
+          {label}
+        </TooltipContent>
+      </Tooltip>
     );
   },
 );

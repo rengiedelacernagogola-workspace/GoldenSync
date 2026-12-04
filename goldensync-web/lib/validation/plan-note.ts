@@ -11,19 +11,34 @@
 
 import { z } from "zod";
 
+// WHAT: Messages shown under the note title/body fields.
+// EDIT: Keep the numbers in sync with the limits below.
+const NOTE_TITLE_MAX = 200;
+const NOTE_BODY_MAX = 20_000;
+const titleField = z
+  .string()
+  .trim()
+  .min(1, "Title and body are required.")
+  .max(NOTE_TITLE_MAX, `Title must be ${NOTE_TITLE_MAX} characters or fewer.`);
+const bodyField = z
+  .string()
+  .trim()
+  .min(1, "Title and body are required.")
+  .max(NOTE_BODY_MAX, `Note body must be ${NOTE_BODY_MAX.toLocaleString("en-US")} characters or fewer.`);
+
 export const createPlanNoteSchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  topic: z.string().trim().max(200).default(""),
-  body: z.string().trim().min(1).max(20_000),
+  title: titleField,
+  topic: z.string().trim().max(200, "Topic must be 200 characters or fewer.").default(""),
+  body: bodyField,
   importance: z.number().int().min(1).max(3).optional(),
   pinned: z.boolean().optional(),
 });
 
 export const updatePlanNoteSchema = z
   .object({
-    title: z.string().trim().min(1).max(200).optional(),
-    topic: z.string().trim().max(200).optional(),
-    body: z.string().trim().min(1).max(20_000).optional(),
+    title: titleField.optional(),
+    topic: z.string().trim().max(200, "Topic must be 200 characters or fewer.").optional(),
+    body: bodyField.optional(),
     importance: z.number().int().min(1).max(3).optional(),
     pinned: z.boolean().optional(),
     archived: z.boolean().optional(),

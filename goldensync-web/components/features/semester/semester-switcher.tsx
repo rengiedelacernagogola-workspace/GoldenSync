@@ -16,6 +16,8 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/core/button";
 import { SemesterPicker } from "@/components/core/semester-picker";
 import { SemesterCreatePanel } from "@/components/features/semester/semester-dialog";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
+import { toast } from "@/components/ui/toast";
 import { getActiveSemester, useLiveData } from "@/hooks/use-live-data";
 import { ApiClientError } from "@/lib/api/client";
 import { deleteSemester } from "@/lib/api/semesters";
@@ -205,18 +207,28 @@ export function SemesterSwitcher({
 
   async function handleSelect(id: string) {
     setError(null);
+    const chosen = live.semesters.find((s) => s.id === id);
     await live.selectSemester(id);
     setListOpen(false);
+    /* WHAT: Confirm active semester switch with a floating glass toast. RISK: Low */
+    if (chosen) {
+      toast.add({
+        title: "Semester switched",
+        description: chosen.label,
+        type: "info",
+      });
+    }
   }
 
-  // WHAT: Deletes semester + all its academic data after confirm().
+  const [pendingDelete, setPendingDelete] = React.useState<{
+    id: string;
+    label: string;
+  } | null>(null);
+
+  // WHAT: Deletes semester + all its academic data after floating glass AlertDialog confirmation.
   // HOW: Clears local calculator scores / active-semester key, then API delete.
   // RISK: High — irreversible; FK cascade wipes subjects and children.
   async function handleDelete(id: string, semesterLabel: string) {
-    const ok = window.confirm(
-      `Delete semester “${semesterLabel}” and all of its subjects, plans, notes, grades, and checklists? This cannot be undone.`,
-    );
-    if (!ok) return;
     setDeletingId(id);
     setError(null);
     const wasActive = live.activeSemesterId === id;
@@ -266,8 +278,8 @@ export function SemesterSwitcher({
               zIndex: 80,
             }}
             className={cn(
-              "flex max-h-[min(50vh,20rem)] flex-col overflow-hidden",
-              "rounded-md border border-border-default bg-bg-elevated shadow-md",
+              "gs-glass gs-glass-overlay flex max-h-[min(50vh,20rem)] flex-col overflow-hidden",
+              "rounded-[24px] p-space-3 sm:p-space-4",
             )}
           >
             <ul className="min-h-0 flex-1 overflow-y-auto py-space-1">
@@ -317,7 +329,7 @@ export function SemesterSwitcher({
                       className="shrink-0 px-space-2 text-text-muted hover:text-status-error"
                       onClick={(e) => {
                         e.stopPropagation();
-                        void handleDelete(s.id, display);
+                        setPendingDelete({ id: s.id, label: display });
                       }}
                     >
                       <Trash2 className="size-3.5" aria-hidden />
@@ -369,6 +381,12 @@ export function SemesterSwitcher({
               onCreated={(created) => {
                 onActivity?.();
                 setCreateOpen(false);
+                /* WHAT: Confirm new semester creation with a floating glass toast. RISK: Low */
+                toast.add({
+                  title: "Semester created",
+                  description: created.label ?? "Your new semester is ready.",
+                  type: "success",
+                });
                 if (created.id) {
                   live.refresh(created.id);
                 } else {
@@ -406,6 +424,24 @@ export function SemesterSwitcher({
 
       {listPanel}
       {createPanel}
+      <DeleteConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null);
+        }}
+        title="Delete semester?"
+        description={
+          pendingDelete
+            ? `Delete semester “${pendingDelete.label}” and all of its subjects, plans, notes, grades, and checklists? This cannot be undone.`
+            : "This action cannot be undone."
+        }
+        confirmLabel="Delete semester"
+        busy={pendingDelete !== null && deletingId === pendingDelete.id}
+        onConfirm={async () => {
+          if (!pendingDelete) return;
+          await handleDelete(pendingDelete.id, pendingDelete.label);
+        }}
+      />
     </div>
   );
 }

@@ -32,6 +32,7 @@ import { Badge } from "@/components/core/badge";
 import { Card } from "@/components/core/card";
 import { MenuItem } from "@/components/core/menu-item";
 import { Popover } from "@/components/core/menu";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { limits } from "@/lib/config/limits";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
@@ -107,6 +108,10 @@ export function NotesLibraryCard({
   onRestoreNote,
   onUpdateMeta,
 }: NotesLibraryCardProps) {
+  // WHAT: Holds the note ID waiting for delete confirmation in the floating glass AlertDialog. RISK: Low.
+  const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(
+    null,
+  );
   const [query, setQuery] = React.useState("");
   const [sort, setSort] = React.useState<SortMode>("time");
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -681,7 +686,7 @@ export function NotesLibraryCard({
                                 aria-label="Delete note"
                                 title="Delete"
                                 className="flex size-7 items-center justify-center rounded-sm text-status-error outline-none hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus"
-                                onClick={() => onDeleteNote?.(note.id)}
+                                onClick={() => setPendingDeleteId(note.id)}
                               >
                                 <Trash2 className="size-3.5" aria-hidden />
                               </button>
@@ -716,6 +721,20 @@ export function NotesLibraryCard({
           )}
         </ul>
       </div>
+      {/* WHAT: Floating glass popup asking the user to confirm before deleting a library note. RISK: Medium. */}
+      <DeleteConfirmDialog
+        open={pendingDeleteId !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDeleteId(null);
+        }}
+        title="Delete note?"
+        description="This note will be moved to Deleted. Are you sure you want to continue?"
+        confirmLabel="Delete note"
+        onConfirm={() => {
+          if (!pendingDeleteId) return;
+          onDeleteNote?.(pendingDeleteId);
+        }}
+      />
     </Card>
   );
 }

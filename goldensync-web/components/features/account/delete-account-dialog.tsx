@@ -1,6 +1,6 @@
 "use client";
 
-// WHAT: Modal that confirms permanent account deletion (all subjects wiped).
+// WHAT: Floating glass Base UI AlertDialog that confirms permanent account deletion (all subjects wiped).
 // SCREEN: Centered modal — user must type account email to enable delete.
 // HOW: Calls DELETE /api/me with confirmEmail; parent onDeleted after success.
 // RISK: Destructive — Confirm stays disabled until email matches.
@@ -12,10 +12,17 @@
 
 import * as React from "react";
 
-import { Backdrop } from "@/components/core/backdrop";
-import { Button } from "@/components/core/button";
 import { FormField } from "@/components/core/form-field";
-import { Modal } from "@/components/core/modal";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ApiClientError } from "@/lib/api/client";
 import { deleteAccount } from "@/lib/api/account";
 
@@ -37,6 +44,8 @@ export function DeleteAccountDialog({
   const [typed, setTyped] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // WHAT: Ref to focus the Cancel button first when the dialog opens. RISK: Low.
+  const cancelRef = React.useRef<HTMLButtonElement>(null);
   const expected = (accountEmail ?? "").trim().toLowerCase();
   const matches =
     expected.length > 0 && typed.trim().toLowerCase() === expected;
@@ -48,8 +57,6 @@ export function DeleteAccountDialog({
       setBusy(false);
     }
   }, [open]);
-
-  if (!open) return null;
 
   async function confirmDelete() {
     if (!matches || busy) return;
@@ -73,54 +80,56 @@ export function DeleteAccountDialog({
   }
 
   return (
-    <div data-slot="gs-delete-account-dialog" className="fixed inset-0 z-50">
-      <Backdrop onDismiss={busy ? undefined : onClose} />
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-space-4">
-        <div className="pointer-events-auto w-full max-w-md">
-          <Modal
-            title="Delete account"
-            description="Permanently deletes your account, subjects, notes, schedule, and uploaded syllabus files. Type your account email to confirm."
-            onClose={busy ? undefined : onClose}
-            footer={
-              <>
-                <Button
-                  variant="Secondary"
-                  size="md"
-                  disabled={busy}
-                  onClick={onClose}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="Destructive"
-                  size="md"
-                  disabled={!matches || busy}
-                  onClick={() => void confirmDelete()}
-                >
-                  {busy ? "Deleting…" : "Delete account"}
-                </Button>
-              </>
-            }
-          >
-            <FormField
-              label="Account email"
-              required
-              inputProps={{
-                value: typed,
-                placeholder: accountEmail ?? "you@example.com",
-                onChange: (e) => setTyped(e.target.value),
-                autoComplete: "off",
-                type: "email",
-              }}
-            />
-            {error ? (
-              <p className="mt-space-2 text-body-sm text-danger" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </Modal>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !busy) onClose?.();
+      }}
+    >
+      <AlertDialogContent
+        data-slot="gs-delete-account-dialog"
+        initialFocus={cancelRef}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete account</AlertDialogTitle>
+          <AlertDialogDescription>
+            Permanently deletes your account, subjects, notes, schedule, and
+            uploaded syllabus files. Type your account email to confirm.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <div className="mt-5 w-full min-w-0 text-left">
+          <FormField
+            label="Account email"
+            required
+            inputProps={{
+              value: typed,
+              placeholder: accountEmail ?? "you@example.com",
+              onChange: (e) => setTyped(e.target.value),
+              autoComplete: "off",
+              type: "email",
+            }}
+          />
+          {error ? (
+            <p className="mt-space-2 text-body-sm text-[#fca5a5]" role="alert">
+              {error}
+            </p>
+          ) : null}
         </div>
-      </div>
-    </div>
+
+        <AlertDialogFooter>
+          <AlertDialogCancel ref={cancelRef} disabled={busy}>
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={!matches || busy}
+            onClick={() => void confirmDelete()}
+          >
+            {busy ? "Deleting..." : "Delete account"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

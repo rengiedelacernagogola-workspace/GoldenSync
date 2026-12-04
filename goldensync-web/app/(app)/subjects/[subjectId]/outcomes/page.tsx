@@ -85,10 +85,13 @@ function Body() {
           <AccountContentEmpty kind={gate} />
         ) : (
           <div className="gs-fade-up flex w-full flex-col gap-space-6">
-            <p className="text-overline uppercase text-text-muted">
-              {subject.code} · {subject.semesterLabel}
-              {subject.live ? " · Live" : ""}
-            </p>
+            {/* WHAT: Floating tinted glass context strip for Outcomes page. RISK: Low */}
+            <div className="gs-glass rounded-[24px] px-space-4 py-space-3 sm:px-space-6 sm:py-space-4">
+              <p className="text-overline uppercase text-text-muted">
+                {subject.code} · {subject.semesterLabel}
+                {subject.live ? " · Live" : ""}
+              </p>
+            </div>
             {isEmpty ? (
               <EmptyModulePanel subjectId={subject.id} />
             ) : (

@@ -51,9 +51,10 @@ function Cell({
   onClick?: () => void;
 }) {
   const interactive = Boolean(onClick);
+  // WHAT: One glance cell (label, main value, optional detail/footer). HOW: Sentence-case 14px labels (no all-caps) and tabular numbers for clean reading. RISK: Low
   const body = (
     <>
-      <div className="flex items-center gap-space-2 text-caption uppercase tracking-wide text-text-muted">
+      <div className="flex items-center gap-space-2 text-sm font-medium text-text-muted">
         <span className="text-text-secondary" aria-hidden>
           {icon}
         </span>
@@ -61,17 +62,17 @@ function Cell({
       </div>
       <p
         className={cn(
-          "text-body-sm font-semibold text-text-primary",
+          "text-body-sm font-semibold tabular-nums text-text-primary",
           headlineClassName,
         )}
       >
         {headline}
       </p>
       {detail ? (
-        <p className="text-caption text-text-secondary line-clamp-2">{detail}</p>
+        <p className="text-sm text-text-secondary line-clamp-2">{detail}</p>
       ) : null}
       {footer ? (
-        <p className="text-caption text-text-muted">{footer}</p>
+        <p className="text-sm text-text-muted">{footer}</p>
       ) : null}
     </>
   );
