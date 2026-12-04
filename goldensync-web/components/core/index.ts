@@ -115,6 +115,8 @@ export {
 
 export { Backdrop, type BackdropProps } from "@/components/core/backdrop";
 
+export { PageLoader } from "@/components/ui/peg-top-loader";
+
 export {
   Modal,
   type ModalProps,

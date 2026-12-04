@@ -211,11 +211,17 @@ export function ManualChecklistCard({
                 <FieldTooltip tip="Optional due date for this checklist item">
                   <input
                     type="date"
+                    disabled={title.trim().length === 0}
+                    title={
+                      title.trim().length === 0
+                        ? "Complete Task title first."
+                        : undefined
+                    }
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
                     aria-label="Due date"
                     placeholder={FIELD_PLACEHOLDERS.checklistDue}
-                    className="h-9 w-full min-w-0 rounded-[14px] border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-space-3 text-body-sm text-white placeholder:text-white/60 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                    className="h-9 w-full min-w-0 rounded-[12px] border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-space-3 text-caption font-medium text-white [color-scheme:dark] placeholder:text-white/60 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:opacity-45"
                   />
                 </FieldTooltip>
               </label>
@@ -283,7 +289,7 @@ export function ManualChecklistCard({
                             onChange={(e) => setEditDueDate(e.target.value)}
                             aria-label="Edit due date"
                             placeholder={FIELD_PLACEHOLDERS.checklistDue}
-                            className="h-9 w-full min-w-0 rounded-[14px] border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-space-3 text-body-sm text-white placeholder:text-white/60 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                            className="h-9 w-full min-w-0 rounded-[12px] border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-space-3 text-caption font-medium text-white [color-scheme:dark] placeholder:text-white/60 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
                           />
                         </FieldTooltip>
                       </label>
@@ -381,7 +387,7 @@ export function ManualChecklistCard({
                               className="flex size-11 items-center justify-center rounded-sm text-text-muted outline-none hover:bg-bg-muted hover:text-status-error focus-visible:border focus-visible:border-border-focus sm:size-9"
                               onClick={() => setPendingDelete(item)}
                             >
-                              <Trash2 className="size-3.5" aria-hidden />
+                              <Trash2 className="size-3.5 text-status-error" aria-hidden />
                             </button>
                           </div>
                           <button

@@ -25,12 +25,14 @@ import { pathForNav } from "@/lib/nav";
 export { SUBJECT_SWITCHER_EMPTY_LABEL };
 
 /** Hub modules stay on the current page — no Overview redirect. */
+// WHAT: Pages that belong to the whole account, not one subject. RISK: Low.
 export function isSubjectSwitchHub(activeId: SidebarActiveId): boolean {
   return (
     activeId === "home" ||
     activeId === "account" ||
     activeId === "logout" ||
-    activeId === "my-schedule"
+    activeId === "my-schedule" ||
+    activeId === "attendance"
   );
 }
 
@@ -86,16 +88,43 @@ export function useSubjectSwitcherControls(opts: {
   const router = useRouter();
   const { items, live } = useSubjectSwitcherItems();
   const [switcherOpen, setSwitcherOpen] = React.useState(false);
+  const closeTimerRef = React.useRef<number | null>(null);
   /* Signed-in empty list stays clickable so users see the empty copy. */
   const enabled = opts.enabled !== false;
 
+  const cancelScheduledClose = React.useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  React.useEffect(() => () => cancelScheduledClose(), [cancelScheduledClose]);
+
+  const onSwitcherMouseEnter = React.useCallback(() => {
+    if (!enabled) return;
+    cancelScheduledClose();
+    setSwitcherOpen(true);
+  }, [enabled, cancelScheduledClose]);
+
+  const onSwitcherMouseLeave = React.useCallback(() => {
+    if (!enabled) return;
+    cancelScheduledClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      setSwitcherOpen(false);
+      closeTimerRef.current = null;
+    }, 140);
+  }, [enabled, cancelScheduledClose]);
+
   const onSwitcherClick = React.useCallback(() => {
     if (!enabled) return;
+    cancelScheduledClose();
     setSwitcherOpen((o) => !o);
-  }, [enabled]);
+  }, [enabled, cancelScheduledClose]);
 
   const onSubjectSelect = React.useCallback(
     (id: string) => {
+      cancelScheduledClose();
       setSwitcherOpen(false);
       const subjectId = String(id);
       const path = pathForSubjectSwitch(opts.activeId, subjectId);
@@ -107,10 +136,13 @@ export function useSubjectSwitcherControls(opts: {
       }
       router.push(path);
     },
-    [opts.activeId, router],
+    [opts.activeId, router, cancelScheduledClose],
   );
 
-  const closeSwitcher = React.useCallback(() => setSwitcherOpen(false), []);
+  const closeSwitcher = React.useCallback(() => {
+    cancelScheduledClose();
+    setSwitcherOpen(false);
+  }, [cancelScheduledClose]);
 
   return {
     items,
@@ -119,6 +151,8 @@ export function useSubjectSwitcherControls(opts: {
     emptyLabel: SUBJECT_SWITCHER_EMPTY_LABEL,
     switcherOpen: enabled ? switcherOpen : false,
     onSwitcherClick: enabled ? onSwitcherClick : undefined,
+    onSwitcherMouseEnter: enabled ? onSwitcherMouseEnter : undefined,
+    onSwitcherMouseLeave: enabled ? onSwitcherMouseLeave : undefined,
     onSubjectSelect,
     closeSwitcher,
     setSwitcherOpen,

@@ -18,6 +18,7 @@ import {
   Banner,
   Button,
   MobileDrawer,
+  PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
 import { CourseSpecCard } from "@/components/features/overview/course-spec-card";
@@ -112,8 +113,10 @@ function OverviewBody() {
           onMenuClick: () => setDrawerOpen(true),
         }}
       >
-        {gate === "loading" ? (
-          <p className="text-body-sm text-text-muted">Loading…</p>
+        {gate === "loading" || (!blocked && !subject.ready) ? (
+          <div className="flex min-h-[55dvh] w-full flex-1 items-center justify-center">
+            <PageLoader label="Loading overview…" />
+          </div>
         ) : blocked ? (
           <AccountContentEmpty kind={gate} />
         ) : (

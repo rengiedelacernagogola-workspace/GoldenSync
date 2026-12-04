@@ -35,6 +35,8 @@ export interface SubjectCardProps
   /** Active subject on Dashboard (max one). */
   active?: boolean;
   prerequisite?: string;
+  /** "MAJOR" | "MINOR" | null (not set). Shown as Major Subject / Minor Subject. */
+  fieldOfStudy?: string | null;
   semesterStartLabel?: string;
   semesterEndLabel?: string;
   latestTask?: string;
@@ -63,10 +65,10 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   // WHAT: Label/value row — label column fluid % under a rem floor. EDIT: minmax floors. RISK: Low
   return (
     <div className="grid w-full grid-cols-[minmax(4.5rem,30%)_minmax(0,1fr)] gap-space-2 text-left">
-      <span className="text-ui-sm font-medium text-text-muted">
+      <span className="text-ui-sm font-semibold text-white/80">
         {label}
       </span>
-      <span className="min-w-0 truncate text-ui text-text-secondary">
+      <span className="min-w-0 truncate text-ui font-semibold text-white">
         {value}
       </span>
     </div>
@@ -88,6 +90,7 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
       weeksTotal = 18,
       active = false,
       prerequisite,
+      fieldOfStudy = null,
       semesterStartLabel,
       semesterEndLabel,
       latestTask,
@@ -265,12 +268,16 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
             className="gs-flip-face gs-flip-face--front"
           >
             <div className="relative z-10 flex h-full flex-col items-center gap-space-3 p-space-4 text-center sm:p-space-6">
-              <p className="line-clamp-2 w-full text-body-sm font-semibold leading-snug text-text-primary antialiased">
+              <p className="line-clamp-2 w-full text-body-sm font-bold leading-snug text-white antialiased">
                 {title}
               </p>
 
-              <p className="w-full text-ui text-text-muted antialiased">
-                {semester}
+              {/* WHAT: Front shows the subject code (swapped with the semester, which moved to the back header). RISK: Low. */}
+              <p
+                title={code}
+                className="w-full truncate font-mono text-sm font-bold text-white antialiased"
+              >
+                {code}
               </p>
 
               <SegmentedRingProgress
@@ -280,7 +287,7 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                 className="mt-space-1"
               />
 
-              <p className="whitespace-nowrap text-ui text-text-muted antialiased font-mono tabular-nums">
+              <p className="whitespace-nowrap text-ui font-semibold text-white antialiased font-mono tabular-nums">
                 {weeksDone} of {weeksTotal} weeks done
               </p>
 
@@ -297,22 +304,22 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
 
               {/* WHAT: Bottom-aligned grade summary. HOW: mt-auto pins this block to the card bottom; sentence-case 14px label; no width animation. RISK: Low */}
               <div className="mt-auto flex w-full flex-col gap-space-2 border-t border-border-subtle pt-space-3 text-left">
-                <p className="text-sm font-medium text-text-muted">
+                <p className="text-sm font-semibold text-white/80">
                   Estimated subject grade
                 </p>
                 <div className="flex items-end justify-between gap-space-2">
-                  <p className="text-heading-sm font-semibold tabular-nums text-text-primary">
+                  <p className="text-heading-sm font-bold tabular-nums text-white">
                     {estimatedGradeLabel?.trim() ||
                       (estimatedGradeHasScores && estimatedGradePercent != null
                         ? `${estimatedGradePercent.toFixed(2)}%`
                         : "—")}
                   </p>
                   {estimatedGradeHasScores && estimatedGradeScale ? (
-                    <p className="text-sm font-medium tabular-nums text-text-secondary">
+                    <p className="text-sm font-semibold tabular-nums text-white">
                       Scale {estimatedGradeScale}
                     </p>
                   ) : (
-                    <p className="text-sm text-text-muted">No scores yet</p>
+                    <p className="text-sm font-semibold text-white/80">No scores yet</p>
                   )}
                 </div>
                 <div
@@ -366,11 +373,12 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
               <div className="grid w-full grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2">
                 <div aria-hidden />
                 <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+                  {/* WHAT: Back header shows the semester (swapped with the code, which moved to the front). RISK: Low. */}
                   <p
-                    title={code}
-                    className="w-full truncate font-mono text-sm font-semibold text-text-primary antialiased"
+                    title={semester}
+                    className="line-clamp-2 w-full text-ui font-bold text-white antialiased"
                   >
-                    {code}
+                    {semester}
                   </p>
                   <Badge
                     label={`${units} units`}
@@ -440,6 +448,16 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                 <DetailRow
                   label="Prerequisite"
                   value={(prerequisite ?? "").trim() || "—"}
+                />
+                <DetailRow
+                  label="Field of Study"
+                  value={
+                    fieldOfStudy === "MAJOR"
+                      ? "Major Subject"
+                      : fieldOfStudy === "MINOR"
+                        ? "Minor Subject"
+                        : "—"
+                  }
                 />
                 <DetailRow
                   label="Starts"

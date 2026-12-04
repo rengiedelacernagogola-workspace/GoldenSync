@@ -48,10 +48,10 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
         data-slot="gs-menu-item"
         data-selected={selected ? "true" : undefined}
         className={cn(
-          "relative flex w-full min-h-8 items-center gap-space-1.5 rounded-md px-space-2 py-1.5",
-          "text-left text-ui outline-none transition-colors duration-150 ease-out",
+          "gs-float-btn relative flex w-full min-h-9 items-center gap-space-1.5 rounded-[12px] bg-white/[0.06] px-space-3 py-2",
+          "text-left text-ui outline-none",
           "hover:bg-surface-glass focus-visible:border-2 focus-visible:border-border-focus",
-          selected && "bg-accent-glass-bg text-text-primary",
+          selected && "!border-brand-gold/55 bg-accent-glass-bg text-text-primary",
           !selected && !destructive && "text-text-secondary",
           destructive && "text-status-error",
           disabled && "pointer-events-none opacity-40",

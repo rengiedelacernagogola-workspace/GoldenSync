@@ -20,6 +20,7 @@ import { FormField } from "@/components/core/form-field";
 import { Modal } from "@/components/core/modal";
 import { appendixA } from "@/copy";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
+import { getSequentialLocks } from "@/lib/validation/sequential-form";
 
 // WHAT: Fixed course-outcome codes shown as selectable Chips in the form.
 const OUTCOMES = ["CO1", "CO2", "CO3", "CO4"] as const;
@@ -67,6 +68,16 @@ export function NewActivityDialog({
     onClose?.();
   }
 
+  const actLocks = getSequentialLocks([
+    { key: "label", label: "Label", valid: label.trim().length > 0 },
+    {
+      key: "maxScore",
+      label: "Max score",
+      valid: Number(maxScore) > 0 && Number.isFinite(Number(maxScore)),
+    },
+    { key: "outcomes", label: "Outcomes", valid: selected.length > 0 },
+  ] as const);
+
   return (
     <div data-slot="gs-new-activity-dialog" className="fixed inset-0 z-50">
       <Backdrop onDismiss={onClose} />
@@ -74,7 +85,7 @@ export function NewActivityDialog({
         <div className="pointer-events-auto w-full max-w-md">
           <Modal
             title="New activity"
-            hasDescription={false}
+            description="Add a graded activity and map it to outcomes."
             onClose={onClose}
             footer={
               <>
@@ -92,28 +103,39 @@ export function NewActivityDialog({
               </>
             }
           >
-            <div className="flex w-full flex-col gap-space-4">
-              <FormField
-                label="Label"
-                required
-                inputProps={{
-                  value: label,
-                  placeholder: FIELD_PLACEHOLDERS.activityLabel,
-                  onChange: (e) => setLabel(e.target.value),
-                }}
-              />
-              <FormField
-                label="Max score"
-                required
-                inputProps={{
-                  value: maxScore,
-                  inputMode: "decimal",
-                  placeholder: FIELD_PLACEHOLDERS.activityMax,
-                  onChange: (e) => setMaxScore(e.target.value),
-                }}
-              />
-              <div className="flex flex-col gap-space-2">
-                <p className="text-body-sm font-medium text-text-secondary">
+            <div className="flex w-full flex-col gap-3.5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_7.5rem]">
+                <FormField
+                  label="Label"
+                  required
+                  inputProps={{
+                    value: label,
+                    placeholder: FIELD_PLACEHOLDERS.activityLabel,
+                    onChange: (e) => setLabel(e.target.value),
+                  }}
+                />
+                <FormField
+                  label="Max score"
+                  required
+                  inputProps={{
+                    disabled: actLocks.disabled.maxScore,
+                    tooltip: actLocks.reason.maxScore,
+                    value: maxScore,
+                    inputMode: "decimal",
+                    placeholder: FIELD_PLACEHOLDERS.activityMax,
+                    onChange: (e) => setMaxScore(e.target.value),
+                  }}
+                />
+              </div>
+              <div
+                className={`flex flex-col gap-1.5 border-t border-border-subtle pt-3.5 ${
+                  actLocks.disabled.outcomes
+                    ? "pointer-events-none opacity-45"
+                    : ""
+                }`}
+                title={actLocks.reason.outcomes}
+              >
+                <p className="text-caption leading-none font-medium text-text-secondary">
                   Outcomes <span className="text-status-error">*</span>
                 </p>
                 <div className="flex flex-wrap gap-space-2">

@@ -105,7 +105,7 @@ export function MobileRowCard({
               aria-label="Delete row"
               onClick={() => setConfirmOpen(true)}
             >
-              <Trash2 className="size-6" aria-hidden />
+              <Trash2 className="size-6 text-status-error" aria-hidden />
             </Button>
           )}
         </div>

@@ -188,6 +188,9 @@ export const patchSubjectSchema = z
       .max(120, "Effectivity must be 120 characters or fewer.")
       .nullable()
       .optional(),
+    /** Major or minor subject; null clears the value. */
+    fieldOfStudy: z.enum(["MAJOR", "MINOR"]).nullable().optional(),
+  maxAllowedAbsences: z.number().int().min(1).max(30).nullable().optional(),
     grading: z.unknown().optional(),
     policies: z.unknown().optional(),
     faculty: facultyInputSchema.nullable().optional(),

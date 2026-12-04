@@ -33,6 +33,15 @@ native_enum ScheduleMode {
   ONLINE       = "ONLINE"
 }
 
+// WHAT: Allowed attendance statuses for a student's class entry.
+// KEEP: Must match AttendanceStatus enum in prisma/sql/011-attendance-tables.sql. RISK: High.
+native_enum AttendanceStatus {
+  PRESENT = "PRESENT"
+  ABSENT  = "ABSENT"
+  LATE    = "LATE"
+  EXCUSED = "EXCUSED"
+}
+
 model User {
   id                    String             @id @onCreate(cuid(2))
   clerkUserId           String             @unique
@@ -54,6 +63,8 @@ model User {
   activities            ActivityEvent[]
   idempotency           IdempotencyKey[]
   scheduleClasses       ScheduleClass[]
+  attendanceRecords     AttendanceRecord[]
+  attendanceEvents      AttendanceEvent[]
   consentRecords        ConsentRecord[]
 }
 
@@ -91,6 +102,10 @@ model Subject {
   syllabusSource      String?
   syllabusAuthor      String?
   syllabusPermission  String?
+  /// Field of study for this subject: MAJOR | MINOR. Null = not set. Enforced by CHECK in prisma/sql/2026-12-04-subject-field-of-study.sql.
+  fieldOfStudy        String?
+  /// Optional per-subject max allowed absences (1..30) before flagging At Risk. Null = default (3).
+  maxAllowedAbsences  Int?
   archivedAt      DateTime?
   createdAt       DateTime              @default(now()) @onCreate(now())
   updatedAt       temporal.UpdatedAt
@@ -100,6 +115,7 @@ model Subject {
   assessments     Assessment[]
   checklist       ChecklistItem[]
   manualChecklist ManualChecklistItem[]
+  attendance      AttendanceRecord[]
 
   @@index([semesterId])
   @@index([semesterId, archivedAt])
@@ -390,4 +406,56 @@ model Draft {
   /// WHAT: Speeds deleting expired autosave drafts.
   /// Cron purge: WHERE expiresAt < now
   @@index([expiresAt])
+}
+
+// WHAT: Student attendance records — one row per logged class session.
+// HOW: Owned by userId + linked to subjectId; soft-deleted via deletedAt.
+// SCREEN: /attendance summary, day modal, and subject absence log.
+// KEEP: Pair with prisma/sql/011-attendance-tables.sql. RISK: High — database table.
+model AttendanceRecord {
+  id              String                    @id @onCreate(cuid(2))
+  userId          String
+  user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjectId       String
+  subject         Subject                   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  /// Date string in YYYY-MM-DD format (student local calendar date).
+  date            String
+  status          pg.enum(AttendanceStatus)
+  /// Optional class time range or time-in (e.g., "13:00").
+  timeIn          String?
+  timeOut         String?
+  /// Optional short note (e.g., medical excuse or room note).
+  note            String?
+  createdAt       DateTime                  @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+  deletedAt       DateTime?
+
+  @@index([userId, date])
+  @@index([userId, subjectId])
+  @@index([userId, deletedAt])
+}
+
+// WHAT: Student-tracked events shown in the Attendance Event Tracker card.
+// HOW: Owned by userId; soft-deleted via deletedAt; mode checked in SQL ('ONLINE' | 'OFFLINE').
+// SCREEN: /attendance Event Tracker card & floating glass Add Event modal.
+// KEEP: Pair with prisma/sql/2026-12-04-attendance-events.sql. RISK: High — database table.
+model AttendanceEvent {
+  id        String             @id @onCreate(cuid(2))
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String
+  name      String
+  purpose   String
+  mode      String
+  mandatory Boolean
+  eventDate String?
+  startTime String?
+  endTime   String?
+  location  String?
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+  deletedAt DateTime?
+
+  @@index([userId, deletedAt])
+  @@index([userId, createdAt])
 }

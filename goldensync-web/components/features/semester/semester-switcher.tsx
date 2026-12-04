@@ -278,11 +278,11 @@ export function SemesterSwitcher({
               zIndex: 80,
             }}
             className={cn(
-              "gs-glass gs-glass-overlay flex max-h-[min(50vh,20rem)] flex-col overflow-hidden",
+              "gs-glass gs-glass-overlay flex max-h-[9.5rem] flex-col overflow-hidden",
               "rounded-[24px] p-space-3 sm:p-space-4",
             )}
           >
-            <ul className="min-h-0 flex-1 overflow-y-auto py-space-1">
+            <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto py-space-1">
               {live.semesters.map((s) => {
                 const past = isSemesterPast(s.endDate);
                 const selected = s.id === live.activeSemesterId;
@@ -291,16 +291,18 @@ export function SemesterSwitcher({
                   s.yearLevel,
                 );
                 return (
-                  <li key={s.id} className="flex items-stretch gap-0">
+                  <li
+                    key={s.id}
+                    className={cn(
+                      "gs-float-btn flex items-stretch gap-0 rounded-[12px] bg-white/[0.06]",
+                      selected && "!border-brand-gold/55 bg-accent-glass-bg",
+                    )}
+                  >
                     <button
                       type="button"
                       role="option"
                       aria-selected={selected}
-                      className={cn(
-                        "flex min-w-0 flex-1 items-start gap-space-2 px-space-3 py-space-2 text-left",
-                        "hover:bg-bg-muted",
-                        selected && "bg-accent-glass-bg",
-                      )}
+                      className="flex min-w-0 flex-1 items-start gap-space-2 px-space-3 py-space-2 text-left"
                       onClick={() => void handleSelect(s.id)}
                     >
                       <span className="min-w-0 flex-1">
@@ -332,7 +334,7 @@ export function SemesterSwitcher({
                         setPendingDelete({ id: s.id, label: display });
                       }}
                     >
-                      <Trash2 className="size-3.5" aria-hidden />
+                      <Trash2 className="size-3.5 text-status-error" aria-hidden />
                     </button>
                   </li>
                 );

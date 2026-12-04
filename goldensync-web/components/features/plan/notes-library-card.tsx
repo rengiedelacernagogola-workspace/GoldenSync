@@ -285,7 +285,7 @@ export function NotesLibraryCard({
                 {
                   id: "deleted" as const,
                   label: "Deleted",
-                  icon: <Trash2 className="size-3.5" aria-hidden />,
+                  icon: <Trash2 className="size-3.5 text-status-error" aria-hidden />,
                   count: deletedNotes.length,
                 },
                 {
@@ -688,7 +688,7 @@ export function NotesLibraryCard({
                                 className="flex size-11 sm:size-7 items-center justify-center rounded-md sm:rounded-sm text-status-error outline-none hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus"
                                 onClick={() => setPendingDeleteId(note.id)}
                               >
-                                <Trash2 className="size-3.5" aria-hidden />
+                                <Trash2 className="size-3.5 text-status-error" aria-hidden />
                               </button>
                             </div>
                           </div>

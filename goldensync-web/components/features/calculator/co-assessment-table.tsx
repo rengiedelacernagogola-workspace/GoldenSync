@@ -236,7 +236,7 @@ export function CoAssessmentTable({
                                 })
                               }
                             >
-                              <Trash2 className="size-3" aria-hidden />
+                              <Trash2 className="size-3 text-status-error" aria-hidden />
                               CO
                             </Button>
                           </div>
@@ -328,7 +328,7 @@ export function CoAssessmentTable({
                           })
                         }
                       >
-                        <Trash2 className="size-3.5" aria-hidden />
+                        <Trash2 className="size-3.5 text-status-error" aria-hidden />
                       </Button>
                     </td>
                   </tr>

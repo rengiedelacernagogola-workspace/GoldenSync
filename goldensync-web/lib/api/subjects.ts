@@ -130,6 +130,8 @@ export function patchSubject(
     units?: number | string;
     prerequisite?: string | null;
     effectivity?: string | null;
+    fieldOfStudy?: "MAJOR" | "MINOR" | null;
+    maxAllowedAbsences?: number | null;
     grading?: unknown;
     policies?: unknown;
     faculty?: unknown;

@@ -1,0 +1,357 @@
+/* WHAT: GitHub-style contribution heatmap stylesheet (calendar year, Jan to Dec; 53 or 54 week columns).
+ * HOW: Uses CSS variables + data-l="0..4" attribute selectors. Column count is set via --cg-weeks inline from the component.
+ * SCREEN: ContributionGraph card on /attendance.
+ * EDIT: Adjust card/level tokens below if palette changes.
+ * KEEP: 11x11px cell size + 3px gap must stay matched across .cg-day, .cg-mcell, .cg-cell, and .cg-lcell.
+ * RISK: Low — scoped to .cg-* and #cg-tooltip.
+ */
+
+:root {
+  --cg-card-bg: transparent;
+  --cg-card-border: rgba(255, 255, 255, 0.12);
+  --cg-text-muted: #9ca3af;
+  --cg-empty: #0a0c10;
+  --cg-l1: #0e4429;
+  --cg-l2: #006d32;
+  --cg-l3: #26a641;
+  --cg-l4: #39d353;
+}
+
+.cg-figure {
+  margin: 0;
+  width: 100%;
+}
+
+.cg-card {
+  border-radius: 24px;
+  padding: 20px 24px 16px;
+  overflow: hidden;
+}
+
+/* WHAT: Dedicated horizontal scroll container for the heatmap grid so header & footer stay fixed on phone. RISK: Low. */
+.cg-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.cg-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+
+.cg-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cg-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
+}
+
+/* WHAT: Centered header inside the heatmap card (semester, school year, today's date).
+ * EDIT: Change text sizes/colors here. RISK: Low. */
+.cg-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 16px;
+  text-align: center;
+}
+
+.cg-header-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #f3f4f6;
+}
+
+.cg-header-sub {
+  font-size: 13px;
+  color: var(--cg-text-muted);
+}
+
+.cg-inner {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  min-width: 720px;
+}
+
+.cg-days {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  padding-top: 22px; /* aligns with grid rows, below month labels */
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.cg-day {
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--cg-text-muted);
+  padding-right: 4px;
+  white-space: nowrap;
+}
+
+.cg-area {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cg-months {
+  display: grid;
+  grid-template-columns: repeat(var(--cg-weeks, 53), minmax(11px, 1fr));
+  gap: 3px;
+  min-height: 16px;
+  align-items: end;
+}
+
+/* WHAT: Month name centered across that month's columns (grid-column set inline per month). */
+.cg-mcell {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--cg-text-muted);
+  white-space: nowrap;
+  overflow: visible;
+  line-height: 1;
+  text-align: center;
+  min-width: 0;
+}
+
+.cg-weeks {
+  display: grid;
+  grid-template-columns: repeat(var(--cg-weeks, 53), minmax(11px, 1fr));
+  gap: 3px;
+  width: 100%;
+}
+
+.cg-week {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.cg-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  min-width: 11px;
+  min-height: 11px;
+  /* Square corners so the straight month dividers never sit beside a curve. */
+  border-radius: 0;
+}
+
+.cg-cell[data-l="0"] {
+  background: var(--cg-empty);
+}
+.cg-cell[data-l="1"] {
+  background: var(--cg-l1);
+}
+.cg-cell[data-l="2"] {
+  background: var(--cg-l2);
+}
+.cg-cell[data-l="3"] {
+  background: var(--cg-l3);
+}
+.cg-cell[data-l="4"] {
+  background: var(--cg-l4);
+}
+
+.cg-cell:hover,
+.cg-cell:focus-visible {
+  outline: 1px solid rgba(255, 255, 255, 0.4);
+  outline-offset: 1px;
+  cursor: pointer;
+}
+
+/* Ghost cells show no color but keep their month dividers visible. */
+.cg-cell.ghost {
+  background: transparent;
+}
+
+.cg-cell.ghost:hover,
+.cg-cell.ghost:focus-visible {
+  outline: none;
+  cursor: default;
+}
+
+.cg-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cg-footer-link {
+  font-size: 12px;
+  color: var(--cg-text-muted);
+  text-decoration: none;
+}
+
+.cg-footer-link:hover {
+  color: #cdd9e5;
+  text-decoration: underline;
+}
+
+.cg-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--cg-text-muted);
+}
+
+.cg-lcell {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+.cg-lcell[data-l="0"] {
+  background: var(--cg-empty);
+}
+.cg-lcell[data-l="1"] {
+  background: var(--cg-l1);
+}
+.cg-lcell[data-l="2"] {
+  background: var(--cg-l2);
+}
+.cg-lcell[data-l="3"] {
+  background: var(--cg-l3);
+}
+.cg-lcell[data-l="4"] {
+  background: var(--cg-l4);
+}
+
+/* Skeleton pulse */
+.cg-cell.loading {
+  background: var(--cg-empty);
+  animation: cg-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes cg-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* Fade in on data load */
+.cg-cell.loaded {
+  animation: cg-fadein 0.15s ease forwards;
+}
+
+@keyframes cg-fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Inline error state */
+.cg-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 112px;
+  font-size: 13px;
+  color: var(--cg-text-muted);
+}
+
+.cg-retry-btn {
+  background: transparent;
+  border: 1px solid var(--cg-card-border);
+  border-radius: 6px;
+  color: #cdd9e5;
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.cg-retry-btn:hover {
+  border-color: #8b949e;
+}
+
+/* Tooltip */
+#cg-tooltip {
+  position: fixed;
+  background: #1b1f23;
+  color: #cdd9e5;
+  font-size: 12px;
+  font-weight: 400;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #444c56;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 9999;
+  display: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+}
+
+#cg-tooltip.show {
+  display: block;
+}
+
+#cg-tooltip strong {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+#cg-tooltip::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 6px;
+  height: 6px;
+  background: #1b1f23;
+  border-right: 1px solid #444c56;
+  border-bottom: 1px solid #444c56;
+}
+
+#cg-tooltip.flipped::after {
+  bottom: auto;
+  top: -4px;
+  border-right: none;
+  border-bottom: none;
+  border-left: 1px solid #444c56;
+  border-top: 1px solid #444c56;
+}
+
+/* Visually-hidden live region for screen readers */
+.cg-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .cg-cell {
+    animation: none;
+    transition: none;
+  }
+}

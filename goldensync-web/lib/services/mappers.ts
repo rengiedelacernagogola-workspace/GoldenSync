@@ -27,6 +27,8 @@ export type SubjectDto = {
   units: string;
   prerequisite: string | null;
   effectivity: string | null;
+  /** Major or minor label: "MAJOR" | "MINOR" | null (not set). */
+  fieldOfStudy: string | null;
   grading: unknown;
   policies: unknown;
   faculty: unknown;
@@ -144,6 +146,7 @@ export function mapSubject(row: {
   units: unknown;
   prerequisite: string | null;
   effectivity: string | null;
+  fieldOfStudy?: string | null;
   grading: unknown;
   policies: unknown;
   faculty: unknown;
@@ -162,6 +165,7 @@ export function mapSubject(row: {
     units: String(row.units),
     prerequisite: row.prerequisite,
     effectivity: row.effectivity,
+    fieldOfStudy: row.fieldOfStudy ?? null,
     grading: row.grading ?? null,
     policies: row.policies ?? null,
     faculty: row.faculty ?? null,

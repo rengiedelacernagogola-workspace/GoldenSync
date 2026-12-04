@@ -84,10 +84,10 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
           !active &&
             !disabled &&
             "hover:bg-white/16 hover:text-sidebar-foreground",
-          /* Active — gold fill, emerald text */
+          /* Active — gold fill, emerald text. Hovering the sidebar drops the gold look (same as inactive). */
           active &&
             !disabled &&
-            "border-brand-gold/60 bg-sidebar-primary text-sidebar-primary-foreground [&_svg]:text-sidebar-primary-foreground",
+            "border-brand-gold/60 bg-sidebar-primary text-sidebar-primary-foreground [&_svg]:text-sidebar-primary-foreground group-hover/sidebar:border-transparent group-hover/sidebar:bg-white/8 group-hover/sidebar:text-sidebar-foreground/90 group-hover/sidebar:[&_svg]:text-sidebar-foreground",
           /* Focus — gold ring on dark chrome */
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
           /* Disabled */
@@ -101,7 +101,9 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
         <span
           className={cn(
             "relative flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sidebar-accent [&_svg]:size-5 [&_svg]:text-inherit",
-            active && !disabled && "bg-sidebar-primary-foreground/15",
+            active &&
+              !disabled &&
+              "bg-sidebar-primary-foreground/15 group-hover/sidebar:bg-sidebar-accent",
             disabled && "opacity-60",
           )}
         >
@@ -122,7 +124,7 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
             aria-hidden
             data-slot="gs-nav-item-active-indicator"
             className={cn(
-              "absolute top-1/2 left-0 -translate-y-1/2 rounded-full bg-sidebar-primary-foreground",
+              "absolute top-1/2 left-0 -translate-y-1/2 rounded-full bg-sidebar-primary-foreground group-hover/sidebar:hidden",
               isDrawer ? "h-5 w-0.5" : "h-5 w-0.5",
             )}
           />

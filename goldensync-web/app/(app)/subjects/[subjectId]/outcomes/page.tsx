@@ -15,6 +15,7 @@ import * as React from "react";
 import {
   AppShell,
   MobileDrawer,
+  PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
 import { EmptyModulePanel } from "@/components/features/modules/empty-module-panel";
@@ -79,8 +80,10 @@ function Body() {
           notificationsRefreshKey: activityTick,
         }}
       >
-        {gate === "loading" ? (
-          <p className="text-body-sm text-text-muted">Loading…</p>
+        {gate === "loading" || (!blocked && !isEmpty && !subject.ready) ? (
+          <div className="flex min-h-[55dvh] w-full flex-1 items-center justify-center">
+            <PageLoader label="Loading outcomes…" />
+          </div>
         ) : blocked ? (
           <AccountContentEmpty kind={gate} />
         ) : (

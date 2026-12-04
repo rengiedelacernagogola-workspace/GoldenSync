@@ -59,11 +59,9 @@ export type PlanDraftRow = {
   status: PlanDraftStatus;
 };
 
+// WHAT: Only user-choosable statuses in the dropdown. "In progress" and "Done" are auto-labeled by the system from subtopic progress; "Skip" is removed. RISK: Low.
 const TRACKER_STATUSES: TrackerDisplayStatus[] = [
   "Not started",
-  "In progress",
-  "Done",
-  "Skip",
   "No class",
 ];
 
@@ -83,9 +81,9 @@ function fromTrackerStatus(s: TrackerWeekStatus): TrackerDisplayStatus {
   return "Not started";
 }
 
-// WHAT: Shared desktop column template for the plan header and rows. Last column is `auto` so the Subtopics/Status/Undo/Remove group gets its real width and never overlaps the Activities input. RISK: Low.
+// WHAT: Shared desktop column template for the plan header and rows. Last column is fixed 17.25rem so Subtopics, Status/Locked, Undo, and Trash align vertically across every row. RISK: Low.
 const PLAN_GRID_CLASS =
-  "min-w-[840px] grid-cols-[minmax(3rem,0.7fr)_minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_auto]";
+  "min-w-[840px] grid-cols-[minmax(3rem,0.7fr)_minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_17.25rem]";
 
 const cellInput =
   "w-full min-w-0 min-h-11 rounded-sm border border-transparent bg-transparent px-2 py-2 text-base font-medium leading-snug text-text-primary outline-none transition-[border-color,background-color] placeholder:text-text-muted hover:border-border-subtle focus:border-border-focus focus:bg-bg-subtle md:min-h-0 md:px-1 md:py-0.5 md:text-ui";
@@ -229,49 +227,36 @@ function StatusPicker({
           <ul
             ref={menuRef}
             role="listbox"
-            className="gs-glass gs-glass-overlay fixed z-[80] min-w-[9.5rem] overflow-hidden rounded-[24px] p-space-2"
+            className="gs-glass gs-glass-overlay fixed z-[80] flex min-w-[9.5rem] flex-col gap-1.5 overflow-hidden rounded-[20px] p-space-2 shadow-[0_18px_48px_rgba(0,0,0,0.55)] ring-1 ring-white/15"
             style={{ top: menuPos.top, left: menuPos.left }}
           >
-            {TRACKER_STATUSES.map((s) => {
-              // WHAT: Strict completion rule — when subtopics exist, Done is auto-computed from subtopics, not clicked manually. RISK: Low.
-              const manualBlocked = Boolean(hasSubtopics) && s === "Done";
-              return (
-                <li key={s} role="option" aria-selected={s === value}>
-                  <button
-                    type="button"
-                    disabled={manualBlocked}
-                    title={
-                      manualBlocked
-                        ? "Check all subtopics to mark this week Done"
-                        : undefined
-                    }
-                    className={cn(
-                      "flex w-full items-center gap-1.5 rounded-[12px] px-2 py-2.5 text-left text-ui font-medium leading-none sm:py-1.5",
-                      manualBlocked
-                        ? "cursor-not-allowed opacity-40"
-                        : s === value
-                          ? "bg-bg-subtle text-text-primary"
-                          : "text-text-secondary hover:bg-bg-subtle hover:text-text-primary",
-                    )}
-                    onClick={() => {
-                      if (manualBlocked) return;
-                      onChange(s);
-                      setOpen(false);
-                    }}
-                  >
-                    <StatusIndicator status={s} />
-                    <span className="leading-none">{s}</span>
-                  </button>
-                </li>
-              );
-            })}
+            {TRACKER_STATUSES.map((s) => (
+              <li key={s} role="option" aria-selected={s === value}>
+                <button
+                  type="button"
+                  className={cn(
+                    "gs-float-btn flex w-full items-center gap-1.5 rounded-[12px] bg-white/[0.06] px-3 py-2 text-left text-ui font-medium leading-none",
+                    s === value
+                      ? "!border-brand-gold/55 bg-accent-glass-bg text-text-primary"
+                      : "text-text-secondary hover:bg-surface-glass hover:text-text-primary",
+                  )}
+                  onClick={() => {
+                    onChange(s);
+                    setOpen(false);
+                  }}
+                >
+                  <StatusIndicator status={s} />
+                  <span className="leading-none">{s}</span>
+                </button>
+              </li>
+            ))}
           </ul>,
           document.body,
         )
       : null;
 
   return (
-    <div ref={rootRef} className="relative shrink-0">
+    <div ref={rootRef} className="relative shrink-0 md:w-full">
       <button
         ref={triggerRef}
         type="button"
@@ -280,7 +265,7 @@ function StatusPicker({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          "inline-flex min-h-11 items-center gap-1 rounded-full border px-space-2 sm:min-h-0 sm:h-5 sm:px-space-1.5",
+          "inline-flex min-h-11 items-center gap-1 rounded-full border px-space-2 md:h-6 md:min-h-0 md:w-full md:justify-center md:px-2",
           "text-ui font-medium leading-none antialiased",
           "outline-none focus-visible:ring-1 focus-visible:ring-border-focus",
           statusPillClass(value),
@@ -707,7 +692,7 @@ export function EditablePlanTable({
 
               function rowActions() {
                 return (
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 md:flex-nowrap md:gap-1.5">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 md:grid md:w-full md:grid-cols-[5.75rem_7.25rem_1.5rem_1.5rem] md:items-center md:gap-1.5">
                     {/* WHAT: Opens the floating glass Subtopics panel for this week so the table never stretches. RISK: Low. */}
                     <button
                       type="button"
@@ -720,20 +705,20 @@ export function EditablePlanTable({
                         )
                       }
                       className={cn(
-                        "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/8 px-3 text-xs font-medium text-white/85 transition-colors md:h-6 md:min-h-0 md:px-2",
+                        "inline-flex min-h-11 shrink-0 items-center justify-between gap-1 rounded-full border border-white/15 bg-white/8 px-3 text-xs font-medium text-white/85 transition-colors md:h-6 md:min-h-0 md:w-full md:px-2",
                         isLocked
                           ? "cursor-not-allowed opacity-50"
                           : "hover:border-white/30 hover:bg-white/15",
                       )}
                     >
-                      <span>
+                      <span className="truncate">
                         {subtopics.length > 0
                           ? `${subDoneCount}/${subtopics.length}`
                           : "Subtopics"}
                       </span>
                       <ChevronDown
                         className={cn(
-                          "size-3 transition-transform duration-150",
+                          "size-3 shrink-0 transition-transform duration-150",
                           isExpanded && "rotate-180",
                         )}
                         aria-hidden
@@ -742,10 +727,10 @@ export function EditablePlanTable({
 
                     {isLocked ? (
                       <span
-                        title="Complete, skip, or mark the previous week No Class to unlock"
-                        className="inline-flex h-6 items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 text-xs font-medium text-white/60"
+                        title="Complete or mark the previous week No Class to unlock"
+                        className="inline-flex h-6 items-center justify-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 text-xs font-medium text-white/60 md:w-full"
                       >
-                        <Lock className="size-3" aria-hidden />
+                        <Lock className="size-3 shrink-0" aria-hidden />
                         Locked
                       </span>
                     ) : (
@@ -760,7 +745,7 @@ export function EditablePlanTable({
                       />
                     )}
 
-                    {/* WHAT: Undo button appears when a week is marked Skip or No Class so the user can restore its prior status. RISK: Low. */}
+                    {/* WHAT: Undo button appears when a week is marked Skip or No Class; empty slot keeps Trash aligned on desktop. RISK: Low. */}
                     {!readOnly && !isLocked && (isSkipped || isNoClass) ? (
                       <button
                         type="button"
@@ -771,17 +756,19 @@ export function EditablePlanTable({
                       >
                         <RotateCcw className="size-4 md:size-3.5" aria-hidden />
                       </button>
-                    ) : null}
+                    ) : (
+                      <span className="hidden md:block" aria-hidden />
+                    )}
 
                     {!readOnly ? (
                       <button
                         type="button"
                         aria-label={`Remove week ${row.weekNumber}`}
-                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-bg-subtle hover:text-status-error disabled:opacity-40 md:size-6 md:rounded-sm"
+                        className="pointer-events-auto inline-flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-bg-subtle hover:text-status-error disabled:opacity-40 md:size-6 md:rounded-sm"
                         onClick={() => setPendingDeleteKey(row.key)}
-                        disabled={saving || isLocked}
+                        disabled={saving}
                       >
-                        <Trash2 className="size-4 md:size-3.5" aria-hidden />
+                        <Trash2 className="size-4 md:size-3.5 text-status-error" aria-hidden />
                       </button>
                     ) : null}
                   </div>
@@ -1014,7 +1001,7 @@ export function EditablePlanTable({
               type="button"
               aria-label="Close subtopics"
               onClick={() => setActiveSubtopicsKey(null)}
-              className="fixed inset-0 bg-black/55 backdrop-blur-sm"
+              className="gs-overlay-backdrop fixed inset-0"
             />
             <div
               role="dialog"
@@ -1087,7 +1074,7 @@ export function EditablePlanTable({
                           }
                           className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] text-white/60 transition-colors hover:bg-white/10 hover:text-[#fca5a5]"
                         >
-                          <Trash2 className="size-4" aria-hidden />
+                          <Trash2 className="size-4 text-status-error" aria-hidden />
                         </button>
                       ) : null}
                     </li>

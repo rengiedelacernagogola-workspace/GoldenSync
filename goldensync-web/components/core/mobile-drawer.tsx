@@ -64,6 +64,11 @@ export function MobileDrawer({
   const displayCode =
     subjectCode ?? (switcher.empty ? "Subject Switcher" : undefined);
   const displayTitle = subjectTitle ?? (switcher.empty ? "" : undefined);
+  const resolvedActiveSubjectId =
+    activeSubjectId ??
+    (displayCode
+      ? (switcher.items.find((i) => i.code === displayCode)?.id ?? null)
+      : null);
 
   if (!open) return null;
 
@@ -92,6 +97,8 @@ export function MobileDrawer({
           window.setTimeout(() => onClose?.(), 0);
         }}
         onSwitcherClick={onSwitcherClick}
+        onSwitcherMouseEnter={switcher.onSwitcherMouseEnter}
+        onSwitcherMouseLeave={switcher.onSwitcherMouseLeave}
         className={cn(
           /* WHAT: Drawer fills the phone width up to Figma 375 cap and respects notch/safe areas. EDIT: --gs-drawer-max. RISK: Low */
           "gs-safe-drawer absolute inset-y-0 left-0 z-50 h-full w-full max-w-[min(100%,var(--gs-drawer-max))]",
@@ -99,10 +106,14 @@ export function MobileDrawer({
         )}
       />
       {switcherOpen ? (
-        <div className="absolute top-[120px] left-4 z-[60] max-w-[calc(100%-2rem)]">
+        <div
+          className="absolute top-[120px] left-4 z-[60] max-w-[calc(100%-2rem)]"
+          onMouseEnter={switcher.onSwitcherMouseEnter}
+          onMouseLeave={switcher.onSwitcherMouseLeave}
+        >
           <SubjectSwitcherPopover
             items={switcher.items}
-            activeId={activeSubjectId}
+            activeId={resolvedActiveSubjectId}
             empty={switcher.empty || switcher.items.length === 0}
             emptyLabel={switcher.emptyLabel}
             onSubjectSelect={(id) => {

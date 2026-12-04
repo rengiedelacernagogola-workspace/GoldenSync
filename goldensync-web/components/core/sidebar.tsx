@@ -10,9 +10,9 @@
 
 import {
   BookOpen,
+  CalendarCheck,
   CalendarClock,
   Calculator,
-  Download,
   LayoutDashboard,
   LogOut,
   PanelLeftClose,
@@ -67,6 +67,7 @@ export type SidebarActiveId =
   /** @deprecated Prefer checklist-plan — kept for legacy pathForNav. */
   | "checklist"
   | "export"
+  | "attendance"
   | "my-schedule"
   | "calculator"
   | "add-subject"
@@ -85,6 +86,8 @@ export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
   onCloseDrawer?: () => void;
   onNav?: (id: SidebarActiveId) => void;
   onSwitcherClick?: () => void;
+  onSwitcherMouseEnter?: () => void;
+  onSwitcherMouseLeave?: () => void;
 }
 
 type ModuleNavItem = {
@@ -105,20 +108,22 @@ const SUBJECT_ITEMS: ModuleNavItem[] = [
   { id: "notes", label: "Notes", icon: <StickyNote /> },
 ];
 
+// WHAT: Tools links shown under the Tools group in the mobile drawer (Attendance replaced Export).
+// EDIT: Reorder/relabel tools here. RISK: Low.
 const TOOLS_ITEMS: ModuleNavItem[] = [
   { id: "faculty", label: "College Faculty", icon: <Users /> },
   { id: "grade-calculator", label: "Grade Calculator", icon: <Calculator /> },
   { id: "calculator", label: "Grading System", icon: <TableProperties /> },
   { id: "my-schedule", label: "My Schedule", icon: <CalendarClock /> },
-  { id: "export", label: "Export", icon: <Download /> },
+  { id: "attendance", label: "Attendance", icon: <CalendarCheck /> },
 ];
 
-/** Flat list for Expanded/Collapsed — preserve pre-group Figma order. */
+/** Flat list for Expanded/Collapsed — preserve pre-group Figma order (Attendance in Export slot). */
 const MODULE_ITEMS: ModuleNavItem[] = [
   ...SUBJECT_ITEMS,
   { id: "faculty", label: "College Faculty", icon: <Users /> },
   { id: "grade-calculator", label: "Grade Calculator", icon: <Calculator /> },
-  { id: "export", label: "Export", icon: <Download /> },
+  { id: "attendance", label: "Attendance", icon: <CalendarCheck /> },
   { id: "my-schedule", label: "My Schedule", icon: <CalendarClock /> },
   { id: "calculator", label: "Grading System", icon: <TableProperties /> },
 ];
@@ -128,12 +133,14 @@ const ACCOUNT_ITEMS: ModuleNavItem[] = [
   { id: "logout", label: "Log out", icon: <LogOut /> },
 ];
 
+// WHAT: Decides if a sidebar module should be greyed out when no subject is selected.
+// HOW: Account-scoped pages (My Schedule, Attendance) stay enabled even without a subject. RISK: Low.
 function isModuleDisabled(
   id: SidebarActiveId,
   modulesDisabled: boolean,
 ): boolean {
-  /* My Schedule is account-scoped — do not require a selected subject. */
-  return id === "my-schedule" ? false : modulesDisabled;
+  /* My Schedule and Attendance are account-scoped — do not require a selected subject. */
+  return id === "my-schedule" || id === "attendance" ? false : modulesDisabled;
 }
 
 /** Shell sidebar — Expanded | Collapsed | Drawer. Wire Proto from the app layout. */
@@ -150,6 +157,8 @@ export function Sidebar({
   onCloseDrawer,
   onNav,
   onSwitcherClick,
+  onSwitcherMouseEnter,
+  onSwitcherMouseLeave,
   ...props
 }: SidebarProps) {
   const collapsed = variant === "Collapsed";
@@ -259,7 +268,6 @@ export function Sidebar({
                       label="Home"
                       icon={<LayoutDashboard />}
                       density="drawer"
-                      active={activeId === "home"}
                       className="w-full"
                       onClick={() => onNav?.("home")}
                     />
@@ -272,6 +280,8 @@ export function Sidebar({
                   disabled={!onSwitcherClick && !switcherOpen}
                   className="mt-space-1 w-full"
                   onClick={onSwitcherClick}
+                  onMouseEnter={onSwitcherMouseEnter}
+                  onMouseLeave={onSwitcherMouseLeave}
                 />
               </SidebarGroupContent>
             </SidebarGroup>
@@ -340,7 +350,6 @@ export function Sidebar({
                       label="Home"
                       icon={<LayoutDashboard />}
                       collapsed={collapsed}
-                      active={activeId === "home"}
                       className={collapsed ? undefined : "box-border w-full"}
                       onClick={() => onNav?.("home")}
                     />
@@ -357,6 +366,8 @@ export function Sidebar({
                       disabled={!onSwitcherClick && !switcherOpen}
                       className={collapsed ? undefined : "box-border w-full"}
                       onClick={onSwitcherClick}
+                      onMouseEnter={onSwitcherMouseEnter}
+                      onMouseLeave={onSwitcherMouseLeave}
                     />
                   </SidebarMenuItem>
                   {MODULE_ITEMS.map(renderModuleItem)}

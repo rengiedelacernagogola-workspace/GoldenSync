@@ -16,6 +16,7 @@ import {
   AppShell,
   EmptyState,
   MobileDrawer,
+  PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
 import { GradeCalculatorPanel } from "@/components/features/calculator/grade-calculator-panel";
@@ -105,7 +106,9 @@ function CalculatorBody() {
         }}
       >
         {gate === "loading" ? (
-          <p className="text-body-sm text-text-muted">Loading subjects…</p>
+          <div className="flex min-h-[55dvh] w-full flex-1 items-center justify-center">
+            <PageLoader label="Loading grade calculator…" />
+          </div>
         ) : blocked ? (
           <AccountContentEmpty kind={gate} />
         ) : !subjectSelected || !active ? (

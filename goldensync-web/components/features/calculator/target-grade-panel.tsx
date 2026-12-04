@@ -261,7 +261,7 @@ export function TargetGradePanel({
                 title="Clear calculated needed scores"
                 onClick={() => setClearConfirmOpen(true)}
               >
-                <Trash2 className="size-6" aria-hidden />
+                <Trash2 className="size-6 text-status-error" aria-hidden />
               </Button>
             </div>
           </div>

@@ -55,14 +55,11 @@ export function DeleteScheduleClassDialog({
   return (
     <div data-slot="gs-delete-schedule-class" className="fixed inset-0 z-50">
       <Backdrop onDismiss={saving ? undefined : onClose} />
-      <div className="pointer-events-none absolute inset-0 flex items-end justify-center p-space-3 sm:items-center sm:p-space-4">
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-3 sm:p-4">
         <div className="pointer-events-auto w-full max-w-md">
           <Modal
             variant={isNarrow ? "Mobile" : "Desktop"}
-            className={cn(
-              isNarrow &&
-                "h-auto max-h-[85dvh] max-w-none rounded-t-xl border border-border-strong",
-            )}
+            className={cn(isNarrow && "h-auto max-h-[85dvh] rounded-[24px]")}
             title="Delete class"
             description={`Remove ${courseCode}${courseTitle ? ` — ${courseTitle}` : ""} from your schedule? This cannot be undone.`}
             onClose={saving ? undefined : onClose}
