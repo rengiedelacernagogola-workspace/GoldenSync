@@ -14,6 +14,7 @@ import { Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Button, Card } from "@/components/core";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import {
   coWeightTotal,
   createEmptyCoGroup,
@@ -81,6 +82,13 @@ export function CoAssessmentTable({
       createEmptyCoGroup(groups.length + 1),
     ]);
   }
+
+  // WHAT: Holds either a CO group or a single assessment task waiting for delete confirmation. RISK: Low.
+  const [pendingDelete, setPendingDelete] = React.useState<
+    | { kind: "group"; groupId: string }
+    | { kind: "task"; groupId: string; taskId: string }
+    | null
+  >(null);
 
   function removeGroup(id: string) {
     if (groups.length <= 1) return;
@@ -221,7 +229,12 @@ export function CoAssessmentTable({
                               variant="Ghost"
                               size="sm"
                               disabled={groups.length <= 1}
-                              onClick={() => removeGroup(group.id)}
+                              onClick={() =>
+                                setPendingDelete({
+                                  kind: "group",
+                                  groupId: group.id,
+                                })
+                              }
                             >
                               <Trash2 className="size-3" aria-hidden />
                               CO
@@ -307,7 +320,13 @@ export function CoAssessmentTable({
                         size="sm"
                         aria-label="Remove task"
                         disabled={group.tasks.length <= 1}
-                        onClick={() => removeTask(group.id, task.id)}
+                        onClick={() =>
+                          setPendingDelete({
+                            kind: "task",
+                            groupId: group.id,
+                            taskId: task.id,
+                          })
+                        }
                       >
                         <Trash2 className="size-3.5" aria-hidden />
                       </Button>
@@ -318,6 +337,34 @@ export function CoAssessmentTable({
             </tbody>
           </table>
         </div>
+        {/* WHAT: Floating glass popup asking the user to confirm before removing a CO group or task. RISK: Medium. */}
+        <DeleteConfirmDialog
+          open={pendingDelete !== null}
+          onOpenChange={(next) => {
+            if (!next) setPendingDelete(null);
+          }}
+          title={
+            pendingDelete?.kind === "group"
+              ? "Remove course outcome group?"
+              : "Remove assessment task?"
+          }
+          description={
+            pendingDelete?.kind === "group"
+              ? "This will remove the entire CO group and its assessment tasks."
+              : "This assessment task will be removed from its CO group."
+          }
+          confirmLabel={
+            pendingDelete?.kind === "group" ? "Remove CO" : "Remove task"
+          }
+          onConfirm={() => {
+            if (!pendingDelete) return;
+            if (pendingDelete.kind === "group") {
+              removeGroup(pendingDelete.groupId);
+            } else {
+              removeTask(pendingDelete.groupId, pendingDelete.taskId);
+            }
+          }}
+        />
 
         <label className="flex w-full min-w-0 flex-col gap-space-1">
           <span className="text-caption text-text-muted">Domain note</span>

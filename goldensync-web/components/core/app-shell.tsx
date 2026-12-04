@@ -18,6 +18,7 @@ import {
 import { SubjectSwitcherPopover } from "@/components/core/subject-switcher-popover";
 import { TopBar, type TopBarProps } from "@/components/core/top-bar";
 import { SemesterSwitcher } from "@/components/features/semester/semester-switcher";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useSubjectSwitcherControls } from "@/hooks/use-subject-switcher";
 import { openAddSubjectModal } from "@/lib/events/app-events";
 import { cn } from "@/lib/utils";
@@ -87,13 +88,19 @@ export function AppShell({
     onNav?.(id);
   }
 
-  // SCREEN: Outer flex row — sidebar left, content + top bar right.
+  // WHAT: Outer flex row holding the floating sidebar (left) and floating top bar + scrollable page (right).
+  // HOW: p-space-3 / sm:p-space-4 adds screen-edge breathing room so both bars float over the green background.
+  // SCREEN: Sidebar and top header look like rounded floating glass islands instead of touching the screen edges.
+  // EDIT: Change p-space-3 / sm:p-space-4 or gap-space-3 / sm:gap-space-4 to adjust outer spacing. RISK: Low
+  // SCREEN: Outer flex row — padded floating sidebar left, floating top bar + scrollable content right.
   return (
-    <div
+    <SidebarProvider
+      open={sidebarVariant === "Expanded"}
+      onOpenChange={() => onToggleCollapse?.()}
       data-slot="gs-app-shell"
       data-sidebar={sidebarVariant}
       className={cn(
-        "bg-ambient relative flex h-dvh max-h-dvh w-full min-w-0 items-stretch overflow-hidden bg-bg-base",
+        "bg-ambient relative flex h-dvh max-h-dvh w-full min-w-0 items-stretch gap-space-3 overflow-hidden bg-bg-base p-space-3 sm:gap-space-4 sm:p-space-4",
         className,
       )}
       {...props}
@@ -114,7 +121,7 @@ export function AppShell({
 
       {/* WHAT: Subject list popover when switcher is open (desktop only). SCREEN: Floating panel beside sidebar. */}
       {switcherOpen ? (
-        <div className="absolute top-[120px] left-4 z-30 hidden md:block">
+        <div className="absolute top-[136px] left-6 z-30 hidden md:block">
           <SubjectSwitcherPopover
             items={switcher.items}
             activeId={activeSubjectId}
@@ -125,8 +132,8 @@ export function AppShell({
         </div>
       ) : null}
 
-      {/* WHAT: Right column — top bar + scrollable page body. */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      {/* WHAT: Right column — floating top bar + scrollable page body. */}
+      <SidebarInset className="gap-space-3 overflow-hidden sm:gap-space-4">
         <TopBar
           {...topBar}
           hideSemester={topBar?.hideSemester ?? false}
@@ -142,14 +149,14 @@ export function AppShell({
           /* Menu button only below md — drawer owns nav on phone */
           showMenuButton
           className={cn(
-            "z-20 shrink-0 bg-bg-base/80 backdrop-blur-md [&_[data-slot=gs-top-bar-menu]]:md:hidden",
+            "z-20 shrink-0 [&_[data-slot=gs-top-bar-menu]]:md:hidden",
             topBar?.className,
           )}
         />
         {/* SCREEN: Page-specific content (dashboard, modules) scrolls here. EDIT: padding/gap classes. RISK: Low */}
         <main
           data-slot="gs-app-shell-main"
-          className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-8 overflow-x-hidden overflow-y-auto px-space-3 pt-space-4 pb-space-10 sm:gap-space-10 sm:px-space-6 sm:pt-space-6 sm:pb-space-12 lg:gap-space-12 lg:px-space-8"
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-8 overflow-x-hidden overflow-y-auto px-space-1 pt-space-2 pb-space-10 sm:gap-space-10 sm:px-space-2 sm:pt-space-2 sm:pb-space-12 lg:gap-space-12 lg:px-space-4"
         >
           {/* WHAT: Centered fluid content column — grows with viewport up to --gs-content-max. HOW: mx-auto + w-full. EDIT: --gs-content-max in globals.css. RISK: Low */}
           <div
@@ -159,7 +166,7 @@ export function AppShell({
             {children}
           </div>
         </main>
-      </div>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

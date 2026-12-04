@@ -71,23 +71,19 @@ export const FormField = React.forwardRef<HTMLInputElement, FormFieldProps>(
         data-state={isError ? "Error" : "Default"}
         data-size={size}
         className={cn(
-          "flex w-full min-w-0 flex-col items-start",
-          isCompact ? "gap-space-1" : "gap-space-2",
+          "flex w-full min-w-0 flex-col items-start gap-2",
           className,
         )}
       >
         <div
-          className={cn(
-            "flex w-full items-start gap-space-1 font-medium whitespace-nowrap",
-            isCompact ? "text-ui" : "text-body-sm",
-          )}
+          className="flex w-full items-center gap-1 text-sm font-medium leading-5 whitespace-nowrap"
           data-slot="gs-form-field-label-row"
         >
-          <label htmlFor={fieldId} className="text-text-secondary">
+          <label htmlFor={fieldId} className="text-white">
             {label}
           </label>
           {required ? (
-            <span className="text-status-error" aria-hidden>
+            <span className="text-[#f87171]" aria-hidden>
               *
             </span>
           ) : null}
@@ -102,6 +98,7 @@ export const FormField = React.forwardRef<HTMLInputElement, FormFieldProps>(
           aria-required={required || undefined}
           aria-describedby={describedBy}
           {...inputProps}
+          tooltip={inputProps?.tooltip ?? error ?? helper ?? label}
         />
 
         {showHelper ? (
@@ -126,16 +123,11 @@ export const FormField = React.forwardRef<HTMLInputElement, FormFieldProps>(
             className="flex w-full items-center gap-space-2"
           >
             <CircleAlert
-              className="size-3.5 shrink-0 text-status-error"
+              className="size-4 shrink-0 text-[#f87171]"
               aria-hidden
               strokeWidth={2}
             />
-            <p
-              className={cn(
-                "min-w-0 flex-1 text-status-error",
-                isCompact ? "text-ui-sm" : "text-caption",
-              )}
-            >
+            <p className="min-w-0 flex-1 text-sm text-[#fca5a5]">
               {error}
             </p>
           </div>

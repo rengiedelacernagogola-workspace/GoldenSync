@@ -62,15 +62,16 @@ export function TopBar({
   ...props
 }: TopBarProps) {
   return (
+    /* WHAT: Floating tinted glass header bar above page content. SCREEN: Rounded 24px bar with floating action buttons and a thin inset gold line at the bottom. EDIT: Height/padding below. RISK: Low */
     <header
       data-slot="gs-top-bar"
       className={cn(
         /* overflow-visible so semester/notifications portals/menus are not clipped */
-        "relative z-30 flex w-full min-w-0 shrink-0 items-center gap-space-2 overflow-visible",
-        "border-b border-border-default bg-bg-elevated",
-        "h-14 px-space-3 sm:h-16 sm:gap-space-3 sm:px-space-6 lg:px-space-8",
-        /* Thin gold accent under top bar */
-        "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand-gold",
+        "gs-glass-chrome relative z-30 flex w-full min-w-0 shrink-0 items-center gap-space-2 overflow-visible",
+        "rounded-[24px]",
+        "h-14 px-space-4 sm:h-16 sm:gap-space-3 sm:px-space-6 lg:px-space-6",
+        /* Inset thin gold accent along bottom inside rounded corners */
+        "after:pointer-events-none after:absolute after:inset-x-6 after:bottom-0 after:h-0.5 after:rounded-full after:bg-brand-gold",
         className,
       )}
       {...props}
@@ -84,12 +85,12 @@ export function TopBar({
             aria-label="Open navigation"
             data-slot="gs-top-bar-menu"
             onClick={onMenuClick}
-            className="shrink-0"
+            className="gs-float-btn shrink-0"
           >
             <Menu className="size-6" strokeWidth={2} />
           </Button>
         ) : null}
-        <h1 className="min-w-0 flex-1 truncate text-[1.25rem] leading-8 font-bold text-text-primary sm:text-2xl sm:leading-8">
+        <h1 className="min-w-0 flex-1 truncate text-[1.25rem] leading-8 font-bold text-text-primary drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)] sm:text-2xl sm:leading-8">
           {title}
         </h1>
       </div>
@@ -112,7 +113,7 @@ export function TopBar({
             onClick={() =>
               onSearchClick ? onSearchClick() : openCommandPalette()
             }
-            className="shrink-0"
+            className="gs-float-btn shrink-0"
           >
             <Search className="size-6" strokeWidth={2} />
           </Button>
@@ -142,7 +143,7 @@ export function TopBar({
             variant="Primary"
             size="md"
             onClick={onAddSubject}
-            className="hidden shrink-0 md:inline-flex"
+            className="gs-float-btn hidden shrink-0 md:inline-flex"
           >
             <Plus className="size-5" aria-hidden />
             Add Subject

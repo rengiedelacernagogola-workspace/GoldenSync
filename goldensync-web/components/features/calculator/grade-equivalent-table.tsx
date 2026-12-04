@@ -14,6 +14,7 @@ import { Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Button, Card } from "@/components/core";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import {
   createEmptyEquivalentRow,
   DEFAULT_GRADING_TEMPLATE,
@@ -51,6 +52,11 @@ export function GradeEquivalentTable({
   function addRow() {
     onChange([...rows, createEmptyEquivalentRow()]);
   }
+
+  // WHAT: Holds the grade equivalent row ID waiting for delete confirmation. RISK: Low.
+  const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(
+    null,
+  );
 
   function removeRow(id: string) {
     if (rows.length <= 1) return;
@@ -190,7 +196,7 @@ export function GradeEquivalentTable({
                     size="sm"
                     aria-label="Remove row"
                     disabled={rows.length <= 1}
-                    onClick={() => removeRow(row.id)}
+                    onClick={() => setPendingDeleteId(row.id)}
                   >
                     <Trash2 className="size-3.5" aria-hidden />
                   </Button>
@@ -200,6 +206,20 @@ export function GradeEquivalentTable({
           </tbody>
         </table>
       </div>
+      {/* WHAT: Floating glass popup asking the user to confirm before removing a grade equivalent row. RISK: Medium. */}
+      <DeleteConfirmDialog
+        open={pendingDeleteId !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDeleteId(null);
+        }}
+        title="Remove grade equivalent row?"
+        description="This row will be removed from your grade equivalent table."
+        confirmLabel="Remove row"
+        onConfirm={() => {
+          if (!pendingDeleteId) return;
+          removeRow(pendingDeleteId);
+        }}
+      />
     </Card>
   );
 }

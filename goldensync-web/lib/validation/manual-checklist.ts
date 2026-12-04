@@ -19,8 +19,16 @@ const dueDateInput = z.union([
 ]);
 
 export const createManualChecklistSchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  detail: z.string().trim().max(2000).default(""),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Checklist item title is required.")
+    .max(200, "Checklist item title must be 200 characters or fewer."),
+  detail: z
+    .string()
+    .trim()
+    .max(2000, "Detail must be 2000 characters or fewer.")
+    .default(""),
   dueDate: dueDateInput.optional(),
 });
 

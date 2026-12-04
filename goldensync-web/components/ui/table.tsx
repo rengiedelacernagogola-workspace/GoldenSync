@@ -13,11 +13,11 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className="gs-glass relative w-full overflow-x-auto rounded-[24px] p-space-4 sm:p-space-6"
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full caption-bottom text-sm text-text-primary", className)}
         {...props}
       />
     </div>

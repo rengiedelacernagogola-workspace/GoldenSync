@@ -60,7 +60,7 @@ export function SubjectSwitcherPopover({
       aria-label="Subjects"
       data-slot="gs-subject-switcher-popover"
       className={cn(
-        "w-56 gap-0.5 border-border-subtle bg-bg-elevated/95 p-1 shadow-[0_1px_2px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.18)]",
+        "w-56 gap-1 p-space-3 sm:p-space-4",
         className,
       )}
       {...props}

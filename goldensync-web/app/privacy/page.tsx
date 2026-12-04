@@ -34,7 +34,7 @@ export default function PrivacyNoticePage() {
         </p>
       </header>
 
-      <p className="rounded-md border border-border-subtle bg-bg-muted px-space-4 py-space-3 text-body-sm text-text-secondary">
+      <p className="gs-glass rounded-[24px] p-space-4 text-body-sm text-text-secondary sm:p-space-6">
         {INDEPENDENT_APP_DISCLAIMER}
       </p>
 

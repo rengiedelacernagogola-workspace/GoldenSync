@@ -14,6 +14,7 @@ import * as React from "react";
 import { Button } from "@/components/core/button";
 import { EmptyState } from "@/components/core/empty-state";
 import { Menu } from "@/components/core/menu";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { normalizeCourseCode } from "@/lib/domain/course-code";
 import {
   SCHEDULE_DAY_FULL,
@@ -87,6 +88,9 @@ export function SchedulePanel({
   const [filterOpen, setFilterOpen] = React.useState(false);
   /** WHAT: Which card’s Eye is open → Edit/Delete icons. */
   const [revealedId, setRevealedId] = React.useState<string | null>(null);
+  // WHAT: Holds the schedule class waiting for delete confirmation in the floating glass AlertDialog. RISK: Low.
+  const [pendingDelete, setPendingDelete] =
+    React.useState<ScheduleClassDto | null>(null);
   const actionsRootRef = React.useRef<HTMLDivElement | null>(null);
   const filterRootRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -211,8 +215,8 @@ export function SchedulePanel({
       data-slot="gs-schedule-panel"
       className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-space-4 sm:gap-space-6"
     >
-      {/* WHAT: Header stacks on phone; filter + Add Class on the right. */}
-      <div className="flex w-full min-w-0 shrink-0 flex-col gap-space-3 sm:flex-row sm:items-start sm:justify-between">
+      {/* WHAT: Floating tinted glass header — stacks on phone; filter + Add Class on the right. RISK: Low */}
+      <div className="gs-glass flex w-full min-w-0 shrink-0 flex-col gap-space-3 rounded-[24px] p-space-4 sm:flex-row sm:items-center sm:justify-between sm:p-space-6">
         <div className="flex min-w-0 flex-1 flex-col gap-space-1">
           <h1 className="text-heading-md text-text-primary lg:text-heading-lg">
             My Schedule
@@ -231,10 +235,10 @@ export function SchedulePanel({
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((o) => !o)}
               className={cn(
-                "flex h-10 w-full items-center gap-space-2 rounded-md border px-space-3 text-left sm:h-9",
-                "border-border-subtle bg-bg-elevated/60 text-ui font-medium text-text-primary",
-                "shadow-[0_1px_2px_rgba(0,0,0,0.12)] outline-none",
-                "hover:border-border-default",
+                "flex h-10 w-full items-center gap-space-2 rounded-[14px] border px-space-3 text-left sm:h-9",
+                "border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] text-sm font-medium text-white",
+                "outline-none",
+                "hover:border-white/40 hover:bg-[var(--glass-input-bg-hover)]",
                 "focus-visible:border-border-focus focus-visible:shadow-[0_0_0_3px_var(--focus-ring-glow)]",
                 filterOpen && "border-border-focus",
               )}
@@ -362,8 +366,8 @@ export function SchedulePanel({
                 "flex min-w-0 flex-col items-center justify-center rounded-md border px-0.5 py-space-2 text-center transition-colors sm:py-space-3 lg:py-space-4",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                 selected
-                  ? "border-border-focus bg-bg-muted text-text-primary"
-                  : "border-border-subtle bg-bg-elevated/40 text-text-secondary hover:border-border-default hover:bg-bg-muted/60",
+                  ? "gs-glass gs-float-btn border-brand-gold text-white"
+                  : "gs-glass gs-float-btn text-white/85 hover:text-white",
                 isTod && !selected && "border-accent-primary/40",
               )}
             >
@@ -386,7 +390,8 @@ export function SchedulePanel({
         })}
       </div>
 
-      <div className="flex w-full min-w-0 shrink-0 flex-col gap-space-1">
+      {/* WHAT: Floating tinted glass summary bar for the selected day. RISK: Low */}
+      <div className="gs-glass flex w-full min-w-0 shrink-0 flex-col gap-space-1 rounded-[24px] p-space-4 sm:p-space-6">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-space-2 gap-y-1">
           <h2 className="text-heading-sm text-text-primary lg:text-heading-md">
             {SCHEDULE_DAY_FULL[selectedDay]}
@@ -423,7 +428,7 @@ export function SchedulePanel({
 
       {dayClasses.length === 0 && !loadError ? (
         <EmptyState
-          className="flex min-h-[min(50dvh,28rem)] flex-1 justify-center border border-dashed border-border-subtle bg-bg-elevated/30 px-space-4 py-space-8 sm:px-space-8"
+          className="gs-glass flex min-h-[min(50dvh,28rem)] flex-1 justify-center rounded-[24px] p-space-4 sm:p-space-6"
           title={
             filterLabel
               ? `No classes for ${filterLabel} on ${SCHEDULE_DAY_FULL[selectedDay]}`
@@ -484,7 +489,7 @@ export function SchedulePanel({
             return (
               <li
                 key={row.id}
-                className="flex w-full min-w-0 flex-col gap-space-3 rounded-lg border border-border-subtle border-l-4 bg-bg-muted p-space-3 sm:flex-row sm:items-center sm:justify-between sm:gap-space-3 sm:p-space-4 lg:px-space-5 lg:py-space-4"
+                className="gs-glass flex w-full min-w-0 flex-col gap-space-3 rounded-[24px] border-l-4 p-space-4 sm:flex-row sm:items-center sm:justify-between sm:gap-space-3 sm:p-space-6"
                 style={{ borderLeftColor: subjectColor.swatchCss }}
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-space-1.5">
@@ -594,7 +599,7 @@ export function SchedulePanel({
                         aria-label={`Delete ${row.courseCode}`}
                         onClick={() => {
                           setRevealedId(null);
-                          onDelete(row);
+                          setPendingDelete(row);
                         }}
                       >
                         <Trash2 className="size-6" aria-hidden />
@@ -607,6 +612,23 @@ export function SchedulePanel({
           })}
         </ul>
       )}
+      <DeleteConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null);
+        }}
+        title="Delete class?"
+        description={
+          pendingDelete
+            ? `Remove “${pendingDelete.courseCode}” from your schedule? This cannot be undone.`
+            : "This action cannot be undone."
+        }
+        confirmLabel="Delete class"
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          onDelete(pendingDelete);
+        }}
+      />
     </div>
   );
 }

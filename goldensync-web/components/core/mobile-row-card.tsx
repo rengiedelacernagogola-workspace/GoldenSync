@@ -19,6 +19,7 @@ import * as React from "react";
 
 import { Button } from "@/components/core/button";
 import { StatusChip, type StatusChipStatus } from "@/components/core/status-chip";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 
 export interface MobileRowCardProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -54,11 +55,14 @@ export function MobileRowCard({
   onDelete,
   ...props
 }: MobileRowCardProps) {
+  // WHAT: Controls the floating glass AlertDialog before running the mobile card onDelete callback. RISK: Low.
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
+
   return (
     <div
       data-slot="gs-mobile-row-card"
       className={cn(
-        "glass-md relative flex w-full max-w-[343px] flex-col items-start gap-space-3 overflow-hidden rounded-lg p-space-6",
+        "gs-glass relative flex w-full max-w-[343px] flex-col items-start gap-space-3 overflow-hidden rounded-[24px] p-space-4 sm:p-space-6",
         className,
       )}
       {...props}
@@ -99,13 +103,24 @@ export function MobileRowCard({
               variant="IconOnly"
               size="md"
               aria-label="Delete row"
-              onClick={onDelete}
+              onClick={() => setConfirmOpen(true)}
             >
               <Trash2 className="size-6" aria-hidden />
             </Button>
           )}
         </div>
       ) : null}
+      {/* WHAT: Floating glass popup asking the user to confirm before deleting this row card. RISK: Medium. */}
+      <DeleteConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Delete row?"
+        description="This item will be removed. This cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={() => {
+          onDelete?.();
+        }}
+      />
     </div>
   );
 }

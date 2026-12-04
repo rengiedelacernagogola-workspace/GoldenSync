@@ -18,6 +18,8 @@ import { Stepper, type StepperStep } from "@/components/core/stepper";
 import { Textarea } from "@/components/core/textarea";
 import { goldenSyncSeed } from "@/data/seed";
 import type { FacultyTitle } from "@/lib/domain/faculty";
+import { zodFieldErrors } from "@/lib/validation/form-errors";
+import { facultyInputSchema, subjectBasicsSchema } from "@/lib/validation/subject";
 import { compactSelectClass } from "@/lib/ui/compact-field";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 
@@ -101,6 +103,35 @@ export function defaultSubjectFormValues(
   };
 }
 
+// WHAT: Runs the shared Add Subject schemas on the typed values; returns the first message per field.
+// HOW: basics = step 1 (code, title, units, prerequisite, effectivity); faculty = step 5 instructor fields.
+// EDIT: Rules live in lib/validation/subject.ts. KEEP: Used by the modal before Next and before Create.
+// RISK: Low
+export function validateSubjectForm(values: SubjectFormValues): {
+  basics: Record<string, string>;
+  faculty: Record<string, string>;
+} {
+  const basics = subjectBasicsSchema.safeParse({
+    courseCode: values.code,
+    title: values.title,
+    units: values.units,
+    prerequisite: values.prerequisite,
+    effectivity: values.effectivity,
+  });
+  const hoursTrim = values.estimatedContactHours.trim();
+  const faculty = facultyInputSchema.safeParse({
+    title: values.facultyTitle,
+    name: values.facultyName,
+    college: values.facultyCollege,
+    consultation: values.facultyConsultation,
+    estimatedContactHours: hoursTrim === "" ? null : Number(hoursTrim),
+  });
+  return {
+    basics: basics.success ? {} : zodFieldErrors(basics.error),
+    faculty: faculty.success ? {} : zodFieldErrors(faculty.error),
+  };
+}
+
 /** Build Stepper states for current step index. */
 function toStepperSteps(step: SubjectFormStepIndex): StepperStep[] {
   return STEP_META.map((s, i) => {
@@ -125,6 +156,13 @@ export function SubjectFormSteps({
   const set = (key: keyof SubjectFormValues) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       onChange({ [key]: e.target.value });
+  /** Errors show after blur, or for all fields after Next/Create is tried (showValidation). */
+  const [touched, setTouched] = React.useState<Record<string, boolean>>({});
+  const markTouched = (key: string) =>
+    setTouched((prev) => ({ ...prev, [key]: true }));
+  const errs = validateSubjectForm(values);
+  const showErr = (key: string, message: string | undefined) =>
+    showValidation || touched[key] ? message : undefined;
 
   return (
     <div
@@ -138,37 +176,33 @@ export function SubjectFormSteps({
           <FormField
             label="Subject code"
             required
-            error={
-              showValidation && !values.code.trim()
-                ? "Enter a subject code"
-                : undefined
-            }
+            error={showErr("code", errs.basics.courseCode)}
             inputProps={{
               value: values.code,
               onChange: set("code"),
+              onBlur: () => markTouched("code"),
               placeholder: FIELD_PLACEHOLDERS.subjectCode,
             }}
           />
           <FormField
             label="Title"
             required
-            error={
-              showValidation && !values.title.trim()
-                ? "Enter a title"
-                : undefined
-            }
+            error={showErr("title", errs.basics.title)}
             inputProps={{
               value: values.title,
               onChange: set("title"),
+              onBlur: () => markTouched("title"),
               placeholder: FIELD_PLACEHOLDERS.subjectTitle,
             }}
           />
           <FormField
             label="Units"
             required
+            error={showErr("units", errs.basics.units)}
             inputProps={{
               value: values.units,
               onChange: set("units"),
+              onBlur: () => markTouched("units"),
               inputMode: "numeric",
               placeholder: FIELD_PLACEHOLDERS.units,
             }}
@@ -183,18 +217,22 @@ export function SubjectFormSteps({
           ) : (
             <FormField
               label="Prerequisite"
+              error={showErr("prerequisite", errs.basics.prerequisite)}
               inputProps={{
                 value: values.prerequisite,
                 onChange: set("prerequisite"),
+                onBlur: () => markTouched("prerequisite"),
                 placeholder: FIELD_PLACEHOLDERS.prerequisite,
               }}
             />
           )}
           <FormField
             label="Effectivity"
+            error={showErr("effectivity", errs.basics.effectivity)}
             inputProps={{
               value: values.effectivity,
               onChange: set("effectivity"),
+              onBlur: () => markTouched("effectivity"),
               placeholder: FIELD_PLACEHOLDERS.effectivity,
             }}
           />
@@ -287,37 +325,45 @@ export function SubjectFormSteps({
             </label>
             <FormField
               label="Instructor name"
+              error={showErr("facultyName", errs.faculty.name)}
               inputProps={{
                 value: values.facultyName,
                 onChange: set("facultyName"),
+                onBlur: () => markTouched("facultyName"),
                 placeholder: FIELD_PLACEHOLDERS.instructorName,
               }}
             />
           </div>
           <FormField
             label="College"
+            error={showErr("facultyCollege", errs.faculty.college)}
             inputProps={{
               value: values.facultyCollege,
               onChange: set("facultyCollege"),
+              onBlur: () => markTouched("facultyCollege"),
               placeholder: FIELD_PLACEHOLDERS.college,
             }}
           />
           <FormField
             label="Consultation time"
+            error={showErr("facultyConsultation", errs.faculty.consultation)}
             inputProps={{
               value: values.facultyConsultation,
               onChange: set("facultyConsultation"),
+              onBlur: () => markTouched("facultyConsultation"),
               placeholder: FIELD_PLACEHOLDERS.consultationTime,
             }}
           />
           <FormField
             label="Estimated contact hours"
             helper="Remaining hours count down with the semester calendar."
+            error={showErr("estimatedContactHours", errs.faculty.estimatedContactHours)}
             inputProps={{
               type: "number",
               min: 0,
               value: values.estimatedContactHours,
               onChange: set("estimatedContactHours"),
+              onBlur: () => markTouched("estimatedContactHours"),
               placeholder: FIELD_PLACEHOLDERS.contactHours,
             }}
           />

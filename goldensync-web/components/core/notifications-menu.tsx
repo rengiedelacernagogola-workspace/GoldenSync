@@ -24,6 +24,7 @@ import { createPortal } from "react-dom";
 
 import { Button } from "@/components/core/button";
 import { Menu } from "@/components/core/menu";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import {
   deleteActivity,
   formatActivityTime,
@@ -179,8 +180,12 @@ export function NotificationsMenu({
     setSortOrder((s) => (s === "newest" ? "oldest" : "newest"));
   }
 
-  async function handleDeleteOne(e: React.MouseEvent, id: string) {
-    e.stopPropagation();
+  // WHAT: Holds the notification ID waiting for delete confirmation. RISK: Low.
+  const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(
+    null,
+  );
+
+  async function handleDeleteOne(id: string) {
     if (busy) return;
     setBusy(true);
     try {
@@ -303,7 +308,10 @@ export function NotificationsMenu({
                           size="md"
                           aria-label={`Delete ${item.title}`}
                           disabled={busy}
-                          onClick={(e) => handleDeleteOne(e, item.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPendingDeleteId(item.id);
+                          }}
                           className="shrink-0 self-start text-text-muted opacity-100 hover:text-status-error sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:focus-visible:opacity-100 disabled:opacity-40"
                         >
                           <Trash2 className="size-6" aria-hidden />
@@ -336,7 +344,7 @@ export function NotificationsMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={handleOpen}
-        className="relative"
+        className="gs-float-btn relative"
       >
         <Bell className="size-6" strokeWidth={2} aria-hidden />
         {unread > 0 || reminderBadge > 0 ? (
@@ -347,6 +355,21 @@ export function NotificationsMenu({
         ) : null}
       </Button>
       {panel}
+      {/* WHAT: Floating glass popup asking the user to confirm before deleting a notification item. RISK: Low. */}
+      <DeleteConfirmDialog
+        open={pendingDeleteId !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDeleteId(null);
+        }}
+        title="Delete notification?"
+        description="This activity item will be removed from your notifications list."
+        confirmLabel="Delete"
+        busy={busy}
+        onConfirm={async () => {
+          if (!pendingDeleteId) return;
+          await handleDeleteOne(pendingDeleteId);
+        }}
+      />
     </div>
   );
 }

@@ -26,8 +26,20 @@ export const scoreItemSchema = z.object({
   ]),
 });
 
+// WHAT: Compares a score and a max that may be numbers or numeric strings.
+// HOW: Turns a string into a number first. RISK: Low
+function toNumber(value: number | string): number {
+  return typeof value === "number" ? value : Number(value);
+}
+
+// WHAT: A score cannot be above its maximum. HOW: Refinement on the item; the message is shown on the score field. EDIT: Message text here. RISK: Medium — grade integrity.
+export const scoreItemSchemaChecked = scoreItemSchema.refine(
+  (item) => item.score === null || toNumber(item.score) <= toNumber(item.max),
+  { message: "Score cannot be higher than the maximum.", path: ["score"] },
+);
+
 export const batchScoresSchema = z.object({
-  items: z.array(scoreItemSchema).min(1).max(150),
+  items: z.array(scoreItemSchemaChecked).min(1).max(150),
 });
 
 export type BatchScoresInput = z.infer<typeof batchScoresSchema>;

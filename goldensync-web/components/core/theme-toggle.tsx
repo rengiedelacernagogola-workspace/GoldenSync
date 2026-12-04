@@ -46,7 +46,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         mode === "dark" ? "Switch to light mode" : "Switch to dark mode"
       }
       title={mode === "dark" ? "Light mode" : "Dark mode"}
-      className={cn(className)}
+      className={cn("gs-float-btn", className)}
       onClick={() => setMode(toggleTheme())}
     >
       {mode === "dark" ? (

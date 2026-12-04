@@ -15,6 +15,8 @@ import { Card, Input, Textarea } from "@/components/core";
 import { CardEditReveal } from "@/components/features/shared/card-edit-reveal";
 import { ApiClientError } from "@/lib/api/client";
 import { patchSubject } from "@/lib/api/subjects";
+import { zodFieldErrors } from "@/lib/validation/form-errors";
+import { patchSubjectSchema } from "@/lib/validation/subject";
 import {
   formatSplitHours,
   formatSplitUnits,
@@ -53,6 +55,13 @@ export type CourseSpecCardProps = {
 };
 
 // WHAT: Show em dash when a spec field is empty in view mode.
+// WHAT: True when a typed number is empty or zero/positive. parseOptionalNumber would silently drop a negative value.
+// HOW: Used for the units and contact-hours inputs on this card.
+// RISK: Low
+function nonNegativeRaw(raw: string): boolean {
+  return raw.trim() === "" || (Number.isFinite(Number(raw)) && Number(raw) >= 0);
+}
+
 function dash(value: string | null | undefined): string {
   const t = (value ?? "").trim();
   return t || "—";
@@ -138,6 +147,39 @@ export function CourseSpecCard({
   );
 
   // WHAT: Copy props + parsed policies into draft state when user clicks Edit.
+  // HOW: Shared patchSubjectSchema for code, name, units, prerequisite, effectivity; local check for negative numbers.
+  // Errors show after blur, or for all fields after Save is tried.
+  const [submitted, setSubmitted] = React.useState(false);
+  const [touched, setTouched] = React.useState<Record<string, boolean>>({});
+  const unitsSumDraft = totalUnits(
+    parseOptionalNumber(draftLectureUnits),
+    parseOptionalNumber(draftLabUnits),
+  );
+  const specCheck = patchSubjectSchema.safeParse({
+    courseCode: draftCode.trim(),
+    title: draftTitle.trim(),
+    units: unitsSumDraft ?? undefined,
+    prerequisite: draftPrereq.trim() || null,
+    effectivity: draftEffectivity.trim() || null,
+  });
+  const specErrors: Record<string, string> = specCheck.success
+    ? {}
+    : zodFieldErrors(specCheck.error);
+  if (!nonNegativeRaw(draftLectureUnits) || !nonNegativeRaw(draftLabUnits)) {
+    if (!specErrors.units) specErrors.units = "Units cannot be negative.";
+  }
+  if (!nonNegativeRaw(draftLectureHours) || !nonNegativeRaw(draftLabHours)) {
+    specErrors.hours = "Contact hours must be zero or a positive number.";
+  }
+  const specValid = Object.keys(specErrors).length === 0;
+  const specError = (key: string) =>
+    submitted || touched[key] ? specErrors[key] : undefined;
+  const markSpecTouched = (key: string) =>
+    setTouched((prev) => ({ ...prev, [key]: true }));
+  const specMessages = Object.entries(specErrors)
+    .filter(([key]) => submitted || touched[key])
+    .map(([, message]) => message);
+
   function hydrateDrafts() {
     setDraftCode(code);
     setDraftTitle(title);
@@ -173,12 +215,10 @@ export function CourseSpecCard({
 
   async function saveAll() {
     if (!live) return;
+    setSubmitted(true);
+    if (!specValid) return;
     const nextCode = draftCode.trim();
     const nextTitle = draftTitle.trim();
-    if (!nextCode || !nextTitle) {
-      setError("Course code and name are required.");
-      return;
-    }
 
     const lectureUnits = parseOptionalNumber(draftLectureUnits);
     const labUnits = parseOptionalNumber(draftLabUnits);
@@ -277,6 +317,16 @@ export function CourseSpecCard({
           </p>
         ) : null}
 
+        {editing && specMessages.length > 0 ? (
+          <div role="alert" className="flex flex-col gap-space-1">
+            {specMessages.map((message) => (
+              <p key={message} className="text-ui-sm text-status-error">
+                {message}
+              </p>
+            ))}
+          </div>
+        ) : null}
+
         <Row label="Course code & name">
           {editing ? (
             <div className="flex w-full min-w-0 flex-col gap-space-2">
@@ -284,6 +334,8 @@ export function CourseSpecCard({
                 size="Compact"
                 value={draftCode}
                 onChange={(e) => setDraftCode(e.target.value)}
+                onBlur={() => markSpecTouched("courseCode")}
+                invalid={Boolean(specError("courseCode"))}
                 aria-label="Course code"
                 placeholder={FIELD_PLACEHOLDERS.subjectCode}
                 className="w-full min-w-0"
@@ -292,6 +344,8 @@ export function CourseSpecCard({
                 size="Compact"
                 value={draftTitle}
                 onChange={(e) => setDraftTitle(e.target.value)}
+                onBlur={() => markSpecTouched("title")}
+                invalid={Boolean(specError("title"))}
                 aria-label="Course name"
                 placeholder={FIELD_PLACEHOLDERS.subjectTitle}
                 className="w-full min-w-0"
@@ -317,6 +371,8 @@ export function CourseSpecCard({
                   step="0.5"
                   value={draftLectureUnits}
                   onChange={(e) => setDraftLectureUnits(e.target.value)}
+                  onBlur={() => markSpecTouched("units")}
+                  invalid={Boolean(specError("units"))}
                   aria-label="Lecture units"
                   placeholder={FIELD_PLACEHOLDERS.lectureUnits}
                   className="w-full min-w-0"
@@ -331,6 +387,8 @@ export function CourseSpecCard({
                   step="0.5"
                   value={draftLabUnits}
                   onChange={(e) => setDraftLabUnits(e.target.value)}
+                  onBlur={() => markSpecTouched("units")}
+                  invalid={Boolean(specError("units"))}
                   aria-label="Laboratory units"
                   placeholder={FIELD_PLACEHOLDERS.labUnits}
                   className="w-full min-w-0"
@@ -353,6 +411,8 @@ export function CourseSpecCard({
                   size="Compact"
                   value={draftPrereq}
                   onChange={(e) => setDraftPrereq(e.target.value)}
+                  onBlur={() => markSpecTouched("prerequisite")}
+                  invalid={Boolean(specError("prerequisite"))}
                   aria-label="Pre-requisite"
                   placeholder={FIELD_PLACEHOLDERS.prerequisite}
                   className="w-full min-w-0"
@@ -396,6 +456,8 @@ export function CourseSpecCard({
                   step="1"
                   value={draftLectureHours}
                   onChange={(e) => setDraftLectureHours(e.target.value)}
+                  onBlur={() => markSpecTouched("hours")}
+                  invalid={Boolean(specError("hours"))}
                   aria-label="Lecture contact hours"
                   placeholder={FIELD_PLACEHOLDERS.lectureHours}
                   className="w-full min-w-0"
@@ -410,6 +472,8 @@ export function CourseSpecCard({
                   step="1"
                   value={draftLabHours}
                   onChange={(e) => setDraftLabHours(e.target.value)}
+                  onBlur={() => markSpecTouched("hours")}
+                  invalid={Boolean(specError("hours"))}
                   aria-label="Laboratory contact hours"
                   placeholder={FIELD_PLACEHOLDERS.labHours}
                   className="w-full min-w-0"
@@ -426,7 +490,9 @@ export function CourseSpecCard({
             <Input
               size="Compact"
               value={draftEffectivity}
-              onChange={(e) => setDraftEffectivity(e.target.value)}
+                  onChange={(e) => setDraftEffectivity(e.target.value)}
+                  onBlur={() => markSpecTouched("effectivity")}
+                  invalid={Boolean(specError("effectivity"))}
               aria-label="Effectivity"
               placeholder={FIELD_PLACEHOLDERS.effectivity}
               className="w-full min-w-0"

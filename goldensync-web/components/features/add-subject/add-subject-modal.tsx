@@ -31,6 +31,7 @@ import {
   SubjectFormSteps,
   type SubjectFormStepIndex,
   type SubjectFormValues,
+  validateSubjectForm,
 } from "@/components/features/add-subject/subject-form-steps";
 import { SyllabusLegalNotice } from "@/components/legal/syllabus-legal-notice";
 import { appendixA } from "@/copy";
@@ -530,6 +531,17 @@ export function AddSubjectModal({
   // WHAT: Final save — createSubject or replaceSubject on live path; proto delay otherwise.
   // EDIT: Payload shape must match API; duplicate code opens DuplicateSubjectDialog.
   async function finishCreate() {
+    // HOW: Same schemas as the form fields. Invalid basics sends the user back to step 1.
+    const check = validateSubjectForm(values);
+    if (Object.keys(check.basics).length > 0) {
+      setStep(1);
+      setShowValidation(true);
+      return;
+    }
+    if (Object.keys(check.faculty).length > 0) {
+      setShowValidation(true);
+      return;
+    }
     setSaving(true);
     setLiveSaveError(false);
 
@@ -539,7 +551,7 @@ export function AddSubjectModal({
         const payload = {
           courseCode: values.code.trim(),
           title: values.title.trim(),
-          units: values.units.trim() || "3",
+          units: values.units.trim(),
           prerequisite: values.prerequisite.trim() || null,
           effectivity: values.effectivity.trim() || null,
           syllabusSource: fromPdf ? "pdf_upload" : "manual_entry",
@@ -694,7 +706,7 @@ export function AddSubjectModal({
 
   function handleNext() {
     if (step === 1) {
-      if (!values.code.trim() || !values.title.trim()) {
+      if (Object.keys(validateSubjectForm(values).basics).length > 0) {
         setShowValidation(true);
         return;
       }

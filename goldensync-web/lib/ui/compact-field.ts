@@ -1,26 +1,27 @@
 /**
- * WHAT: Shared Compact + light-float classes for native selects (and similar shells).
- * HOW: Match Input Compact shell — soft fill, subtle border/shadow, 11px type.
- * SCREEN: Form dropdowns that are not the core Input component.
- * EDIT: Keep in sync with inputShellVariants Compact in components/core/input.tsx.
- * KEEP: Focus ring tokens. RISK: Low — visual only.
- *
- * NOTE: Built with string join (not `cn`) so `text-ui` is not dropped as a
- * conflicting “text color” when paired with `text-text-primary`.
+ * WHAT: Shared Compact + tinted glass classes for native selects and form labels.
+ * HOW: Matches core Input (48px high, 14px radius) and FormField label (14px medium, 20px line-height, 8px gap).
+ * SCREEN: Form dropdowns and labels across all modals and panels so side-by-side fields align cleanly.
+ * EDIT: Keep height (h-12 min-h-12) in sync with inputShellVariants in components/core/input.tsx.
+ * KEEP: Focus ring tokens and rounded-[14px]. RISK: Low — visual only.
  */
 
-/** Light floating shell shared by Compact Input / Textarea / select. */
+/** Darker tinted input shell shared by Compact Input / Textarea / select (no nested blur). */
 export const compactFloatShellClass = [
-  "border-border-subtle",
-  "bg-bg-elevated/60",
-  "shadow-[0_1px_2px_rgba(0,0,0,0.12)]",
-  "hover:border-border-default",
+  "border-[var(--glass-input-border)]",
+  "bg-[var(--glass-input-bg)]",
+  "text-white",
+  "hover:border-white/40",
+  "hover:bg-[var(--glass-input-bg-hover)]",
 ].join(" ");
 
-/** WHAT: Native `<select>` looking like Compact Input (same 32px / 11px type). */
+/** WHAT: Standard form label style matching FormField so selects and inputs share the same top baseline. RISK: Low. */
+export const fieldLabelClass = "text-sm font-medium leading-5 text-white";
+
+/** WHAT: Native `<select>` matching core Input (48px high, 14px radius, white text). RISK: Low. */
 export const compactSelectClass = [
-  "box-border h-8 w-full appearance-none rounded-md border py-0 pl-space-2 pr-space-2",
-  "text-ui font-normal text-text-primary antialiased leading-none",
-  "focus:border-border-focus focus:outline-none focus:shadow-[0_0_0_3px_var(--focus-ring-glow)]",
+  "box-border h-12 min-h-12 w-full appearance-none rounded-[14px] border px-3 py-0",
+  "text-base font-normal text-white antialiased leading-none",
+  "focus:border-border-focus focus:outline-2 focus:outline-offset-2 focus:outline-border-focus focus:shadow-[0_0_0_3px_var(--focus-ring-glow)]",
   compactFloatShellClass,
 ].join(" ");

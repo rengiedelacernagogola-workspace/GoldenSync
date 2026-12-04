@@ -118,11 +118,30 @@ function OverviewBody() {
           <AccountContentEmpty kind={gate} />
         ) : (
           <div className="gs-fade-up flex w-full flex-col gap-space-6">
-            <p className="text-overline uppercase text-text-muted">
-              {subject.code} · {subject.semesterLabel}
-              {subject.live ? " · Live" : ""}
-              {subject.semesterPast ? " · Past" : ""}
-            </p>
+            {/* WHAT: Floating tinted glass page header strip for Overview context and PDF update action. RISK: Low */}
+            <div className="gs-glass flex w-full flex-col gap-space-3 rounded-[24px] p-space-4 sm:p-space-6">
+              <p className="text-overline uppercase text-text-muted">
+                {subject.code} · {subject.semesterLabel}
+                {subject.live ? " · Live" : ""}
+                {subject.semesterPast ? " · Past" : ""}
+              </p>
+
+              {subject.live && !subject.semesterPast ? (
+                <div className="flex flex-wrap items-center justify-between gap-space-3">
+                  <p className="text-body-sm text-text-secondary">
+                    Refresh plan topics and outcomes from a new syllabus PDF
+                    without losing week notes when the course code matches.
+                  </p>
+                  <Button
+                    variant="Secondary"
+                    size="sm"
+                    onClick={() => openSyllabusResync(subject.id)}
+                  >
+                    Update from PDF
+                  </Button>
+                </div>
+              ) : null}
+            </div>
 
             {/* SCREEN: Past semester banner — read-only mode for all edits below. */}
             {subject.semesterPast ? (
@@ -132,22 +151,6 @@ function OverviewBody() {
                 hasAction={false}
                 className="w-full"
               />
-            ) : null}
-
-            {subject.live && !subject.semesterPast ? (
-              <div className="flex flex-wrap items-center justify-between gap-space-3">
-                <p className="text-caption text-text-muted">
-                  Refresh plan topics and outcomes from a new syllabus PDF
-                  without losing week notes when the course code matches.
-                </p>
-                <Button
-                  variant="Secondary"
-                  size="sm"
-                  onClick={() => openSyllabusResync(subject.id)}
-                >
-                  Update from PDF
-                </Button>
-              </div>
             ) : null}
 
             <div className="flex w-full min-w-0 flex-col gap-space-4 sm:gap-space-6">

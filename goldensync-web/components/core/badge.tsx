@@ -18,8 +18,8 @@ import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
   [
-    "inline-flex shrink-0 items-center justify-center gap-space-1",
-    "rounded-full border font-medium leading-[1.2] whitespace-nowrap",
+    "inline-flex shrink-0 items-center justify-center gap-1",
+    "h-6 min-h-6 rounded-full border px-[10px] py-0 text-xs font-medium leading-none whitespace-nowrap",
   ].join(" "),
   {
     variants: {
@@ -35,9 +35,9 @@ const badgeVariants = cva(
           "border-tint-accent-border bg-tint-accent-bg text-accent-primary",
       },
       size: {
-        sm: "h-5 px-space-2 text-[11px]",
-        md: "h-6 px-space-2 text-[12px]",
-        lg: "h-7 px-space-3 text-[13px]",
+        sm: "h-6 min-h-6 px-[10px] text-xs",
+        md: "h-6 min-h-6 px-[10px] text-xs",
+        lg: "h-7 min-h-7 px-3 text-xs",
       },
     },
     defaultVariants: {

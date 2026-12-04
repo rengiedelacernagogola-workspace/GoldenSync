@@ -39,7 +39,7 @@ export function TableHeader({
     <div
       data-slot="gs-table-header"
       className={cn(
-        "flex h-10 w-full min-w-[720px] items-center border-b border-border-default bg-sidebar text-sidebar-foreground",
+        "flex h-10 w-full min-w-[720px] items-center rounded-t-[14px] border-b border-border-default bg-white/10 text-text-primary",
         className,
       )}
       {...props}

@@ -42,8 +42,8 @@ export function Chip({
         "text-body-sm font-medium outline-none transition-colors duration-150 ease-out",
         "focus-visible:focus-ring",
         selected
-          ? "border-accent-glass-border bg-accent-glass-bg text-accent-primary"
-          : "border-border-default bg-surface-glass-md text-text-secondary hover:border-border-strong",
+          ? "border-accent-glass-border bg-accent-glass-bg text-brand-gold"
+          : "border-white/22 bg-white/10 text-text-secondary hover:border-white/38 hover:text-text-primary",
         className,
       )}
       {...props}

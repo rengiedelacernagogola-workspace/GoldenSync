@@ -53,18 +53,16 @@ export function SemesterPicker({
       data-slot="gs-semester-picker"
       data-state={open ? "open" : "closed"}
       className={cn(
-        "inline-flex min-h-11 max-w-full items-center gap-space-2",
-        "rounded-md border outline-none",
-        "transition-[background-color,border-color,opacity] duration-150 ease-out",
+        "gs-float-btn inline-flex min-h-11 max-w-full items-center gap-space-2",
+        "rounded-[14px] border outline-none",
         "text-body-sm font-medium text-text-primary",
-        "focus-visible:border-2 focus-visible:border-border-focus",
-        "rounded-[10px]",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
         /* Phone: icon tile; sm+ labeled width (parent className may override). */
         iconOnly
           ? "size-11 min-w-11 justify-center px-0 py-space-2"
           : "size-11 min-w-11 justify-center px-0 py-space-2 sm:h-11 sm:w-auto sm:min-w-0 sm:justify-start sm:px-space-3",
         disabled
-          ? "cursor-not-allowed border-border-default bg-bg-subtle opacity-40"
+          ? "cursor-not-allowed border-border-default bg-bg-subtle opacity-40 shadow-none"
           : open
             ? "border-accent-glass-border bg-accent-glass-bg"
             : "border-border-default bg-bg-subtle hover:border-border-strong hover:bg-bg-muted",

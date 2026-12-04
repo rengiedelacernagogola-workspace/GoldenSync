@@ -14,6 +14,7 @@
 import * as React from "react";
 
 import { Button } from "@/components/core/button";
+import { toast } from "@/components/ui/toast";
 import { limits } from "@/lib/config/limits";
 import {
   fetchArchivedSubjects,
@@ -88,13 +89,24 @@ export function ArchivedSubjectsSection({
     try {
       await restoreSubject(row.id);
       setItems((prev) => prev.filter((r) => r.id !== row.id));
+      /* WHAT: Confirm restored subject with a floating glass toast. RISK: Low */
+      toast.add({
+        title: "Subject restored",
+        description: row.courseCode,
+        type: "success",
+      });
       onRestored?.();
     } catch (err) {
-      setError(
+      const msg =
         err instanceof ApiClientError
           ? err.message
-          : "Could not restore subject.",
-      );
+          : "Could not restore subject.";
+      setError(msg);
+      toast.add({
+        title: "Restore failed",
+        description: msg,
+        type: "error",
+      });
     } finally {
       setBusyId(null);
     }
@@ -131,7 +143,7 @@ export function ArchivedSubjectsSection({
             return (
               <li
                 key={row.id}
-                className="flex w-full flex-col gap-space-2 rounded-md border border-border-subtle bg-bg-elevated px-space-3 py-space-3 sm:flex-row sm:items-center sm:justify-between"
+                className="gs-glass-inner flex w-full flex-col gap-space-2 rounded-[14px] px-space-3 py-space-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 flex flex-col gap-space-1">
                   <p className="truncate text-ui font-medium text-text-primary">

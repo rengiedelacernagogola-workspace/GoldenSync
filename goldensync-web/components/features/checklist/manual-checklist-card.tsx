@@ -15,6 +15,8 @@ import * as React from "react";
 import { Button } from "@/components/core/button";
 import { Card } from "@/components/core/card";
 import { Input } from "@/components/core/input";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
+import { FieldTooltip } from "@/components/ui/tooltip";
 import { pushActivity } from "@/lib/activity/activity-log";
 import {
   addManualChecklistItem,
@@ -23,6 +25,7 @@ import {
   updateManualChecklistItem,
   type ManualChecklistItem,
 } from "@/lib/checklist/manual-items";
+import { createManualChecklistSchema } from "@/lib/validation/manual-checklist";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
 
@@ -66,8 +69,21 @@ export function ManualChecklistCard({
   }, [subjectId]);
 
   // WHAT: Add row — logs activity; skips UI update if API returns unchanged length.
+  const [addError, setAddError] = React.useState<string | null>(null);
+
   async function handleAdd() {
     if (readOnly || busy || !title.trim()) return;
+    // HOW: Same createManualChecklistSchema the server uses; the first message is shown above the list.
+    const check = createManualChecklistSchema.safeParse({
+      title,
+      detail,
+      dueDate: dueDate.trim() || null,
+    });
+    if (!check.success) {
+      setAddError(check.error.issues[0]?.message ?? "Check the item.");
+      return;
+    }
+    setAddError(null);
     setBusy(true);
     try {
       const next = await addManualChecklistItem(subjectId, {
@@ -130,6 +146,10 @@ export function ManualChecklistCard({
     setEditingId(null);
   }
 
+  // WHAT: Holds the checklist item waiting for delete confirmation. RISK: Low.
+  const [pendingDelete, setPendingDelete] =
+    React.useState<ManualChecklistItem | null>(null);
+
   async function handleDelete(id: string) {
     if (readOnly) return;
     const removed = items.find((i) => i.id === id);
@@ -188,14 +208,16 @@ export function ManualChecklistCard({
                 <span className="text-overline text-text-muted">
                   Due date (optional)
                 </span>
-                <input
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
-                  aria-label="Due date"
-                  placeholder={FIELD_PLACEHOLDERS.checklistDue}
-                  className="h-9 w-full min-w-0 rounded-md border border-border-strong bg-bg-elevated px-space-2 text-body-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-                />
+                <FieldTooltip tip="Optional due date for this checklist item">
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    aria-label="Due date"
+                    placeholder={FIELD_PLACEHOLDERS.checklistDue}
+                    className="h-9 w-full min-w-0 rounded-[14px] border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-space-3 text-body-sm text-white placeholder:text-white/60 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                  />
+                </FieldTooltip>
               </label>
             </div>
             <Button
@@ -210,6 +232,12 @@ export function ManualChecklistCard({
             </Button>
           </div>
         )}
+
+        {addError ? (
+          <p role="alert" className="text-ui-sm text-status-error">
+            {addError}
+          </p>
+        ) : null}
 
         <ul className="flex w-full flex-col gap-space-2" aria-label="Manual checklist">
           {items.length === 0 ? (
@@ -248,14 +276,16 @@ export function ManualChecklistCard({
                         <span className="text-overline text-text-muted">
                           Due date
                         </span>
-                        <input
-                          type="date"
-                          value={editDueDate}
-                          onChange={(e) => setEditDueDate(e.target.value)}
-                          aria-label="Edit due date"
-                          placeholder={FIELD_PLACEHOLDERS.checklistDue}
-                          className="h-9 w-full min-w-0 rounded-md border border-border-strong bg-bg-elevated px-space-2 text-body-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-                        />
+                        <FieldTooltip tip="Edit due date for this checklist item">
+                          <input
+                            type="date"
+                            value={editDueDate}
+                            onChange={(e) => setEditDueDate(e.target.value)}
+                            aria-label="Edit due date"
+                            placeholder={FIELD_PLACEHOLDERS.checklistDue}
+                            className="h-9 w-full min-w-0 rounded-[14px] border border-[var(--glass-input-border)] bg-[var(--glass-input-bg)] px-space-3 text-body-sm text-white placeholder:text-white/60 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                          />
+                        </FieldTooltip>
                       </label>
                       <div className="flex gap-space-2">
                         <Button
@@ -349,7 +379,7 @@ export function ManualChecklistCard({
                               tabIndex={open ? 0 : -1}
                               aria-label="Delete item"
                               className="flex size-11 items-center justify-center rounded-sm text-text-muted outline-none hover:bg-bg-muted hover:text-status-error focus-visible:border focus-visible:border-border-focus sm:size-9"
-                              onClick={() => void handleDelete(item.id)}
+                              onClick={() => setPendingDelete(item)}
                             >
                               <Trash2 className="size-3.5" aria-hidden />
                             </button>
@@ -384,6 +414,24 @@ export function ManualChecklistCard({
           )}
         </ul>
       </div>
+      {/* WHAT: Floating glass popup asking the user to confirm before deleting a checklist item. RISK: Medium. */}
+      <DeleteConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null);
+        }}
+        title="Delete checklist item?"
+        description={
+          pendingDelete
+            ? `Remove “${pendingDelete.title}” from your checklist? This cannot be undone.`
+            : "This action cannot be undone."
+        }
+        confirmLabel="Delete item"
+        onConfirm={async () => {
+          if (!pendingDelete) return;
+          await handleDelete(pendingDelete.id);
+        }}
+      />
     </Card>
   );
 }

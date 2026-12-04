@@ -16,8 +16,10 @@ import * as React from "react";
 
 import { Button, Card, Input, Textarea } from "@/components/core";
 import { CardEditReveal } from "@/components/features/shared/card-edit-reveal";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { ApiClientError } from "@/lib/api/client";
 import { replaceOutcomes, patchSubject } from "@/lib/api/subjects";
+import { replaceOutcomesSchema } from "@/lib/validation/outcome";
 import {
   parsePoliciesDoc,
   serializePoliciesDoc,
@@ -150,6 +152,11 @@ function EditableList({
     );
   }
 
+  // WHAT: Holds the row index waiting for delete confirmation in the floating glass AlertDialog. RISK: Low.
+  const [pendingDeleteIndex, setPendingDeleteIndex] = React.useState<
+    number | null
+  >(null);
+
   function removeAt(index: number) {
     onChange(items.filter((_, i) => i !== index));
   }
@@ -190,7 +197,7 @@ function EditableList({
                   size="sm"
                   type="button"
                   aria-label={`Remove ${title} row ${index + 1}`}
-                  onClick={() => removeAt(index)}
+                  onClick={() => setPendingDeleteIndex(index)}
                 >
                   <Trash2 className="size-3.5" aria-hidden />
                 </Button>
@@ -209,6 +216,20 @@ function EditableList({
           ))}
         </ul>
       )}
+      {/* WHAT: Floating glass popup asking the user to confirm before removing an outcome row. RISK: Medium. */}
+      <DeleteConfirmDialog
+        open={pendingDeleteIndex !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDeleteIndex(null);
+        }}
+        title={`Remove ${title} row?`}
+        description="This row will be removed from your draft. Save to keep your changes."
+        confirmLabel="Remove row"
+        onConfirm={() => {
+          if (pendingDeleteIndex === null) return;
+          removeAt(pendingDeleteIndex);
+        }}
+      />
     </div>
   );
 }
@@ -297,6 +318,14 @@ export function OutcomesSyllabusPanel({
 
   async function saveAll() {
     if (!live) return;
+    // HOW: Same replaceOutcomesSchema the server uses; the first message is shown.
+    const check = replaceOutcomesSchema.safeParse({
+      outcomes: toOutcomeRows(serializeOutcomesSyllabus(draft)),
+    });
+    if (!check.success) {
+      setError(check.error.issues[0]?.message ?? "Check the outcomes.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {

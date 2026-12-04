@@ -19,6 +19,9 @@ const timeSchema = z
 
 export const scheduleModeSchema = z.enum(["FACE_TO_FACE", "ONLINE"]);
 
+// WHAT: Optional Laboratory or Lecture class type enum for schedule classes. RISK: Low.
+export const scheduleClassTypeSchema = z.enum(["LABORATORY", "LECTURE"]);
+
 export const scheduleColorKeySchema = z.enum(
   SCHEDULE_COLOR_KEYS as [string, ...string[]],
 );
@@ -30,12 +33,25 @@ export const scheduleDayOfWeekSchema = z.coerce
   .max(7);
 
 const scheduleFields = {
-  courseCode: z.string().trim().min(1, "Course code is required.").max(40),
-  courseTitle: z.string().trim().min(1, "Course title is required.").max(200),
+  courseCode: z
+    .string()
+    .trim()
+    .min(1, "Course code is required.")
+    .max(40, "Course code must be 40 characters or fewer."),
+  courseTitle: z
+    .string()
+    .trim()
+    .min(1, "Course title is required.")
+    .max(200, "Course title must be 200 characters or fewer."),
   dayOfWeek: scheduleDayOfWeekSchema,
   startTime: timeSchema,
   endTime: timeSchema,
-  location: z.string().trim().min(1, "Room / location is required.").max(120),
+  location: z
+    .string()
+    .trim()
+    .min(1, "Room / location is required.")
+    .max(120, "Room / location must be 120 characters or fewer."),
+  classType: scheduleClassTypeSchema.optional(),
   mode: scheduleModeSchema,
   colorKey: scheduleColorKeySchema,
 };

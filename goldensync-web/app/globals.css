@@ -1,3 +1,6 @@
+/* hallmark · theme: goldensync-existing · genre: app · scope: app */
+/* critique: Keep GoldenSync emerald/gold tokens intact; enforce Floor typography, overflow-x: clip, focus-visible, and sentence-case labels on /dashboard. */
+/* waive 7b: Hellmart-polish.md overrides Hallmark color rules and requires keeping GoldenSync's exact existing #000/#fff primitive tokens. */
 /* WHAT: Load Tailwind, animations, shadcn, and Clerk theme styles into this file. HOW: @import runs first. KEEP: Order matters for overrides. RISK: Medium */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -123,61 +126,61 @@
   --text-display-md--line-height: 1.15;
   --text-display-md--letter-spacing: -0.015em;
   --text-display-md--font-weight: 700;
-  --text-display-sm: clamp(1.25rem, 1.05rem + 0.9vw, 1.875rem);
+  --text-display-sm: clamp(1.5rem, 1.25rem + 0.9vw, 1.875rem);
   --text-display-sm--line-height: 1.2;
   --text-display-sm--letter-spacing: -0.01em;
-  --text-display-sm--font-weight: 600;
-  /* WHAT: Heading/body sizes scale a little on narrow screens; Figma px is the clamp ceiling. EDIT: Change rem floors carefully. RISK: Low */
-  --text-heading-xl: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
-  --text-heading-xl--line-height: 1.25;
+  --text-display-sm--font-weight: 700;
+  /* WHAT: Roboto typography scale in rem (weights 400/500/700 only — no 300/600 faux bold; 0.875rem floor). EDIT: Adjust shared scale here. RISK: Low */
+  --text-heading-xl: 2.25rem;
+  --text-heading-xl--line-height: 1.2;
   --text-heading-xl--letter-spacing: -0.008em;
-  --text-heading-xl--font-weight: 600;
-  --text-heading-lg: clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem);
-  --text-heading-lg--line-height: 1.3;
+  --text-heading-xl--font-weight: 700;
+  --text-heading-lg: 1.75rem;
+  --text-heading-lg--line-height: 1.25;
   --text-heading-lg--letter-spacing: -0.005em;
-  --text-heading-lg--font-weight: 600;
-  --text-heading-md: clamp(1.0625rem, 1rem + 0.25vw, 1.125rem);
-  --text-heading-md--line-height: 1.35;
+  --text-heading-lg--font-weight: 700;
+  --text-heading-md: 1.25rem;
+  --text-heading-md--line-height: 1.3;
   --text-heading-md--letter-spacing: 0;
-  --text-heading-md--font-weight: 600;
-  --text-heading-sm: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
-  --text-heading-sm--line-height: 1.4;
+  --text-heading-md--font-weight: 700;
+  --text-heading-sm: 1.125rem;
+  --text-heading-sm--line-height: 1.35;
   --text-heading-sm--letter-spacing: 0;
-  --text-heading-sm--font-weight: 600;
-  --text-body-lg: clamp(1.0625rem, 1rem + 0.25vw, 1.125rem);
+  --text-heading-sm--font-weight: 700;
+  --text-body-lg: 1.125rem;
   --text-body-lg--line-height: 1.6;
   --text-body-lg--letter-spacing: 0;
   --text-body-lg--font-weight: 400;
-  --text-body-md: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
+  --text-body-md: 1rem;
   --text-body-md--line-height: 1.6;
   --text-body-md--letter-spacing: 0;
   --text-body-md--font-weight: 400;
-  --text-body-sm: clamp(0.8125rem, 0.78rem + 0.15vw, 0.875rem);
-  --text-body-sm--line-height: 1.5;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.6;
   --text-body-sm--letter-spacing: 0;
   --text-body-sm--font-weight: 400;
-  --text-caption: 12px;
-  --text-caption--line-height: 1.4;
-  --text-caption--letter-spacing: 0.01em;
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.5;
+  --text-caption--letter-spacing: 0;
   --text-caption--font-weight: 400;
-  /* Compact UI density — floor 12px (polish baseline). Label≈14, caption≈12 */
-  --text-ui: 14px;
-  --text-ui--line-height: 1.4;
-  --text-ui--letter-spacing: -0.01em;
+  /* WHAT: UI labels and buttons use 500 weight with 0.875rem minimum size. RISK: Low */
+  --text-ui: 1rem;
+  --text-ui--line-height: 1.5;
+  --text-ui--letter-spacing: 0;
   --text-ui--font-weight: 500;
-  --text-ui-sm: 12px;
-  --text-ui-sm--line-height: 1.35;
-  --text-ui-sm--letter-spacing: -0.01em;
+  --text-ui-sm: 0.875rem;
+  --text-ui-sm--line-height: 1.4;
+  --text-ui-sm--letter-spacing: 0;
   --text-ui-sm--font-weight: 500;
-  --text-overline: 12px;
-  --text-overline--line-height: 1;
-  --text-overline--letter-spacing: 0.08em;
+  --text-overline: 0.875rem;
+  --text-overline--line-height: 1.35;
+  --text-overline--letter-spacing: 0;
   --text-overline--font-weight: 500;
-  --text-mono-md: 14px;
+  --text-mono-md: 0.875rem;
   --text-mono-md--line-height: 1.5;
   --text-mono-md--letter-spacing: 0;
   --text-mono-md--font-weight: 400;
-  --text-mono-sm: 12px;
+  --text-mono-sm: 0.875rem;
   --text-mono-sm--line-height: 1.4;
   --text-mono-sm--letter-spacing: 0;
   --text-mono-sm--font-weight: 400;
@@ -185,9 +188,10 @@
   /* ─── shadcn bridges ─── */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
-  --font-heading: var(--font-sans);
+  /* WHAT: Map both body and heading fonts to Roboto with system-ui fallback. HOW: Tailwind reads these vars. EDIT: Font import lives in app/layout.tsx. RISK: Low */
+  --font-sans: var(--font-sans), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+  --font-heading: var(--font-sans), system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -360,6 +364,38 @@
   --radius-xl-token: 16px;
   --radius-full-token: 999px;
   --radius: var(--radius-md-token);
+
+  /* WHAT: Floating tinted glass design system tokens (defined once, reused app-wide).
+   * HOW: Every glass card, header, sidebar, modal, table, and button reads these CSS variables (reusable values).
+   * SCREEN: Gives panels a frosted dark-tinted glass look with white text and soft shadows over the green background.
+   * EDIT: Change colors, blur strength, or corner roundness (24px panels, 14px buttons/inputs, 999px pills) here to update the whole app.
+   * KEEP: Variable names (--glass-*) because components and utility classes below depend on them.
+   * RISK: Low */
+  --glass-bg: linear-gradient(135deg, rgba(60, 62, 68, 0.72), rgba(32, 34, 38, 0.65));
+  --glass-bg-fallback: #2f3136;
+  --glass-blur: blur(22px) saturate(160%) contrast(105%);
+  --glass-border: 1px solid rgba(255, 255, 255, 0.22);
+  --glass-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.3),
+    0 12px 32px rgba(0, 0, 0, 0.28);
+  --glass-shadow-hover:
+    inset 0 1px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.34),
+    0 18px 40px rgba(0, 0, 0, 0.36);
+  --glass-text: #ffffff;
+  --glass-text-secondary: rgba(255, 255, 255, 0.88);
+  --glass-text-muted: rgba(255, 255, 255, 0.74);
+  --glass-text-disabled: rgba(255, 255, 255, 0.45);
+  --glass-inner-bg: rgba(255, 255, 255, 0.08);
+  --glass-inner-bg-hover: rgba(255, 255, 255, 0.14);
+  --glass-inner-border: rgba(255, 255, 255, 0.16);
+  --glass-input-bg: rgba(18, 20, 24, 0.58);
+  --glass-input-bg-hover: rgba(18, 20, 24, 0.68);
+  --glass-input-border: rgba(255, 255, 255, 0.28);
+  --radius-glass-surface: 24px;
+  --radius-glass-control: 14px;
+  --radius-glass-pill: 999px;
 
   /* shadcn bridges */
   --background: var(--bg-base);
@@ -908,6 +944,7 @@
       transparent 45%
     );
   background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 
 /* Dark ambient — softer green/gold glow on emerald base */
@@ -924,6 +961,189 @@
       color-mix(in srgb, var(--brand-gold) 12%, transparent),
       transparent 50%
     );
+  background-attachment: fixed;
+}
+
+/* ─── Floating tinted glass system ─── */
+/* WHAT: Primary tinted glass container (cards, modals, dropdowns, tables, toasts).
+ * HOW: Applies the gradient fill, backdrop blur (frosted glass), thin white border, soft shadow, and forces white text inside.
+ * SCREEN: Frosted floating panels with crisp white text over the green background in both light and dark mode.
+ * EDIT: Adjust look via the --glass-* variables in :root above.
+ * KEEP: -webkit-backdrop-filter for Safari support.
+ * RISK: Low */
+.gs-glass,
+.gs-glass-chrome {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--glass-text);
+  --text-primary: var(--glass-text);
+  --text-secondary: var(--glass-text-secondary);
+  --text-muted: var(--glass-text-muted);
+  --text-disabled: var(--glass-text-disabled);
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --border-default: rgba(255, 255, 255, 0.22);
+  --border-strong: rgba(255, 255, 255, 0.36);
+  --border-focus: var(--brand-gold);
+  --focus-ring-glow: color-mix(in srgb, var(--brand-gold) 30%, transparent);
+  --status-error: #f87171;
+  --error-ring-glow: rgba(248, 113, 113, 0.32);
+  --surface-glass: rgba(255, 255, 255, 0.08);
+  --surface-glass-md: rgba(255, 255, 255, 0.12);
+  --surface-glass-lg: rgba(255, 255, 255, 0.16);
+  --bg-subtle: rgba(255, 255, 255, 0.08);
+  --bg-muted: rgba(255, 255, 255, 0.12);
+  --accent-glass-bg: rgba(249, 220, 7, 0.16);
+  --accent-glass-border: rgba(249, 220, 7, 0.45);
+  --sidebar-foreground: var(--glass-text);
+  --sidebar-border: rgba(255, 255, 255, 0.18);
+  --sidebar-accent: rgba(255, 255, 255, 0.1);
+  --sidebar-accent-foreground: var(--glass-text);
+  --sidebar-ring: var(--brand-gold);
+}
+
+.gs-glass {
+  border-radius: var(--radius-glass-surface);
+}
+
+/* WHAT: Plain translucent tint for inner elements inside glass — zero nested blur. */
+.gs-glass-inner {
+  background: var(--glass-inner-bg);
+  border: 1px solid var(--glass-inner-border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* WHAT: Raised floating button inside glass chrome (Sidebar & TopBar) — depth + hover lift, zero nested blur.
+ * HOW: Adds a subtle border, top shine, drop shadow, and lifts the button up 2px when hovered (returns on click).
+ * SCREEN: Sidebar links, subject switcher, and top header buttons look like separate floating pills.
+ * EDIT: Change translateY(-2px) for more or less hover lift, or box-shadow for softer/stronger depth.
+ * KEEP: backdrop-filter: none so blur is never stacked inside another blurred bar.
+ * RISK: Low */
+.gs-float-btn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-glass-control);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    0 6px 16px rgba(0, 0, 0, 0.24);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition:
+    transform 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.gs-float-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.36),
+    0 10px 22px rgba(0, 0, 0, 0.32);
+}
+.gs-float-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(0);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    0 3px 10px rgba(0, 0, 0, 0.24);
+}
+
+/* WHAT: Enforce zero nested blur layers when a glass element sits inside another glass element. */
+.gs-glass .gs-glass,
+.gs-glass .gs-glass-chrome,
+.gs-glass-chrome .gs-glass,
+.gs-glass-chrome .gs-glass-chrome {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--glass-inner-bg);
+  box-shadow: none;
+}
+
+/* WHAT: Solid #2f3136 fallback when backdrop-filter is unsupported. */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .gs-glass,
+  .gs-glass-chrome,
+  .gs-flip-face--front,
+  .gs-flip-face--back {
+    background: var(--glass-bg-fallback);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* WHAT: Limit blurred layers on mobile — keep blur on primary chrome/overlays, use rich tint on scrolling cards. */
+@media (max-width: 767px) {
+  .gs-glass:not(.gs-glass-overlay),
+  .gs-flip-face--front,
+  .gs-flip-face--back {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: linear-gradient(
+      135deg,
+      rgba(47, 49, 54, 0.9),
+      rgba(32, 34, 38, 0.88)
+    );
+  }
+}
+
+/* WHAT: Gentle vertical floating drift (6px over 6s, staggered) + 4px hover lift for standalone cards only.
+ * HOW: Moves cards smoothly up and down 6px; :not(:has(...)) skips any card that holds a form or table so typing/reading stays still.
+ * SCREEN: Standalone cards float gently over the green background and lift 4px when you point at them.
+ * EDIT: Change 6s for faster/slower drift or -6px / -4px for drift/hover distance.
+ * KEEP: prefers-reduced-motion rule below so users who turn off motion see no movement.
+ * RISK: Low */
+@keyframes gs-glass-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.gs-glass-float:not(:has(table, form, input, textarea, select)) {
+  animation: gs-glass-float 6s ease-in-out infinite;
+  animation-delay: var(--gs-float-delay, 0s);
+  transition:
+    transform 220ms ease-out,
+    box-shadow 220ms ease-out,
+    border-color 180ms ease-out;
+}
+
+.gs-glass-float:nth-child(3n + 2) {
+  --gs-float-delay: -1.5s;
+}
+.gs-glass-float:nth-child(3n + 3) {
+  --gs-float-delay: -3s;
+}
+.gs-glass-float:nth-child(4n + 4) {
+  --gs-float-delay: -4.5s;
+}
+
+.gs-glass-float:not(:has(table, form, input, textarea, select)):hover {
+  animation-play-state: paused;
+  transform: translateY(-4px);
+}
+
+.gs-glass.gs-glass-float:not(:has(table, form, input, textarea, select)):hover {
+  box-shadow: var(--glass-shadow-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-glass-float,
+  .gs-glass-float:hover,
+  .gs-float-btn,
+  .gs-float-btn:hover {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }
 
 /* WHAT: Base resets for whole site — fonts on html/body, hide scrollbars, image sizing. HOW: Applies to all pages using globals.css. RISK: Medium */
@@ -939,11 +1159,87 @@
     width: 0;
     height: 0;
   }
+  /* WHAT: Shared Roboto typography variables (rem scale, 400/500/700 weights, 70ch article width). RISK: Low */
+  :root {
+    --type-font-base: var(--font-sans), system-ui, sans-serif;
+    --type-weight-body: 400;
+    --type-weight-ui: 500;
+    --type-weight-heading: 700;
+    --type-size-ui: 1rem;
+    --type-size-article: 1.125rem;
+    --type-size-small: 0.875rem;
+    --type-size-h1: 1.875rem;
+    --type-size-h2: 1.5rem;
+    --type-size-h3: 1.25rem;
+    --type-lh-heading: 1.25;
+    --type-lh-body: 1.6;
+    --type-article-max: 70ch;
+  }
+  @media (min-width: 768px) {
+    :root {
+      --type-size-h1: 2.25rem;
+      --type-size-h2: 1.75rem;
+    }
+  }
+  /* WHAT: Base page rules — Roboto 400 at 1rem (16px) and 1.6 line-height, with overflow-x: clip. RISK: Low */
   html {
-    @apply font-sans h-full overflow-x-hidden;
+    @apply font-sans h-full overflow-x-clip;
+    font-family: var(--type-font-base);
+    font-synthesis-weight: none;
   }
   body {
-    @apply bg-bg-base text-text-primary text-body-md min-h-dvh w-full min-w-0 overflow-x-hidden;
+    @apply bg-bg-base text-text-primary min-h-dvh w-full min-w-0 overflow-x-clip;
+    font-size: var(--type-size-ui);
+    font-weight: var(--type-weight-body);
+    line-height: var(--type-lh-body);
+  }
+  /* WHAT: Headings use Roboto 700, 1.2–1.35 line-height, and responsive rem scale. RISK: Low */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--type-font-base);
+    font-weight: var(--type-weight-heading);
+    line-height: var(--type-lh-heading);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  h1 {
+    font-size: var(--type-size-h1);
+    line-height: 1.2;
+  }
+  h2 {
+    font-size: var(--type-size-h2);
+    line-height: 1.25;
+  }
+  h3 {
+    font-size: var(--type-size-h3);
+    line-height: 1.35;
+  }
+  /* WHAT: Buttons and labels use Roboto 500 (no faux bold). RISK: Low */
+  button,
+  label {
+    font-weight: var(--type-weight-ui);
+  }
+  small {
+    font-size: var(--type-size-small);
+  }
+  /* WHAT: Article text uses 1.125rem (18px), 1.6 line-height, and max 70ch width. RISK: Low */
+  article p,
+  .prose p {
+    font-size: var(--type-size-article);
+    line-height: var(--type-lh-body);
+    max-width: var(--type-article-max);
+  }
+  /* WHAT: Theme text selection to match GoldenSync accent. RISK: Low */
+  ::selection {
+    background-color: var(--accent-primary);
+    color: var(--text-inverse);
+  }
+  /* WHAT: Instant 2px visible focus ring for keyboard users. HOW: Uses theme focus token. RISK: Low */
+  :focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
   }
   /* Flex/grid children can shrink instead of forcing page-wide overflow */
   img,
@@ -952,5 +1248,334 @@
   canvas {
     max-width: 100%;
     height: auto;
+  }
+}
+
+/*
+ * Uiverse flip card (SubjectCard only), scoped under .gs-flip-card.
+ * Adapted from "tricky-robin-67" by ElSombrero2 (Rakotondrasoa Nirilala) on Uiverse.io.
+ * MIT License, Copyright (c) ElSombrero2 (Rakotondrasoa Nirilala).
+ * Source: https://uiverse.io/ElSombrero2/tricky-robin-67
+ */
+
+/* WHAT: Perspective wrapper for the flip. HOW: Gives the 3D flip depth. EDIT: Change the perspective value for stronger or weaker depth. RISK: Low */
+.gs-flip-card {
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
+
+/* WHAT: The part that rotates. HOW: Turns 180deg to show the back face when the card is flipped (see data-flipped below). EDIT: Flip speed in transition. RISK: Low */
+.gs-flip-inner {
+  display: grid;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 16rem;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 360ms ease-out;
+  border-radius: var(--radius-glass-surface);
+  box-shadow: var(--glass-shadow);
+}
+/* WHAT: Flipped state. HOW: SubjectCard sets data-flipped="true" on double-click, double-tap, or Enter/Space. RISK: Low */
+.gs-flip-card[data-flipped="true"] .gs-flip-inner {
+  transform: rotateY(180deg);
+}
+
+/* WHAT: Shared face styling (one face per side of the flip). HOW: Hides the back of each face while it is turned away; avoids backdrop-filter on 3D faces so preserve-3d never flattens in Chrome/Safari. RISK: Low */
+/* WHAT: Both faces share one grid cell, so the card is as tall as its taller face. HOW: grid-area 1 / 1 stacks them. RISK: Low */
+.gs-flip-face {
+  grid-area: 1 / 1;
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-glass-surface);
+  border: var(--glass-border);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  color: var(--glass-text);
+  --text-primary: var(--glass-text);
+  --text-secondary: var(--glass-text-secondary);
+  --text-muted: var(--glass-text-muted);
+  --text-disabled: var(--glass-text-disabled);
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --border-default: rgba(255, 255, 255, 0.22);
+  --border-strong: rgba(255, 255, 255, 0.36);
+  --bg-muted: rgba(255, 255, 255, 0.12);
+}
+/* WHAT: Resting (front) face. HOW: Explicit rotateY(0deg) keeps backface-visibility reliable on Safari/iOS. RISK: Low */
+.gs-flip-face--front {
+  transform: rotateY(0deg);
+  background: linear-gradient(
+    135deg,
+    rgba(60, 62, 68, 0.86),
+    rgba(32, 34, 38, 0.82)
+  );
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+/* WHAT: Back face. HOW: Pre-rotated 180deg so it appears cleanly after the 3D flip. RISK: Low */
+.gs-flip-face--back {
+  transform: rotateY(180deg);
+  background: linear-gradient(
+    135deg,
+    rgba(60, 62, 68, 0.86),
+    rgba(32, 34, 38, 0.82)
+  );
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+/* WHAT: Press ripple container (rings sit inside it). HOW: SubjectCard sets --ripple-x/--ripple-y and data-splash="true" on every mouse, pen or touch press. EDIT: Ring size in gs-ring-grow. RISK: Low — pointer-events are off. */
+.gs-flip-ripple {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-glass-surface);
+  pointer-events: none;
+  z-index: 30;
+}
+/* WHAT: One ring of the press ripple. HOW: Starts at the press point (--ripple-x/--ripple-y) and grows; three rings are staggered. EDIT: Ring colour and fill here. RISK: Low */
+.gs-flip-ring {
+  position: absolute;
+  left: var(--ripple-x, 50%);
+  top: var(--ripple-y, 50%);
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--accent-secondary) 80%, transparent);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent-secondary) 18%, transparent) 0%,
+    transparent 70%
+  );
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+/* WHAT: Press splash on the card. HOW: While data-splash is set, three rings grow in sequence. EDIT: Ring length (580ms) and stagger (180ms steps) here; SubjectCard clears data-splash after 960ms. RISK: Low */
+.gs-flip-card[data-splash="true"] .gs-flip-ring {
+  animation: gs-ring-grow 580ms ease-out both;
+}
+.gs-flip-card[data-splash="true"] .gs-flip-ring--2 {
+  animation-delay: 180ms;
+}
+.gs-flip-card[data-splash="true"] .gs-flip-ring--3 {
+  animation-delay: 360ms;
+}
+/* WHAT: Active tile tint (accent glass) on the front face. HOW: data-active on the card switches the face colour. RISK: Low */
+.gs-flip-card[data-active="true"] .gs-flip-face--front {
+  border-color: rgba(249, 220, 7, 0.55);
+  box-shadow:
+    inset 0 1px 1px rgba(249, 220, 7, 0.35),
+    0 12px 32px rgba(0, 0, 0, 0.32);
+}
+
+/* WHAT: Floating colour blobs behind the back face text. HOW: Blurred circles bob up and down. EDIT: Blob colours use the gold, orange and error tokens. RISK: Low */
+.gs-flip-blobs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-glass-surface);
+  pointer-events: none;
+}
+.gs-flip-circle {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(15px);
+  animation: gs-flip-float 2600ms infinite linear;
+}
+.gs-flip-circle--gold {
+  width: 90px;
+  height: 90px;
+  left: 0;
+  top: 0;
+  background-color: var(--brand-gold);
+}
+.gs-flip-circle--orange {
+  width: 150px;
+  height: 150px;
+  left: 50px;
+  top: 0;
+  background-color: var(--brand-orange);
+  animation-delay: -800ms;
+}
+.gs-flip-circle--red {
+  width: 30px;
+  height: 30px;
+  left: 160px;
+  top: -80px;
+  background-color: var(--status-error);
+  animation-delay: -1800ms;
+}
+
+/* WHAT: Translucent panel over the blobs on the back face. HOW: Plain tint (no nested blur) so text stays readable. RISK: Low */
+.gs-flip-back-panel {
+  position: absolute;
+  inset: 1px;
+  border-radius: var(--radius-glass-surface);
+  background: rgba(24, 26, 30, 0.64);
+}
+
+/* WHAT: Ring grows from the touch point and fades. RISK: Low */
+@keyframes gs-ring-grow {
+  0% {
+    width: 0;
+    height: 0;
+    opacity: 0.9;
+  }
+  100% {
+    width: 320px;
+    height: 320px;
+    opacity: 0;
+  }
+}
+
+@keyframes gs-flip-float {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(10px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+/* WHAT: Reduced-motion fallback (Hallmark Floor #7). HOW: Stops the ripple and blob animations and removes the flip transition. RISK: Low */
+@media (prefers-reduced-motion: reduce) {
+  .gs-flip-inner {
+    transition: none;
+  }
+  .gs-flip-circle,
+  .gs-flip-card[data-splash="true"] .gs-flip-ring {
+    animation: none;
+  }
+}
+
+/*
+ * From Uiverse.io by andrew-manzyk - https://uiverse.io/andrew-manzyk/fast-vampirebat-53
+ * MIT License, Copyright (c) andrew-manzyk (Andrew Manzyk)
+ */
+/* WHAT: Scoped Peg Top Loader animation styles (renamed from generic .loader to avoid collisions). RISK: Low */
+.gs-pegtop-loader {
+  --gs-pegtop-fill: #f9dc07;
+  --gs-pegtop-shine: #f9dc0733;
+  position: relative;
+  width: 100px;
+  height: 100px;
+  transform: scale(0.5);
+  filter: drop-shadow(0 0 10px var(--gs-pegtop-shine));
+}
+
+.gs-pegtop-loader .gs-pegtop-one,
+.gs-pegtop-loader .gs-pegtop-two,
+.gs-pegtop-loader .gs-pegtop-three {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform, opacity;
+}
+
+.gs-pegtop-loader .gs-pegtop-one {
+  animation: gs-pegtop-flowe-one 1s linear infinite;
+}
+
+.gs-pegtop-loader .gs-pegtop-two {
+  opacity: 0;
+  transform: scale(0) translateY(-200px) translateX(-100px);
+  animation: gs-pegtop-flowe-two 1s linear infinite;
+  animation-delay: 0.3s;
+}
+
+.gs-pegtop-loader .gs-pegtop-three {
+  opacity: 0;
+  transform: scale(0) translateY(-200px) translateX(100px);
+  animation: gs-pegtop-flowe-three 1s linear infinite;
+  animation-delay: 0.6s;
+}
+
+.gs-pegtop-loader svg g path:first-child {
+  fill: var(--gs-pegtop-fill);
+}
+
+@keyframes gs-pegtop-flowe-one {
+  0% {
+    transform: scale(0.5) translateY(-200px);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(0.75) translateY(-100px);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1) translateY(0px);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.5) translateY(50px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0) translateY(100px);
+    opacity: 0;
+  }
+}
+
+@keyframes gs-pegtop-flowe-two {
+  0% {
+    transform: scale(0.5) rotateZ(-10deg) translateY(-200px) translateX(-100px);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1) rotateZ(-5deg) translateY(-100px) translateX(-50px);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1) rotateZ(0deg) translateY(0px) translateX(-25px);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.5) rotateZ(5deg) translateY(50px) translateX(0px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0) rotateZ(10deg) translateY(100px) translateX(25px);
+    opacity: 0;
+  }
+}
+
+@keyframes gs-pegtop-flowe-three {
+  0% {
+    transform: scale(0.5) rotateZ(10deg) translateY(-200px) translateX(100px);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1) rotateZ(5deg) translateY(-100px) translateX(50px);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1) rotateZ(0deg) translateY(0px) translateX(25px);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.5) rotateZ(-5deg) translateY(50px) translateX(0px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0) rotateZ(-10deg) translateY(100px) translateX(-25px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-pegtop-loader .gs-pegtop-one,
+  .gs-pegtop-loader .gs-pegtop-two,
+  .gs-pegtop-loader .gs-pegtop-three {
+    animation: none;
+  }
+  .gs-pegtop-loader .gs-pegtop-one {
+    opacity: 1;
+    transform: scale(1);
   }
 }

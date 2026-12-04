@@ -96,11 +96,11 @@ export function CardEditReveal({
     return (
       <div
         ref={rootRef}
-        className={cn("flex items-center gap-space-2", className)}
+        className={cn("flex items-center gap-3", className)}
       >
         <Button
           variant="Primary"
-          size="sm"
+          size="md"
           disabled={saving}
           onClick={onSave}
         >
@@ -108,7 +108,7 @@ export function CardEditReveal({
         </Button>
         <Button
           variant="Ghost"
-          size="sm"
+          size="md"
           disabled={saving}
           onClick={handleCancel}
         >
@@ -119,13 +119,13 @@ export function CardEditReveal({
   }
 
   return (
-    <div ref={rootRef} className={cn("relative", className)}>
-      {/* Fixed footprint ≈ Edit button so Eye↔Edit share the same spot */}
-      <div className="relative inline-flex h-8 min-w-[4.75rem] items-center justify-end">
+    <div ref={rootRef} className={cn("relative flex items-center", className)}>
+      {/* WHAT: Fixed 44px-high footprint so Eye and Edit share the exact same spot without shifting the header. RISK: Low. */}
+      <div className="relative inline-flex h-11 min-w-[5.5rem] items-center justify-end">
         <Button
           ref={eyeRef}
-          variant="Ghost"
-          size="sm"
+          variant="IconOnly"
+          size="md"
           type="button"
           disabled={saving}
           tabIndex={revealed ? -1 : 0}
@@ -134,19 +134,19 @@ export function CardEditReveal({
           aria-label="Show edit controls"
           title="Show edit"
           className={cn(
-            "absolute inset-y-0 right-0 transition-opacity duration-150 ease-out",
+            "absolute right-0 transition-opacity duration-150 ease-out",
             revealed
               ? "pointer-events-none opacity-0"
               : "opacity-100",
           )}
         >
-          <Eye className="size-3.5" aria-hidden />
+          <Eye className="size-5" aria-hidden />
         </Button>
 
         <Button
           ref={editRef}
           variant="Secondary"
-          size="sm"
+          size="md"
           type="button"
           disabled={saving}
           tabIndex={revealed ? 0 : -1}
@@ -154,13 +154,13 @@ export function CardEditReveal({
           onClick={onBeginEdit}
           aria-label={editAriaLabel}
           className={cn(
-            "absolute inset-y-0 right-0 transition-opacity duration-150 ease-out",
+            "absolute right-0 transition-opacity duration-150 ease-out",
             revealed
               ? "opacity-100"
               : "pointer-events-none opacity-0",
           )}
         >
-          <Pencil className="size-3.5" aria-hidden />
+          <Pencil className="size-4" aria-hidden />
           Edit
         </Button>
       </div>

@@ -25,10 +25,11 @@ export function SyllabusLegalNotice({
   )}`;
 
   return (
+    /* WHAT: Floating tinted glass disclaimer notice (auto-flattens to plain tint if nested inside a modal). RISK: Low */
     <aside
       data-slot="gs-syllabus-legal-notice"
       className={cn(
-        "rounded-md border border-border-subtle bg-bg-subtle px-space-3 py-space-2 text-caption text-text-muted",
+        "gs-glass rounded-[24px] p-space-4 text-body-sm text-text-secondary sm:p-space-6",
         className,
       )}
     >

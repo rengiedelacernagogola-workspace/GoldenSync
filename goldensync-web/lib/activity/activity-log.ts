@@ -16,6 +16,7 @@ import {
   type ActivityDto,
   type ActivityKind,
 } from "@/lib/api/activity";
+import { toast } from "@/components/ui/toast";
 
 export type { ActivityKind };
 
@@ -58,10 +59,18 @@ export async function loadActivities(): Promise<ActivityItem[]> {
   }
 }
 
-/** Prepend one activity; returns the new list. */
+/** Prepend one activity; returns the new list and shows a floating glass toast for major changes. */
 export async function pushActivity(
   entry: Omit<ActivityItem, "id" | "createdAt" | "read">,
 ): Promise<ActivityItem[]> {
+  /* WHAT: Show immediate Base UI floating glass toast when a major change is logged. RISK: Low */
+  if (typeof window !== "undefined") {
+    toast.add({
+      title: entry.title,
+      description: entry.detail || undefined,
+      type: "success",
+    });
+  }
   try {
     await postActivity({
       kind: entry.kind,

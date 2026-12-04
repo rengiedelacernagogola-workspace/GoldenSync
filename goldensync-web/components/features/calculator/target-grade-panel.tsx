@@ -14,6 +14,7 @@ import { Eye, EyeOff, Save, Target, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Banner, Button, Card } from "@/components/core";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import {
   formatPct,
   type CalculatorSnapshot,
@@ -67,6 +68,9 @@ export function TargetGradePanel({
     setResultsHidden(false);
   }
 
+  // WHAT: Controls the floating glass AlertDialog before clearing calculated target scores. RISK: Low.
+  const [clearConfirmOpen, setClearConfirmOpen] = React.useState(false);
+
   function handleClearPlan() {
     setActive(false);
     setResultsHidden(false);
@@ -109,9 +113,9 @@ export function TargetGradePanel({
             </span>
             <select
               className={cn(
-                "h-11 min-h-11 w-full min-w-[12rem] rounded-md border border-border-strong",
-                "bg-bg-elevated px-space-3 text-body-sm text-text-primary",
-                "outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                "h-11 min-h-11 w-full min-w-[12rem] rounded-[14px] border border-[var(--glass-input-border)]",
+                "bg-[var(--glass-input-bg)] px-space-3 text-body-sm text-white",
+                "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
               )}
               value={gradeValue}
               onChange={(e) => setGradeValue(e.target.value)}
@@ -255,7 +259,7 @@ export function TargetGradePanel({
                 size="md"
                 aria-label="Clear calculated needed scores"
                 title="Clear calculated needed scores"
-                onClick={handleClearPlan}
+                onClick={() => setClearConfirmOpen(true)}
               >
                 <Trash2 className="size-6" aria-hidden />
               </Button>
@@ -263,6 +267,15 @@ export function TargetGradePanel({
           </div>
         ) : null}
       </div>
+      {/* WHAT: Floating glass popup asking the user to confirm before clearing calculated needed scores. RISK: Low. */}
+      <DeleteConfirmDialog
+        open={clearConfirmOpen}
+        onOpenChange={setClearConfirmOpen}
+        title="Clear calculated scores?"
+        description="This will remove the calculated needed scores from your target grade plan."
+        confirmLabel="Clear scores"
+        onConfirm={handleClearPlan}
+      />
     </Card>
   );
 }

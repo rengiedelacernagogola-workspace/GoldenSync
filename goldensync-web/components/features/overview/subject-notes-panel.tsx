@@ -28,7 +28,9 @@ import Link from "next/link";
 import * as React from "react";
 
 import { Button, Card, Input, Textarea } from "@/components/core";
+import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { ApiClientError } from "@/lib/api/client";
+import { createPlanNoteSchema } from "@/lib/validation/plan-note";
 import {
   createPlanNote,
   deletePlanNote,
@@ -178,8 +180,10 @@ export function SubjectNotesPanel({
     if (!editingId || !live) return;
     const title = editTitle.trim();
     const body = editBody.trim();
-    if (!title || !body) {
-      setError("Title and body are required.");
+    // HOW: Same createPlanNoteSchema the server uses; the first message is shown.
+    const check = createPlanNoteSchema.safeParse({ title, body });
+    if (!check.success) {
+      setError(check.error.issues[0]?.message ?? "Check the note.");
       return;
     }
     setBusyId(editingId);
@@ -262,6 +266,10 @@ export function SubjectNotesPanel({
     }
   }
 
+  // WHAT: Holds the note waiting for delete confirmation in the floating glass AlertDialog. RISK: Low.
+  const [pendingDelete, setPendingDelete] =
+    React.useState<PlanNoteDto | null>(null);
+
   async function removeNote(note: PlanNoteDto) {
     if (!live) return;
     setBusyId(note.id);
@@ -292,8 +300,10 @@ export function SubjectNotesPanel({
     if (!live) return;
     const title = newTitle.trim();
     const body = newBody.trim();
-    if (!title || !body) {
-      setError("Title and body are required.");
+    // HOW: Same createPlanNoteSchema the server uses; the first message is shown.
+    const check = createPlanNoteSchema.safeParse({ title, body });
+    if (!check.success) {
+      setError(check.error.issues[0]?.message ?? "Check the note.");
       return;
     }
     setSavingNew(true);
@@ -670,7 +680,7 @@ export function SubjectNotesPanel({
                                 title="Delete"
                                 disabled={busy}
                                 className="flex size-11 items-center justify-center rounded-sm text-status-error outline-none hover:bg-bg-muted sm:size-8"
-                                onClick={() => void removeNote(note)}
+                                onClick={() => setPendingDelete(note)}
                               >
                                 <Trash2 className="size-3.5" aria-hidden />
                               </button>
@@ -696,6 +706,20 @@ export function SubjectNotesPanel({
           </Link>
         ) : null}
       </div>
+      <DeleteConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null);
+        }}
+        title="Delete note?"
+        description="This note will be removed from this subject. This cannot be undone."
+        confirmLabel="Delete note"
+        busy={pendingDelete !== null && busyId === pendingDelete.id}
+        onConfirm={async () => {
+          if (!pendingDelete) return;
+          await removeNote(pendingDelete);
+        }}
+      />
     </Card>
   );
 }

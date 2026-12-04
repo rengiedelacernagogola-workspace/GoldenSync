@@ -117,7 +117,9 @@ function CalculatorBody() {
           />
         ) : (
           <div className="relative flex w-full min-w-0 flex-col gap-space-6">
-            <p className="text-overline uppercase text-text-muted">
+            {/* WHAT: Floating tinted glass context strip for Grade Calculator page. RISK: Low */}
+            <div className="gs-glass rounded-[24px] px-space-4 py-space-3 sm:px-space-6 sm:py-space-4">
+              <p className="text-overline uppercase text-text-muted">
               {active.code} ·{" "}
               {(() => {
                 const s = live.semesters.find(
@@ -128,7 +130,8 @@ function CalculatorBody() {
                   : goldenSyncSeed.semester.label;
               })()}
               {useLive ? " · Live" : ""}
-            </p>
+              </p>
+            </div>
 
             {/* KEEP: key forces panel remount when subject changes — clears stale scores. */}
             <GradeCalculatorPanel

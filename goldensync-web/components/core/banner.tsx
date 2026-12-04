@@ -73,13 +73,17 @@ export function Banner({
   const Icon = cfg.Icon;
 
   return (
+    /* WHAT: Floating tinted glass inline alert banner (auto-flattens to plain tint if nested inside another glass panel). RISK: Low */
     <div
       role={cfg.role}
       data-slot="gs-banner"
       data-variant={variant}
       className={cn(
-        "flex min-h-9 w-full items-center gap-space-2 rounded-md border px-space-3 py-space-2",
-        cfg.shell,
+        "gs-glass flex min-h-11 w-full items-center gap-space-3 rounded-[24px] border-l-4 p-space-4 sm:px-space-6 sm:py-space-4",
+        variant === "Info" && "border-l-brand-gold",
+        variant === "Warning" && "border-l-status-warning",
+        variant === "Error" && "border-l-status-error",
+        variant === "Success" && "border-l-status-success",
         className,
       )}
       {...props}

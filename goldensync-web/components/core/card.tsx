@@ -19,10 +19,9 @@ import { cn } from "@/lib/utils";
 
 const cardVariants = cva(
   [
-    "relative flex w-full min-w-0 flex-col items-start gap-space-2 overflow-hidden sm:gap-space-3",
-    "rounded-xl border border-border-default bg-bg-elevated p-space-4 sm:p-space-6",
-    "shadow-[0_1px_3px_color-mix(in_srgb,var(--brand-emerald)_12%,transparent)]",
-    "transition-[box-shadow,border-color,opacity,background-color] duration-150 ease-out",
+    "gs-glass relative flex w-full min-w-0 flex-col items-start gap-4 overflow-hidden",
+    "rounded-[24px] p-4 sm:p-6",
+    "transition-[box-shadow,border-color,opacity] duration-200 ease-out",
   ].join(" "),
   {
     variants: {
@@ -30,12 +29,12 @@ const cardVariants = cva(
         Default: "",
         Interactive: [
           "cursor-pointer outline-none",
-          "hover:border-border-strong hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--brand-emerald)_18%,transparent)]",
-          "active:bg-brand-green-50",
+          "hover:border-white/35",
+          "active:bg-white/10",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
           "aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-40",
         ].join(" "),
-        Active: "border-accent-glass-border bg-accent-glass-bg",
+        Active: "border-accent-glass-border",
       },
     },
     defaultVariants: {
@@ -60,6 +59,8 @@ export interface CardProps
   /** Footer actions; defaults to Secondary + Primary Button when hasFooter. */
   footer?: React.ReactNode;
   disabled?: boolean;
+  /** WHAT: Gentle 6px floating drift (auto-disabled when card contains forms or tables). EDIT: Pass floating={false} to keep a card still. RISK: Low */
+  floating?: boolean;
 }
 
 /**
@@ -78,6 +79,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       headerBadge,
       footer,
       disabled = false,
+      floating = true,
       children,
       onClick,
       ...props
@@ -110,6 +112,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
         }
         className={cn(
           cardVariants({ variant }),
+          floating && "gs-glass-float",
           clickable && isActive && "cursor-pointer outline-none",
           className,
         )}
@@ -129,13 +132,13 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
         {hasHeader ? (
           <div
             data-slot="gs-card-header"
-            className="relative flex w-full flex-col items-stretch gap-space-2 border-b border-border-subtle pb-space-4 sm:flex-row sm:items-center sm:justify-between sm:gap-space-3"
+            className="relative flex w-full flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4"
           >
-            <h3 className="min-w-0 text-heading-sm whitespace-normal text-text-primary">
+            <h3 className="min-w-0 flex-1 text-heading-sm whitespace-normal text-text-primary">
               {title}
             </h3>
             {hasHeaderBadge ? (
-              <div className="w-full sm:w-auto sm:shrink-0">
+              <div className="flex shrink-0 items-center gap-2">
                 {headerBadge ?? <Badge label="Badge" size="md" variant="Default" />}
               </div>
             ) : null}

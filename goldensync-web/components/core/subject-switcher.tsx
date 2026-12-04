@@ -48,6 +48,7 @@ export const SubjectSwitcher = React.forwardRef<
   const showTitle = Boolean(title?.trim());
 
   return (
+    /* WHAT: Floating subject picker button in the sidebar. HOW: Uses .gs-float-btn so it matches all other floating sidebar buttons. RISK: Low */
     <button
       ref={ref}
       type={type}
@@ -59,20 +60,20 @@ export const SubjectSwitcher = React.forwardRef<
       aria-haspopup="listbox"
       aria-label={SUBJECT_SWITCHER_NAME}
       className={cn(
-        "relative flex items-center rounded-md border border-sidebar-border bg-sidebar-accent",
-        "transition-[background-color,border-color,opacity] duration-150 ease-out outline-none",
+        "gs-float-btn relative flex items-center rounded-[14px] border border-sidebar-border bg-white/10",
+        "outline-none",
         collapsed
           ? "size-11 shrink-0 justify-center gap-0"
           : /* Expanded: same full-width row + size-9 tile as NavItem */
             "box-border h-auto min-h-11 w-full justify-start gap-space-2 px-space-2 py-space-2",
         !open &&
           !disabled &&
-          "hover:border-sidebar-ring hover:bg-sidebar-accent",
+          "hover:border-sidebar-ring hover:bg-white/16",
         open &&
           !disabled &&
           "border-sidebar-primary bg-sidebar-primary text-sidebar-primary-foreground",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
-        disabled && "pointer-events-none opacity-40",
+        disabled && "pointer-events-none opacity-40 shadow-none",
         className,
       )}
       {...props}

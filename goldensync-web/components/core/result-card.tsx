@@ -101,7 +101,7 @@ export function ResultCard({
       data-status={status}
       data-grade-hidden={isGradeHidden ? "true" : "false"}
       className={cn(
-        "glass-md relative flex w-full max-w-[560px] flex-col items-start gap-space-4 rounded-lg p-space-6",
+        "gs-glass gs-glass-float relative flex w-full max-w-[560px] flex-col items-start gap-space-4 rounded-[24px] p-space-4 sm:p-space-6",
         className,
       )}
       {...props}
