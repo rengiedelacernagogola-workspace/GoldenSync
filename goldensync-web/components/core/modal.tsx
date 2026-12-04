@@ -64,7 +64,7 @@ export function Modal({
         "gs-glass gs-glass-overlay relative z-50 flex flex-col items-start overflow-hidden gs-overlay-in",
         /* WHAT: Fluid under Figma caps — full width until drawer/modal max. EDIT: --gs-drawer-max / --gs-modal-max in globals.css. RISK: Low */
         isMobile
-          ? "h-full w-full max-w-[min(100%,var(--gs-drawer-max))] rounded-none border-0"
+          ? "gs-safe-modal h-full w-full max-w-[min(100%,var(--gs-drawer-max))] rounded-none border-0"
           : "w-full max-w-[min(100%,var(--gs-modal-max))] rounded-[24px]",
         className,
       )}
@@ -128,7 +128,7 @@ export function Modal({
             "relative flex w-full shrink-0 border-t border-border-subtle",
             isMobile
               ? "flex-col items-stretch gap-space-3 px-space-4 pt-space-4 pb-space-6"
-              : "items-center justify-end gap-space-3 px-space-6 py-space-4",
+              : "flex-col-reverse items-stretch gap-space-3 px-space-4 py-space-4 sm:flex-row sm:items-center sm:justify-end sm:px-space-6 [&>button]:w-full sm:[&>button]:w-auto",
           )}
         >
           {footer ?? (

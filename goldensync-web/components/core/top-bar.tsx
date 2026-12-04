@@ -69,7 +69,7 @@ export function TopBar({
         /* overflow-visible so semester/notifications portals/menus are not clipped */
         "gs-glass-chrome relative z-30 flex w-full min-w-0 shrink-0 items-center gap-space-2 overflow-visible",
         "rounded-[24px]",
-        "h-14 px-space-4 sm:h-16 sm:gap-space-3 sm:px-space-6 lg:px-space-6",
+        "h-14 px-space-3 sm:h-16 sm:gap-space-3 sm:px-space-6 lg:px-space-6",
         /* Inset thin gold accent along bottom inside rounded corners */
         "after:pointer-events-none after:absolute after:inset-x-6 after:bottom-0 after:h-0.5 after:rounded-full after:bg-brand-gold",
         className,
@@ -90,16 +90,16 @@ export function TopBar({
             <Menu className="size-6" strokeWidth={2} />
           </Button>
         ) : null}
-        <h1 className="min-w-0 flex-1 truncate text-[1.25rem] leading-8 font-bold text-text-primary drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)] sm:text-2xl sm:leading-8">
+        <h1 className="min-w-0 flex-1 truncate text-[clamp(1.0625rem,4.5vw,1.5rem)] leading-tight font-bold text-text-primary drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)]">
           {title}
         </h1>
       </div>
 
-      {/* WHAT: Right actions — visible overflow so menus can open; max-width keeps title room. */}
+      {/* WHAT: Right actions — visible overflow so menus can open; 8px (gap-space-2) minimum between touch targets. */}
       <div
         data-slot="gs-top-bar-actions"
         className={cn(
-          "flex max-w-[55%] shrink-0 items-center gap-space-1 overflow-visible",
+          "flex max-w-[62%] shrink-0 items-center gap-space-2 overflow-visible",
           "sm:max-w-[min(70%,28rem)] sm:gap-space-2 lg:max-w-none",
         )}
       >

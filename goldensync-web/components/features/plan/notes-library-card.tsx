@@ -469,7 +469,7 @@ export function NotesLibraryCard({
                 aria-pressed={sort === "time"}
                 title="Sort by time"
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-sm outline-none",
+                  "flex size-11 sm:size-6 items-center justify-center rounded-md sm:rounded-sm outline-none",
                   "hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus",
                   sort === "time" ? "text-accent-primary" : "text-text-muted",
                 )}
@@ -483,7 +483,7 @@ export function NotesLibraryCard({
                 aria-pressed={sort === "importance"}
                 title="Sort by importance"
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-sm outline-none",
+                  "flex size-11 sm:size-6 items-center justify-center rounded-md sm:rounded-sm outline-none",
                   "hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus",
                   sort === "importance"
                     ? "text-accent-primary"
@@ -579,7 +579,7 @@ export function NotesLibraryCard({
                           type="button"
                           aria-label="Restore note"
                           title="Restore"
-                          className="flex size-7 items-center justify-center rounded-sm text-accent-primary outline-none hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus"
+                          className="flex size-11 sm:size-7 items-center justify-center rounded-md sm:rounded-sm text-accent-primary outline-none hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus"
                           onClick={() => onRestoreNote?.(note.id)}
                         >
                           <RotateCcw className="size-3.5" aria-hidden />
@@ -628,7 +628,7 @@ export function NotesLibraryCard({
                                 }
                                 disabled={pinDisabled}
                                 className={cn(
-                                  "flex size-7 items-center justify-center rounded-sm outline-none",
+                                  "flex size-11 sm:size-7 items-center justify-center rounded-md sm:rounded-sm outline-none",
                                   "hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus",
                                   m.pinned
                                     ? "text-accent-primary"
@@ -665,7 +665,7 @@ export function NotesLibraryCard({
                                 tabIndex={open ? 0 : -1}
                                 aria-label="Edit note"
                                 title="Edit"
-                                className="flex size-7 items-center justify-center rounded-sm text-accent-primary outline-none hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus"
+                                className="flex size-11 sm:size-7 items-center justify-center rounded-md sm:rounded-sm text-accent-primary outline-none hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus"
                                 onClick={() => onEditNote?.(note)}
                               >
                                 <Pencil className="size-3.5" aria-hidden />
@@ -675,7 +675,7 @@ export function NotesLibraryCard({
                                 tabIndex={open ? 0 : -1}
                                 aria-label="Archive note"
                                 title="Archive"
-                                className="flex size-7 items-center justify-center rounded-sm text-text-muted outline-none hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus"
+                                className="flex size-11 sm:size-7 items-center justify-center rounded-md sm:rounded-sm text-text-muted outline-none hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus"
                                 onClick={() => onArchiveNote?.(note.id)}
                               >
                                 <Archive className="size-3.5" aria-hidden />
@@ -685,7 +685,7 @@ export function NotesLibraryCard({
                                 tabIndex={open ? 0 : -1}
                                 aria-label="Delete note"
                                 title="Delete"
-                                className="flex size-7 items-center justify-center rounded-sm text-status-error outline-none hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus"
+                                className="flex size-11 sm:size-7 items-center justify-center rounded-md sm:rounded-sm text-status-error outline-none hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus"
                                 onClick={() => setPendingDeleteId(note.id)}
                               >
                                 <Trash2 className="size-3.5" aria-hidden />
@@ -701,7 +701,7 @@ export function NotesLibraryCard({
                             aria-expanded={open}
                             aria-controls={`note-actions-${note.id}`}
                             className={cn(
-                              "flex size-7 shrink-0 items-center justify-center rounded-sm outline-none",
+                              "flex size-11 sm:size-7 shrink-0 items-center justify-center rounded-md sm:rounded-sm outline-none",
                               "hover:bg-bg-muted focus-visible:border focus-visible:border-border-focus",
                               open
                                 ? "bg-bg-muted text-accent-primary"

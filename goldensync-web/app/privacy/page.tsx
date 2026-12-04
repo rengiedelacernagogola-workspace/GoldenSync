@@ -21,7 +21,11 @@ import { limits } from "@/lib/config/limits";
 
 export default function PrivacyNoticePage() {
   return (
-    <main className="bg-ambient mx-auto flex w-full max-w-3xl flex-col gap-space-6 px-space-4 py-space-8 sm:px-space-8">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="bg-ambient gs-safe-shell mx-auto flex w-full flex-col gap-space-6 py-space-8 outline-none sm:px-space-8 md:max-w-[72ch]"
+    >
       <header className="flex flex-col gap-space-2">
         <BrandWordmark
           as="p"

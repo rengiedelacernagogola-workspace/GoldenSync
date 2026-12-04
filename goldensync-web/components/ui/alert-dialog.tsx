@@ -65,7 +65,7 @@ function AlertDialogContent({
   return (
     <AlertDialogPortal>
       <AlertDialogBackdrop />
-      <div className="pointer-events-none fixed inset-0 z-[121] flex items-center justify-center p-4">
+      <div className="gs-safe-modal pointer-events-none fixed inset-0 z-[121] flex items-center justify-center">
         <AlertDialogPrimitive.Popup
           data-slot="alert-dialog-content"
           data-size={size}

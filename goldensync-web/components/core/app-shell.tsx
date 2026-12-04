@@ -100,7 +100,7 @@ export function AppShell({
       data-slot="gs-app-shell"
       data-sidebar={sidebarVariant}
       className={cn(
-        "bg-ambient relative flex h-dvh max-h-dvh w-full min-w-0 items-stretch gap-space-3 overflow-hidden bg-bg-base p-space-3 sm:gap-space-4 sm:p-space-4",
+        "bg-ambient gs-safe-shell relative flex h-dvh max-h-dvh w-full min-w-0 items-stretch gap-space-3 overflow-hidden bg-bg-base sm:gap-space-4",
         className,
       )}
       {...props}
@@ -155,8 +155,10 @@ export function AppShell({
         />
         {/* SCREEN: Page-specific content (dashboard, modules) scrolls here. EDIT: padding/gap classes. RISK: Low */}
         <main
+          id="main-content"
+          tabIndex={-1}
           data-slot="gs-app-shell-main"
-          className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-8 overflow-x-hidden overflow-y-auto px-space-1 pt-space-2 pb-space-10 sm:gap-space-10 sm:px-space-2 sm:pt-space-2 sm:pb-space-12 lg:gap-space-12 lg:px-space-4"
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-8 overflow-x-hidden overflow-y-auto overscroll-y-contain px-space-1 pt-space-2 pb-space-10 outline-none sm:gap-space-10 sm:px-space-2 sm:pt-space-2 sm:pb-space-12 lg:gap-space-12 lg:px-space-4"
         >
           {/* WHAT: Centered fluid content column — grows with viewport up to --gs-content-max. HOW: mx-auto + w-full. EDIT: --gs-content-max in globals.css. RISK: Low */}
           <div

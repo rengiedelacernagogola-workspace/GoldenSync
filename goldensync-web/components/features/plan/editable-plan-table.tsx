@@ -88,7 +88,7 @@ const PLAN_GRID_CLASS =
   "min-w-[840px] grid-cols-[minmax(3rem,0.7fr)_minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_auto]";
 
 const cellInput =
-  "w-full min-w-0 rounded-sm border border-transparent bg-transparent px-1 py-1.5 text-ui font-medium leading-snug text-text-primary outline-none transition-[border-color,background-color] placeholder:text-text-muted hover:border-border-subtle focus:border-border-focus focus:bg-bg-subtle sm:py-0.5";
+  "w-full min-w-0 min-h-11 rounded-sm border border-transparent bg-transparent px-2 py-2 text-base font-medium leading-snug text-text-primary outline-none transition-[border-color,background-color] placeholder:text-text-muted hover:border-border-subtle focus:border-border-focus focus:bg-bg-subtle md:min-h-0 md:px-1 md:py-0.5 md:text-ui";
 
 // WHAT: Red outline highlight applied to empty plan inputs when the user tries to save. RISK: Low.
 const emptyCellInput =
@@ -707,7 +707,7 @@ export function EditablePlanTable({
 
               function rowActions() {
                 return (
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 md:flex-nowrap md:gap-1.5">
                     {/* WHAT: Opens the floating glass Subtopics panel for this week so the table never stretches. RISK: Low. */}
                     <button
                       type="button"
@@ -720,7 +720,7 @@ export function EditablePlanTable({
                         )
                       }
                       className={cn(
-                        "inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/8 px-2 text-xs font-medium text-white/85 transition-colors",
+                        "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/8 px-3 text-xs font-medium text-white/85 transition-colors md:h-6 md:min-h-0 md:px-2",
                         isLocked
                           ? "cursor-not-allowed opacity-50"
                           : "hover:border-white/30 hover:bg-white/15",
@@ -767,9 +767,9 @@ export function EditablePlanTable({
                         aria-label={`Undo ${displayStatus} for week ${row.weekNumber}`}
                         title="Undo Skip / No Class"
                         onClick={() => handleUndoSkipOrNoClass(row)}
-                        className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-white/75 transition-colors hover:bg-white/10 hover:text-white md:size-6 md:rounded-sm"
                       >
-                        <RotateCcw className="size-3.5" aria-hidden />
+                        <RotateCcw className="size-4 md:size-3.5" aria-hidden />
                       </button>
                     ) : null}
 
@@ -777,11 +777,11 @@ export function EditablePlanTable({
                       <button
                         type="button"
                         aria-label={`Remove week ${row.weekNumber}`}
-                        className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-text-muted transition-colors hover:bg-bg-subtle hover:text-status-error disabled:opacity-40"
+                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-bg-subtle hover:text-status-error disabled:opacity-40 md:size-6 md:rounded-sm"
                         onClick={() => setPendingDeleteKey(row.key)}
                         disabled={saving || isLocked}
                       >
-                        <Trash2 className="size-3.5" aria-hidden />
+                        <Trash2 className="size-4 md:size-3.5" aria-hidden />
                       </button>
                     ) : null}
                   </div>

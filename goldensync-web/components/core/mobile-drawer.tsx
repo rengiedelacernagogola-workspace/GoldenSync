@@ -93,8 +93,8 @@ export function MobileDrawer({
         }}
         onSwitcherClick={onSwitcherClick}
         className={cn(
-          /* WHAT: Drawer fills the phone width up to Figma 375 cap. EDIT: --gs-drawer-max. RISK: Low */
-          "absolute inset-y-0 left-0 z-50 h-full w-full max-w-[min(100%,var(--gs-drawer-max))]",
+          /* WHAT: Drawer fills the phone width up to Figma 375 cap and respects notch/safe areas. EDIT: --gs-drawer-max. RISK: Low */
+          "gs-safe-drawer absolute inset-y-0 left-0 z-50 h-full w-full max-w-[min(100%,var(--gs-drawer-max))]",
           "gs-overlay-in",
         )}
       />
