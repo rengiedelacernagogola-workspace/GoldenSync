@@ -8,6 +8,7 @@ import { describe, it } from "node:test";
 
 import {
   calendarDayISO,
+  dayISOFromStoredDate,
   effectiveStreakDays,
   nextStreakCounters,
   shiftCalendarDay,
@@ -37,7 +38,10 @@ describe("nextStreakCounters", () => {
     );
     assert.equal(next.currentStreak, 1);
     assert.equal(next.longestStreak, 1);
-    assert.equal(next.lastActiveDate?.toISOString(), utcNoonFromDayISO("2026-12-05").toISOString());
+    assert.equal(
+      next.lastActiveDate?.toISOString(),
+      utcNoonFromDayISO("2026-12-05").toISOString(),
+    );
   });
 
   it("increments when yesterday was active", () => {
@@ -77,6 +81,19 @@ describe("nextStreakCounters", () => {
     );
     assert.equal(next.currentStreak, 6);
     assert.equal(next.longestStreak, 6);
+  });
+
+  it("same-day keeps streak", () => {
+    const next = nextStreakCounters(
+      {
+        currentStreak: 3,
+        longestStreak: 3,
+        lastActiveDate: utcNoonFromDayISO("2026-12-05"),
+      },
+      "2026-12-05",
+    );
+    assert.equal(next.currentStreak, 3);
+    assert.equal(dayISOFromStoredDate(next.lastActiveDate!), "2026-12-05");
   });
 });
 

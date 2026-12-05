@@ -1,7 +1,7 @@
 "use client";
 
 // WHAT: Shared PWA install detection for sign-in banner + in-app Install chip.
-// HOW: beforeinstallprompt / appinstalled + UA checks (iOS Safari, in-app browsers).
+// HOW: One module-level beforeinstallprompt listener; hooks subscribe to shared state.
 // SCREEN: Sign-in / sign-up InstallBanner; optional app chrome. RISK: Low.
 
 import * as React from "react";
@@ -13,6 +13,19 @@ export type PwaInstallState = {
   isInAppBrowser: boolean;
   promptInstall: () => Promise<"accepted" | "dismissed" | "unavailable">;
 };
+
+type SharedInstall = {
+  deferred: BeforeInstallPromptEvent | null;
+  installed: boolean;
+};
+
+const shared: SharedInstall = { deferred: null, installed: false };
+const subscribers = new Set<() => void>();
+let listenersBound = false;
+
+function notify() {
+  for (const fn of subscribers) fn();
+}
 
 function readIsInstalled(): boolean {
   if (typeof window === "undefined") return false;
@@ -28,7 +41,6 @@ function readIsIOSSafari(): boolean {
     /iPad|iPhone|iPod/.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (!iOS) return false;
-  // Safari only — exclude Chrome/Firefox/Edge on iOS.
   return /WebKit/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
 }
 
@@ -42,52 +54,59 @@ function readIsInAppBrowser(): boolean {
   ) {
     return true;
   }
-  // Android WebView marker.
   if (/Android/.test(ua) && /; wv\)/.test(ua)) return true;
   return false;
 }
 
+function ensureInstallListeners() {
+  if (typeof window === "undefined" || listenersBound) return;
+  listenersBound = true;
+  shared.installed = readIsInstalled();
+
+  window.addEventListener("beforeinstallprompt", (e: BeforeInstallPromptEvent) => {
+    e.preventDefault();
+    shared.deferred = e;
+    notify();
+  });
+  window.addEventListener("appinstalled", () => {
+    shared.installed = true;
+    shared.deferred = null;
+    notify();
+  });
+}
+
 /** Hook: installability + platform flags for the install banner. */
 export function usePwaInstall(): PwaInstallState {
-  const [deferred, setDeferred] =
-    React.useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = React.useState(false);
+  const [, bump] = React.useState(0);
   const [isIOS, setIsIOS] = React.useState(false);
   const [isInAppBrowser, setIsInAppBrowser] = React.useState(false);
 
   React.useEffect(() => {
-    setIsInstalled(readIsInstalled());
+    ensureInstallListeners();
     setIsIOS(readIsIOSSafari());
     setIsInAppBrowser(readIsInAppBrowser());
-
-    function onBeforeInstall(e: BeforeInstallPromptEvent) {
-      e.preventDefault();
-      setDeferred(e);
-    }
-    function onInstalled() {
-      setIsInstalled(true);
-      setDeferred(null);
-    }
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    window.addEventListener("appinstalled", onInstalled);
+    const onChange = () => bump((n) => n + 1);
+    subscribers.add(onChange);
     return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-      window.removeEventListener("appinstalled", onInstalled);
+      subscribers.delete(onChange);
     };
   }, []);
 
   const promptInstall = React.useCallback(async () => {
-    if (!deferred) return "unavailable" as const;
-    await deferred.prompt();
-    const choice = await deferred.userChoice;
-    setDeferred(null);
-    if (choice.outcome === "accepted") setIsInstalled(true);
+    if (!shared.deferred) return "unavailable" as const;
+    const event = shared.deferred;
+    await event.prompt();
+    const choice = await event.userChoice;
+    shared.deferred = null;
+    if (choice.outcome === "accepted") shared.installed = true;
+    notify();
     return choice.outcome;
-  }, [deferred]);
+  }, []);
 
   return {
-    canInstall: Boolean(deferred) && !isInstalled && !isInAppBrowser,
-    isInstalled,
+    canInstall:
+      Boolean(shared.deferred) && !shared.installed && !isInAppBrowser,
+    isInstalled: shared.installed,
     isIOS,
     isInAppBrowser,
     promptInstall,

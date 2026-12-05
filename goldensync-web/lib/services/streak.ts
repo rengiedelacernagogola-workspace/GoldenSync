@@ -1,14 +1,16 @@
 import "server-only";
 
 // WHAT: Record a qualifying day → ActivityLog + User streak counters.
-// HOW: Calendar day in user.timezone; unique (userId, activityDate); optional at for offline.
+// HOW: Calendar day in user.timezone; unique (userId, activityDate); offline at clamped to today/yesterday.
 // SCREEN: Invisible — called from score / calculator writes. RISK: High — streak SSOT.
 
 import { db } from "@/lib/db";
 import {
   calendarDayISO,
+  dayISOFromStoredDate,
   DEFAULT_STREAK_TIMEZONE,
   nextStreakCounters,
+  shiftCalendarDay,
   utcNoonFromDayISO,
   type StreakCounters,
 } from "@/lib/domain/streak";
@@ -40,6 +42,16 @@ function toStreakDto(row: {
   };
 }
 
+function asDate(value: Date | string | null | undefined): Date | null {
+  if (value == null) return null;
+  return value instanceof Date ? value : new Date(String(value));
+}
+
+function isUniqueActivityConflict(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /unique|duplicate|ActivityLog_userId_activityDate/i.test(msg);
+}
+
 /** Current streak fields for /api/me and /api/sync. */
 export async function getStreakForUser(userId: string): Promise<StreakDto> {
   const user = await db.orm.public.User.where({ id: userId })
@@ -63,7 +75,7 @@ export async function getStreakForUser(userId: string): Promise<StreakDto> {
 
 /**
  * Log qualifying activity for `at` (default now). Idempotent same calendar day.
- * type: e.g. "score".
+ * Never rewinds counters when `at` is before lastActiveDate (stale offline replay).
  */
 export async function recordQualifyingActivity(
   userId: string,
@@ -83,42 +95,49 @@ export async function recordQualifyingActivity(
   const timezone = user.timezone || DEFAULT_STREAK_TIMEZONE;
   const dayISO = calendarDayISO(at, timezone);
   const activityDate = utcNoonFromDayISO(dayISO);
+  const lastDate = asDate(user.lastActiveDate);
+  const lastISO = lastDate ? dayISOFromStoredDate(lastDate) : null;
 
-  const logs = await db.orm.public.ActivityLog.where({ userId }).all();
-  const existing = logs.find((row) => {
-    if (row.deletedAt != null) return false;
-    const stored =
-      row.activityDate instanceof Date
-        ? row.activityDate
-        : new Date(String(row.activityDate));
-    return stored.getTime() === activityDate.getTime();
-  });
-  if (existing) {
+  // Stale offline day — do not rewind lastActiveDate / currentStreak.
+  if (lastISO != null && dayISO < lastISO) {
+    return toStreakDto(user);
+  }
+
+  const existing = await db.orm.public.ActivityLog.where({
+    userId,
+    activityDate,
+  }).first();
+  if (existing && existing.deletedAt == null) {
     return toStreakDto(user);
   }
 
   const prev: StreakCounters = {
     currentStreak: user.currentStreak,
     longestStreak: user.longestStreak,
-    lastActiveDate:
-      user.lastActiveDate == null
-        ? null
-        : user.lastActiveDate instanceof Date
-          ? user.lastActiveDate
-          : new Date(String(user.lastActiveDate)),
+    lastActiveDate: lastDate,
   };
   const next = nextStreakCounters(prev, dayISO);
 
-  await db.orm.public.ActivityLog.create({
-    userId,
-    activityDate,
-    type,
-  });
-  await db.orm.public.User.where({ id: userId }).update({
-    currentStreak: next.currentStreak,
-    longestStreak: next.longestStreak,
-    lastActiveDate: next.lastActiveDate,
-  });
+  try {
+    await db.transaction(async (tx) => {
+      await tx.orm.public.ActivityLog.create({
+        userId,
+        activityDate,
+        type,
+      });
+      await tx.orm.public.User.where({ id: userId }).update({
+        currentStreak: next.currentStreak,
+        longestStreak: next.longestStreak,
+        lastActiveDate: next.lastActiveDate,
+      });
+    });
+  } catch (err) {
+    // Concurrent same-day write — grades already saved; treat as idempotent.
+    if (isUniqueActivityConflict(err)) {
+      return getStreakForUser(userId);
+    }
+    throw err;
+  }
 
   return {
     timezone,
@@ -128,15 +147,35 @@ export async function recordQualifyingActivity(
   };
 }
 
-/** Parse optional client ISO timestamp for offline queue day assignment. */
+/**
+ * Resolve optional offline queue timestamp.
+ * Only today/yesterday in user TZ are trusted; otherwise use server now (blocks streak farming).
+ */
+export function resolveActivityAt(
+  raw: string | null | undefined,
+  timeZone: string,
+  now = new Date(),
+): Date {
+  if (!raw || typeof raw !== "string") return now;
+  const ms = Date.parse(raw);
+  if (!Number.isFinite(ms)) return now;
+  if (ms > now.getTime() + 3_600_000) return now;
+
+  const parsed = new Date(ms);
+  const tz = timeZone || DEFAULT_STREAK_TIMEZONE;
+  const day = calendarDayISO(parsed, tz);
+  const today = calendarDayISO(now, tz);
+  const yesterday = shiftCalendarDay(today, -1);
+  if (day !== today && day !== yesterday) return now;
+  return parsed;
+}
+
+/** @deprecated Use resolveActivityAt — kept for call-site rename safety. */
 export function parseClientActivityAt(
   raw: string | null | undefined,
 ): Date | null {
   if (!raw || typeof raw !== "string") return null;
   const ms = Date.parse(raw);
   if (!Number.isFinite(ms)) return null;
-  // Reject absurd future (>1 day) or ancient stamps — use server now instead.
-  const now = Date.now();
-  if (ms > now + 86_400_000 || ms < now - 30 * 86_400_000) return null;
   return new Date(ms);
 }

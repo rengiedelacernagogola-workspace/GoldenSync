@@ -24,9 +24,11 @@ import {
 import { db } from "@/lib/db";
 import { requireOwnedSubject } from "@/lib/db/ownership-guards";
 import { AppError, notFound } from "@/lib/http/errors";
+import { extractCalculatorScoresFromGrading } from "@/lib/domain/calculator-scores-storage";
+import { DEFAULT_STREAK_TIMEZONE } from "@/lib/domain/streak";
 import {
-  parseClientActivityAt,
   recordQualifyingActivity,
+  resolveActivityAt,
 } from "@/lib/services/streak";
 import {
   getSubjectDetailForUser,
@@ -149,13 +151,13 @@ export async function createSubject(
   return mapSubject(row);
 }
 
-/** Patch owned subject; re-checks duplicate code when courseCode changes. */
-function gradingHasCalculatorScoreWrite(grading: unknown): boolean {
-  if (grading == null || typeof grading !== "object" || Array.isArray(grading)) {
-    return false;
-  }
-  const scores = (grading as Record<string, unknown>).calculatorScores;
-  return scores != null && typeof scores === "object" && !Array.isArray(scores);
+/** True when calculatorScores payload actually changed (not template-only preserve). */
+function calculatorScoresChanged(prevGrading: unknown, nextGrading: unknown): boolean {
+  const next = extractCalculatorScoresFromGrading(nextGrading);
+  if (!next) return false;
+  const prev = extractCalculatorScoresFromGrading(prevGrading);
+  if (!prev) return true;
+  return JSON.stringify(prev) !== JSON.stringify(next);
 }
 
 export async function updateSubject(
@@ -236,9 +238,15 @@ export async function updateSubject(
 
   if (
     input.grading !== undefined &&
-    gradingHasCalculatorScoreWrite(input.grading)
+    calculatorScoresChanged(current.grading, input.grading)
   ) {
-    const at = parseClientActivityAt(input.clientActivityAt) ?? new Date();
+    const streakUser = await db.orm.public.User.where({ id: userId })
+      .select("timezone")
+      .first();
+    const at = resolveActivityAt(
+      input.clientActivityAt,
+      streakUser?.timezone || DEFAULT_STREAK_TIMEZONE,
+    );
     await recordQualifyingActivity(userId, "score", at);
   }
 

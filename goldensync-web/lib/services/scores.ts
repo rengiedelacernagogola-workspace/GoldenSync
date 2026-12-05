@@ -12,12 +12,13 @@ import "server-only";
  */
 
 import { maxScoreToDecimalString } from "@/lib/domain/units";
+import { DEFAULT_STREAK_TIMEZONE } from "@/lib/domain/streak";
 import { db } from "@/lib/db";
 import { requireOwnedSubject } from "@/lib/db/ownership-guards";
 import { AppError, notFound } from "@/lib/http/errors";
 import {
-  parseClientActivityAt,
   recordQualifyingActivity,
+  resolveActivityAt,
 } from "@/lib/services/streak";
 import type { BatchScoresInput } from "@/lib/validation/score";
 
@@ -111,7 +112,13 @@ export async function upsertScores(
     });
   }
 
-  const at = parseClientActivityAt(input.clientActivityAt) ?? new Date();
+  const streakUser = await db.orm.public.User.where({ id: userId })
+    .select("timezone")
+    .first();
+  const at = resolveActivityAt(
+    input.clientActivityAt,
+    streakUser?.timezone || DEFAULT_STREAK_TIMEZONE,
+  );
   await recordQualifyingActivity(userId, "score", at);
 
   return results;
