@@ -17,7 +17,7 @@ import {
   Button,
   Card,
   Input,
-  MobileDrawer,
+  MobileBottomDock,
   PageLoader,
   Textarea,
   type SidebarActiveId,
@@ -57,7 +57,6 @@ function NotesBody() {
   const querySubject = searchParams.get("subject");
 
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [activeSubjectId, setActiveSubjectId] = React.useState<string>("");
   const [notes, setNotes] = React.useState("");
   const [noteTitle, setNoteTitle] = React.useState("");
@@ -249,7 +248,6 @@ function NotesBody() {
             "",
           hideAddSubject: true,
           hideSemester: true,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         {gate === "loading" ? (
@@ -404,8 +402,7 @@ function NotesBody() {
         )}
       </AppShell>
 
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={subjectSelected}
         activeId="notes"
         activeSubjectId={
@@ -415,7 +412,6 @@ function NotesBody() {
         }
         subjectCode={subjectSelected ? activeSubject?.courseCode : undefined}
         subjectTitle={subjectSelected ? activeSubject?.title : undefined}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
     </>

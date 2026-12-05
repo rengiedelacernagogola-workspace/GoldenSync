@@ -7,7 +7,7 @@
 // RISK: Low.
 
 /**
- * Dashboard “This week” strip — three glance cells.
+ * Dashboard “This week” strip — three glance cells (glass floating tiles).
  */
 
 import { BookOpen, CalendarClock, GraduationCap } from "lucide-react";
@@ -33,6 +33,33 @@ export type ThisWeekStripProps = {
   className?: string;
 };
 
+/* WHAT: Field titles — 10px / text-ui-sm hard red. RISK: Low */
+const CELL_LABEL =
+  "text-[10px] font-bold uppercase tracking-wide text-[#dc2626] sm:text-ui-sm";
+
+/** Renders plan headline with “Week N” bigger + hard red. */
+function PlanHeadline({ text }: { text: string }) {
+  const match = text.match(/^(.*?)(Week\s+)(\d+|—)(.*)$/i);
+  if (!match) {
+    return (
+      <p className="text-body-sm font-semibold tabular-nums text-text-primary">
+        {text}
+      </p>
+    );
+  }
+  const [, before, weekWord, weekNum, after] = match;
+  return (
+    <p className="text-body-sm font-semibold tabular-nums text-text-primary">
+      {before}
+      <span className="text-sm font-bold text-[#dc2626] sm:text-base">
+        {weekWord}
+        {weekNum}
+      </span>
+      {after}
+    </p>
+  );
+}
+
 function Cell({
   icon,
   label,
@@ -41,6 +68,7 @@ function Cell({
   detail,
   footer,
   onClick,
+  highlightWeek,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -49,32 +77,42 @@ function Cell({
   detail: string | null;
   footer?: string | null;
   onClick?: () => void;
+  /** When true, style “Week N” inside the headline as bigger hard red. */
+  highlightWeek?: boolean;
 }) {
   const interactive = Boolean(onClick);
-  // WHAT: One glance cell (label, main value, optional detail/footer). HOW: Sentence-case 14px labels (no all-caps) and tabular numbers for clean reading. RISK: Low
   const body = (
     <>
-      <div className="flex items-center gap-space-2 text-sm font-medium text-text-muted">
-        <span className="text-text-secondary" aria-hidden>
+      <div className="flex items-center gap-space-2">
+        <span className="text-[#dc2626]" aria-hidden>
           {icon}
         </span>
-        <span className="min-w-0 truncate">{label}</span>
+        <span className={cn("min-w-0 truncate", CELL_LABEL)}>{label}</span>
       </div>
-      <p
-        className={cn(
-          "text-body-sm font-semibold tabular-nums text-text-primary",
-          headlineClassName,
-        )}
-      >
-        {headline}
-      </p>
+      {highlightWeek ? (
+        <PlanHeadline text={headline} />
+      ) : (
+        <p
+          className={cn(
+            "text-body-sm font-semibold tabular-nums text-text-primary",
+            headlineClassName,
+          )}
+        >
+          {headline}
+        </p>
+      )}
       {detail ? (
-        <p className="text-sm text-text-secondary line-clamp-2">{detail}</p>
+        <p className="line-clamp-2 text-sm text-text-secondary">{detail}</p>
       ) : null}
-      {footer ? (
-        <p className="text-sm text-text-muted">{footer}</p>
-      ) : null}
+      {footer ? <p className="text-sm text-text-muted">{footer}</p> : null}
     </>
+  );
+
+  /* WHAT: Floating glass tile inside the strip (float-in-float). RISK: Low */
+  const tileClass = cn(
+    "gs-float-btn flex min-w-0 flex-1 flex-col items-start gap-space-1 rounded-[16px]",
+    "border border-white/22 bg-[#2e3136]/85 p-space-3 text-left sm:p-space-3",
+    "min-h-11 outline-none",
   );
 
   if (interactive) {
@@ -83,8 +121,8 @@ function Cell({
         type="button"
         onClick={onClick}
         className={cn(
-          "flex min-w-0 flex-1 flex-col items-start gap-space-1 rounded-md p-space-3 text-left sm:p-space-2",
-          "min-h-11 outline-none transition-colors hover:bg-bg-muted/40",
+          tileClass,
+          "transition-[background-color,border-color,transform] hover:border-white/40 hover:bg-[#1a1c1f]",
           "focus-visible:ring-2 focus-visible:ring-border-focus",
         )}
       >
@@ -93,11 +131,7 @@ function Cell({
     );
   }
 
-  return (
-    <div className="flex min-w-0 flex-1 flex-col items-start gap-space-1 p-space-2">
-      {body}
-    </div>
-  );
+  return <div className={tileClass}>{body}</div>;
 }
 
 /** Three-cell glance strip for the active semester. */
@@ -136,17 +170,19 @@ export function ThisWeekStrip({
   return (
     <Card
       hasHeader
+      floating
       title="This week"
       className={cn("w-full min-w-0", className)}
       data-slot="gs-this-week-strip"
     >
-      <div className="flex w-full min-w-0 flex-col gap-space-2 divide-y divide-border-subtle sm:flex-row sm:gap-space-1 sm:divide-x sm:divide-y-0 sm:divide-border-subtle">
+      <div className="flex w-full min-w-0 flex-col gap-space-2 sm:flex-row sm:gap-space-3">
         <Cell
           icon={<BookOpen className="size-3.5" />}
           label="Study week"
           headline={plan.headline}
           detail={plan.detail}
           onClick={onOpenPlan}
+          highlightWeek
         />
         <Cell
           icon={<CalendarClock className="size-3.5" />}

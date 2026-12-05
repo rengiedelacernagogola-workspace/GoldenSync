@@ -15,7 +15,7 @@ import * as React from "react";
 import {
   AppShell,
   EmptyState,
-  MobileDrawer,
+  MobileBottomDock,
   PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
@@ -64,7 +64,6 @@ function CalculatorBody() {
       : seedActive;
 
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
 
   // WHAT: Keeps URL ?subject= in sync so refresh and sidebar share same course.
   // RISK: router.replace on every liveSubjectId change may feel aggressive in QA.
@@ -102,7 +101,6 @@ function CalculatorBody() {
               : goldenSyncSeed.semester.label;
           })(),
           hideAddSubject: true,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         {gate === "loading" ? (
@@ -150,8 +148,7 @@ function CalculatorBody() {
         )}
       </AppShell>
 
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={gateHasSubjects && Boolean(active)}
         activeId="grade-calculator"
         activeSubjectId={
@@ -159,7 +156,6 @@ function CalculatorBody() {
         }
         subjectCode={gateHasSubjects ? active?.code : undefined}
         subjectTitle={gateHasSubjects ? active?.title : undefined}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
     </>

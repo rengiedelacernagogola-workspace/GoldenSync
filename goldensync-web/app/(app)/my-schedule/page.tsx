@@ -13,7 +13,7 @@ import { Suspense } from "react";
 
 import {
   AppShell,
-  MobileDrawer,
+  MobileBottomDock,
   PageLoader,
   ToastHost,
   type SidebarActiveId,
@@ -55,7 +55,6 @@ function MyScheduleBody() {
   const { setSessionActive } = useProtoActions();
 
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [classes, setClasses] = React.useState<ScheduleClassDto[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -271,7 +270,6 @@ function MyScheduleBody() {
           title: "My Schedule",
           hideAddSubject: true,
           hideSemester: true,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         {/* WHAT: Full main-column width (shell already pads); no max-w so desktop uses the whole screen. */}
@@ -298,14 +296,12 @@ function MyScheduleBody() {
         </div>
       </AppShell>
 
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={live.subjects.length > 0}
         activeId="my-schedule"
         activeSubjectId={active?.id}
         subjectCode={active?.code}
         subjectTitle={active?.title}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
 

@@ -21,12 +21,14 @@ export const planWeekStatusSchema = z.enum([
   "No class",
 ]);
 
+const weekNumberMsg = `Each week needs a number from ${limits.MIN_PLAN_WEEK}–${limits.MAX_PLAN_WEEKS}.`;
+
 export const planWeekItemSchema = z.object({
   weekNumber: z
-    .number({ error: "Each week needs a number from 1–30." })
-    .int("Each week needs a number from 1–30.")
-    .min(1, "Each week needs a number from 1–30.")
-    .max(limits.MAX_PLAN_WEEKS, "Each week needs a number from 1–30."),
+    .number({ error: weekNumberMsg })
+    .int(weekNumberMsg)
+    .min(limits.MIN_PLAN_WEEK, weekNumberMsg)
+    .max(limits.MAX_PLAN_WEEKS, weekNumberMsg),
   position: z.number().int().min(0).max(limits.MAX_PLAN_ENTRIES).optional(),
   topic: z.string().trim().max(500, "Topic must be 500 characters or fewer.").nullable().optional(),
   outcome: z.string().trim().max(200, "Outcome must be 200 characters or fewer.").nullable().optional(),

@@ -2,7 +2,7 @@
 
 // WHAT: One clickable tile on the dashboard — flip card with key info on the front and details on the back.
 // SCREEN: Used only on Dashboard grid (parent passes data only).
-// HOW: Double-click (or Enter/Space) flips the card; every press shows gold ripple rings; a single click does nothing.
+// HOW: Same-place double-click/tap toggles flip open/closed; Enter/Space also flips; ripples on every press.
 // EDIT: Layout here; flip styles live in globals.css under .gs-flip-*; Overview is opened from the sidebar.
 //
 // Uiverse flip card adapted from "tricky-robin-67" by ElSombrero2 (Rakotondrasoa Nirilala).
@@ -11,7 +11,7 @@
 
 /**
  * SubjectCard — Dashboard subject tile (Figma `32:223` + Body `32:40`, UI-040).
- * FLOW: Double-click flips the card. Eye/Edit buttons on the back (stopPropagation).
+ * FLOW: Same-place double-click toggles flip open/closed. Eye/Edit on the back (stopPropagation).
  * Front: name, semester, progress, instructor, ongoing task, estimated grade.
  * Back: code, units, prerequisite, dates, college, consultation, outcomes, hours.
  */
@@ -60,17 +60,18 @@ function progressValue(weeksDone: number, weeksTotal: number): number {
   return Math.round((weeksDone / weeksTotal) * 100);
 }
 
-// WHAT: Small label + value row used on both faces.
+/* WHAT: Info titles — 10px / text-ui-sm hard red. Values stay gold–gray. RISK: Low */
+const INFO_LABEL =
+  "text-[10px] font-bold uppercase tracking-wide text-[#dc2626] sm:text-ui-sm";
+const INFO_VALUE =
+  "font-bold text-[color-mix(in_srgb,var(--brand-gold)_58%,#d1d5db_42%)]";
+
+// WHAT: Small label + value row used on both faces (Instructor, Ongoing, back details…).
 function DetailRow({ label, value }: { label: string; value: string }) {
-  // WHAT: Label/value row — label column fluid % under a rem floor. EDIT: minmax floors. RISK: Low
   return (
     <div className="grid w-full grid-cols-[minmax(4.5rem,30%)_minmax(0,1fr)] gap-space-2 text-left">
-      <span className="text-ui-sm font-semibold text-white/80">
-        {label}
-      </span>
-      <span className="min-w-0 truncate text-ui font-semibold text-white">
-        {value}
-      </span>
+      <span className={INFO_LABEL}>{label}</span>
+      <span className={cn("min-w-0 truncate text-ui", INFO_VALUE)}>{value}</span>
     </div>
   );
 }
@@ -174,46 +175,45 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
       };
     }, []);
 
-    // WHAT: The card flips on double-click (desktop), double-tap (touch/mobile), or Enter/Space (keyboard).
-    // HOW: flipped state drives data-flipped, which globals.css uses to turn the card. Eye/Edit presses are ignored.
-    // EDIT: Double-tap window (320ms) below. RISK: Low
+    // WHAT: Same-place double-click / double-tap toggles flip open and closed on any part of the card.
+    // HOW: Second press within 320ms and ~28px of the first toggles data-flipped. Eye/Edit ignored.
+    // EDIT: WINDOW_MS / SAME_PX below. RISK: Low
     const [flipped, setFlipped] = React.useState(false);
-    const lastTouchTapRef = React.useRef<number>(0);
+    const lastTapRef = React.useRef<{ t: number; x: number; y: number } | null>(
+      null,
+    );
+    const DOUBLE_MS = 320;
+    const SAME_PX = 28;
 
     function toggleFlip() {
       setFlipped((v) => !v);
     }
 
-    function onCardDoubleClick(e: React.MouseEvent<HTMLDivElement>) {
-      if (
-        actionsRef.current &&
-        e.target instanceof Node &&
-        actionsRef.current.contains(e.target)
-      ) {
-        return;
-      }
-      toggleFlip();
+    function isActionsTarget(target: EventTarget | null) {
+      return (
+        !!actionsRef.current &&
+        target instanceof Node &&
+        actionsRef.current.contains(target)
+      );
     }
 
     function onRipplePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-      // WHAT: Presses on Eye/Edit do not ripple or flip. HOW: Skip when the press lands inside the actions group. RISK: Low
-      if (
-        actionsRef.current &&
-        e.target instanceof Node &&
-        actionsRef.current.contains(e.target)
-      ) {
-        return;
+      if (isActionsTarget(e.target)) return;
+
+      const now = Date.now();
+      const prev = lastTapRef.current;
+      const near =
+        prev != null &&
+        now - prev.t < DOUBLE_MS &&
+        Math.hypot(e.clientX - prev.x, e.clientY - prev.y) <= SAME_PX;
+
+      if (near) {
+        lastTapRef.current = null;
+        toggleFlip();
+      } else {
+        lastTapRef.current = { t: now, x: e.clientX, y: e.clientY };
       }
-      // WHAT: Touch/pen double-tap support so mobile/tablet flips reliably even when browser skips dblclick. RISK: Low
-      if (e.pointerType !== "mouse") {
-        const now = Date.now();
-        if (now - lastTouchTapRef.current < 320) {
-          lastTouchTapRef.current = 0;
-          toggleFlip();
-        } else {
-          lastTouchTapRef.current = now;
-        }
-      }
+
       const card = e.currentTarget;
       const rect = card.getBoundingClientRect();
       card.style.setProperty("--ripple-x", `${e.clientX - rect.left}px`);
@@ -237,7 +237,6 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
         tabIndex={0}
         aria-expanded={flipped}
         data-flipped={flipped ? "true" : undefined}
-        onDoubleClick={onCardDoubleClick}
         onPointerDown={onRipplePointerDown}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -268,14 +267,22 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
             className="gs-flip-face gs-flip-face--front"
           >
             <div className="relative z-10 flex h-full flex-col items-center gap-space-3 p-space-4 text-center sm:p-space-6">
-              <p className="line-clamp-2 w-full text-body-sm font-bold leading-snug text-white antialiased">
+              <p
+                className={cn(
+                  "line-clamp-2 w-full text-body-sm leading-snug antialiased",
+                  INFO_VALUE,
+                )}
+              >
                 {title}
               </p>
 
               {/* WHAT: Front shows the subject code (swapped with the semester, which moved to the back header). RISK: Low. */}
               <p
                 title={code}
-                className="w-full truncate font-mono text-sm font-bold text-white antialiased"
+                className={cn(
+                  "w-full truncate font-mono text-sm antialiased",
+                  INFO_VALUE,
+                )}
               >
                 {code}
               </p>
@@ -286,10 +293,6 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                 size={112}
                 className="mt-space-1"
               />
-
-              <p className="whitespace-nowrap text-ui font-semibold text-white antialiased font-mono tabular-nums">
-                {weeksDone} of {weeksTotal} weeks done
-              </p>
 
               <div className="mt-space-1 flex w-full flex-col gap-space-1.5 border-t border-border-subtle pt-space-3">
                 <DetailRow
@@ -304,22 +307,22 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
 
               {/* WHAT: Bottom-aligned grade summary. HOW: mt-auto pins this block to the card bottom; sentence-case 14px label; no width animation. RISK: Low */}
               <div className="mt-auto flex w-full flex-col gap-space-2 border-t border-border-subtle pt-space-3 text-left">
-                <p className="text-sm font-semibold text-white/80">
+                <p className={INFO_LABEL}>
                   Estimated subject grade
                 </p>
                 <div className="flex items-end justify-between gap-space-2">
-                  <p className="text-heading-sm font-bold tabular-nums text-white">
+                  <p className={cn("text-heading-sm tabular-nums", INFO_VALUE)}>
                     {estimatedGradeLabel?.trim() ||
                       (estimatedGradeHasScores && estimatedGradePercent != null
                         ? `${estimatedGradePercent.toFixed(2)}%`
                         : "—")}
                   </p>
                   {estimatedGradeHasScores && estimatedGradeScale ? (
-                    <p className="text-sm font-semibold tabular-nums text-white">
+                    <p className={cn("text-sm tabular-nums", INFO_VALUE)}>
                       Scale {estimatedGradeScale}
                     </p>
                   ) : (
-                    <p className="text-sm font-semibold text-white/80">No scores yet</p>
+                    <p className={cn("text-sm", INFO_VALUE)}>No scores yet</p>
                   )}
                 </div>
                 <div
@@ -376,7 +379,10 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                   {/* WHAT: Back header shows the semester (swapped with the code, which moved to the front). RISK: Low. */}
                   <p
                     title={semester}
-                    className="line-clamp-2 w-full text-ui font-bold text-white antialiased"
+                    className={cn(
+                      "line-clamp-2 w-full text-ui antialiased",
+                      INFO_VALUE,
+                    )}
                   >
                     {semester}
                   </p>

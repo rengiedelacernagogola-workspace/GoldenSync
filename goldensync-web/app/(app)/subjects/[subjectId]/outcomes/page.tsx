@@ -14,7 +14,7 @@ import * as React from "react";
 
 import {
   AppShell,
-  MobileDrawer,
+  MobileBottomDock,
   PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
@@ -40,7 +40,6 @@ function Body() {
   const blocked = isAccountContentBlocked(gate);
   const isEmpty = searchParams.get("empty") === "1";
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [activityTick, setActivityTick] = React.useState(0);
 
   // HOW: recordActivity refreshes notification bell via activityTick in topBar.
@@ -76,7 +75,6 @@ function Body() {
           semesterLabel: subjectSelected ? subject.semesterLabel : "",
           hideAddSubject: true,
           hideSemester: true,
-          onMenuClick: () => setDrawerOpen(true),
           notificationsRefreshKey: activityTick,
         }}
       >
@@ -110,14 +108,12 @@ function Body() {
           </div>
         )}
       </AppShell>
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={subjectSelected}
         activeId="outcomes"
         activeSubjectId={subjectSelected ? subject.id : null}
         subjectCode={subjectSelected ? subject.code : undefined}
         subjectTitle={subjectSelected ? subject.title : undefined}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
     </>

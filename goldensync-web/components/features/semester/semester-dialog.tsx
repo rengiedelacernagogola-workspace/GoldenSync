@@ -39,6 +39,7 @@ import {
   isValidSemesterRange,
   parseSemesterDate,
 } from "@/lib/domain/semester-dates";
+import { limits } from "@/lib/config/limits";
 import {
   YEAR_LEVEL_MAX,
   YEAR_LEVEL_MIN,
@@ -87,17 +88,36 @@ export function SemesterCreatePanel({
   const [apiError, setApiError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
 
+  const yearLevelCounts = React.useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const s of live.semesters) {
+      counts.set(s.yearLevel, (counts.get(s.yearLevel) ?? 0) + 1);
+    }
+    return counts;
+  }, [live.semesters]);
+
+  const firstOpenYearLevel = React.useMemo(() => {
+    for (let n = YEAR_LEVEL_MIN; n <= YEAR_LEVEL_MAX; n++) {
+      if (
+        (yearLevelCounts.get(n) ?? 0) < limits.MAX_SEMESTERS_PER_YEAR_LEVEL
+      ) {
+        return n;
+      }
+    }
+    return YEAR_LEVEL_MIN;
+  }, [yearLevelCounts]);
+
   React.useEffect(() => {
     if (!open) return;
     const handle = window.setTimeout(() => {
       setFieldError(null);
       setApiError(null);
-      setYearLevel(1);
+      setYearLevel(firstOpenYearLevel);
       setStartDate(defaultStartDate());
       setEndDate(defaultEndDate());
     }, 0);
     return () => window.clearTimeout(handle);
-  }, [open]);
+  }, [open, firstOpenYearLevel]);
 
   if (!open) return null;
 
@@ -105,6 +125,12 @@ export function SemesterCreatePanel({
   function validateLocal(): string | null {
     if (!label.trim()) return "Semester label is required.";
     if (label.trim().length > 80) return "Label must be at most 80 characters.";
+    if (
+      (yearLevelCounts.get(yearLevel) ?? 0) >=
+      limits.MAX_SEMESTERS_PER_YEAR_LEVEL
+    ) {
+      return `You can have at most ${limits.MAX_SEMESTERS_PER_YEAR_LEVEL} semesters for ${yearLevelName(yearLevel)}.`;
+    }
     if (!startDate || !endDate) return "Start date and end date are required.";
     const start = parseSemesterDate(startDate);
     const end = parseSemesterDate(endDate);
@@ -193,7 +219,6 @@ export function SemesterCreatePanel({
     >
       <Modal
         title="New semester"
-        description="Set your semester label, year level, and dates."
         variant="Desktop"
         onClose={() => {
           if (!saving) onClose?.();
@@ -281,11 +306,26 @@ export function SemesterCreatePanel({
                 {Array.from(
                   { length: YEAR_LEVEL_MAX - YEAR_LEVEL_MIN + 1 },
                   (_, i) => YEAR_LEVEL_MIN + i,
-                ).map((n) => (
-                  <SelectItem key={n} value={String(n)}>
-                    {yearLevelName(n)}
-                  </SelectItem>
-                ))}
+                ).map((n) => {
+                  const full =
+                    (yearLevelCounts.get(n) ?? 0) >=
+                    limits.MAX_SEMESTERS_PER_YEAR_LEVEL;
+                  return (
+                    <SelectItem
+                      key={n}
+                      value={String(n)}
+                      disabled={full}
+                      title={
+                        full
+                          ? `Already have ${limits.MAX_SEMESTERS_PER_YEAR_LEVEL} semesters for this year level`
+                          : undefined
+                      }
+                    >
+                      {yearLevelName(n)}
+                      {full ? " (full)" : ""}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           </div>

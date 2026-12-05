@@ -13,7 +13,6 @@ import { Button } from "@/components/core/button";
 import { NotificationsMenu } from "@/components/core/notifications-menu";
 import { SemesterPicker } from "@/components/core/semester-picker";
 import { StreakBadge } from "@/components/core/streak-badge";
-import { SyncStatusIndicator } from "@/components/core/sync-status-indicator";
 import { ThemeToggle } from "@/components/core/theme-toggle";
 import { openCommandPalette } from "@/lib/events/app-events";
 import { cn } from "@/lib/utils";
@@ -123,8 +122,8 @@ export function TopBar({
           refreshKey={notificationsRefreshKey}
           className="shrink-0"
         />
-        <SyncStatusIndicator className="shrink-0" />
         {/* WHAT: Phone — streak + days instead of theme; sm+ keeps both. */}
+        {/* Sync status lives on Account — not in the top bar. */}
         <StreakBadge compactOnMobile className="inline-flex shrink-0" />
         <ThemeToggle className="hidden shrink-0 sm:inline-flex" />
         {!hideSemester ? (

@@ -16,7 +16,7 @@ import * as React from "react";
 import {
   AppShell,
   EmptyState,
-  MobileDrawer,
+  MobileBottomDock,
   PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
@@ -41,7 +41,6 @@ export function ModuleStub({ activeId, title, blurb }: ModuleStubProps) {
     goldenSyncSeed.subjects.find((s) => s.id === subjectId) ??
     goldenSyncSeed.subjects[0]!;
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
 
   function handleNav(id: SidebarActiveId) {
     const path = pathForNav(id, card.id);
@@ -62,7 +61,6 @@ export function ModuleStub({ activeId, title, blurb }: ModuleStubProps) {
           title,
           semesterLabel: goldenSyncSeed.semester.label,
           hideAddSubject: true,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         {blurb ? (
@@ -75,13 +73,11 @@ export function ModuleStub({ activeId, title, blurb }: ModuleStubProps) {
           />
         )}
       </AppShell>
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected
         activeId={activeId}
         subjectCode={card.code}
         subjectTitle={card.title}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
     </>

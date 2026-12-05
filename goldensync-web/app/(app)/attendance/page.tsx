@@ -1,7 +1,7 @@
 "use client";
 
 // WHAT: Dedicated /attendance page reached from the sidebar Attendance link.
-// HOW: Wraps AttendanceDashboard inside AppShell + MobileDrawer with toast notifications.
+// HOW: Wraps AttendanceDashboard inside AppShell + MobileBottomDock with toast notifications.
 // SCREEN: Route /attendance — Upcoming Holidays, Last Absent, Last Subject Attended, Total Absences.
 // RISK: Low — standard AppShell page wrapper.
 
@@ -10,7 +10,7 @@ import * as React from "react";
 
 import {
   AppShell,
-  MobileDrawer,
+  MobileBottomDock,
   ToastHost,
   type SidebarActiveId,
   type ToastItem,
@@ -28,7 +28,6 @@ function AttendanceBody() {
   const live = useLiveData();
   const { setSessionActive } = useProtoActions();
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [toasts, setToasts] = React.useState<ToastItem[]>([]);
 
   const liveActive = live.subjects[0];
@@ -84,7 +83,6 @@ function AttendanceBody() {
           title: "Attendance",
           hideAddSubject: true,
           hideSemester: true,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         <AttendanceDashboard
@@ -96,14 +94,12 @@ function AttendanceBody() {
         />
       </AppShell>
 
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={Boolean(active)}
         activeId="attendance"
         activeSubjectId={active?.id ?? null}
         subjectCode={active?.code}
         subjectTitle={active?.title}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
 

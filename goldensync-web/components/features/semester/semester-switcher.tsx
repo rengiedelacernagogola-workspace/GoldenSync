@@ -185,6 +185,15 @@ export function SemesterSwitcher({
         '[data-slot="gs-semester-list"]',
       );
       if (listEl?.contains(target)) return;
+      /* WHAT: Year-level Select portals outside the create panel — ignore those clicks. RISK: Low */
+      const el = e.target instanceof Element ? e.target : null;
+      if (
+        el?.closest(
+          '[data-slot="select-content"], [data-slot="select-trigger"], [role="listbox"]',
+        )
+      ) {
+        return;
+      }
       setListOpen(false);
       setCreateOpen(false);
     }

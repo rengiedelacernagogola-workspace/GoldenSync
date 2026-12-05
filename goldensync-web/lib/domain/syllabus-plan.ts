@@ -7,8 +7,11 @@
 
 /**
  * Heuristic plan-week extraction from syllabus text — PURE.
- * Supports classic "Week N: topic" and CSU F-CID-010 "N Week(s)" teaching-plan blocks.
+ * Supports classic "Week N: topic", "Week A-B." ranges, CSU "N Week(s)" blocks,
+ * and legacy GE "Lesson N" rows.
  */
+
+import { limits } from "@/lib/config/limits";
 
 export type ExtractedPlanWeek = {
   weekNumber: number;
@@ -48,17 +51,54 @@ function isPlanNoiseLine(line: string): boolean {
 }
 
 /**
+ * Range lines: "Week 1-4. Functions, Limits…" → expand to weeks 1..4 (same topic).
+ */
+export function extractWeekRangeLines(text: string): ExtractedPlanWeek[] {
+  const found = new Map<number, string>();
+  const re =
+    /(?:^|\n)\s*(?:week|wk)\s*[#:]?\s*(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[.:]\s*([^\n]{2,200})/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text)) !== null) {
+    const start = Number(match[1]);
+    const end = Number(match[2]);
+    if (
+      !Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      start < limits.MIN_PLAN_WEEK ||
+      end < start ||
+      end > limits.MAX_PLAN_WEEKS
+    ) {
+      continue;
+    }
+    const topic = cleanTopic(match[3] ?? "");
+    if (topic.length < 2) continue;
+    for (let w = start; w <= end; w++) {
+      if (!found.has(w)) found.set(w, topic.slice(0, 500));
+      if (found.size >= limits.MAX_PLAN_WEEKS) break;
+    }
+  }
+  return [...found.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([weekNumber, topic]) => ({ weekNumber, topic }));
+}
+
+/**
  * Classic: Week 1: Orientation · WEEK 02 - JSON · W3. APIs
+ * Skips "Week 1-4." ranges (handled separately).
  */
 function extractClassicWeekLines(text: string): ExtractedPlanWeek[] {
   const found = new Map<number, string>();
   const lineRe =
-    /(?:^|\n)\s*(?:week|wk|w)\s*[#:]?\s*(\d{1,2})\s*(?:[:.\-–—|]|\s)+([^\n]{2,200})/gi;
+    /(?:^|\n)\s*(?:week|wk|w)\s*[#:]?\s*(\d{1,2})(?!\s*[-–—]\s*\d)(?:\s*(?:[:.\-–—|]|\s)+)([^\n]{2,200})/gi;
 
   let match: RegExpExecArray | null;
   while ((match = lineRe.exec(text)) !== null) {
     const weekNumber = Number(match[1]);
-    if (!Number.isFinite(weekNumber) || weekNumber < 1 || weekNumber > 30) {
+    if (
+      !Number.isFinite(weekNumber) ||
+      weekNumber < limits.MIN_PLAN_WEEK ||
+      weekNumber > limits.MAX_PLAN_WEEKS
+    ) {
       continue;
     }
     const topic = cleanTopic(match[2] ?? "");
@@ -68,6 +108,62 @@ function extractClassicWeekLines(text: string): ExtractedPlanWeek[] {
     }
   }
 
+  return [...found.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([weekNumber, topic]) => ({ weekNumber, topic }));
+}
+
+/**
+ * Legacy GE: "• Lesson 12 Exile in Dapitan" → weekNumber = lesson index.
+ */
+export function extractLessonPlanWeeks(text: string): ExtractedPlanWeek[] {
+  const scheduleAt = text.search(/Course\s*Schedule/i);
+  const scope =
+    scheduleAt >= 0
+      ? text.slice(
+          scheduleAt,
+          (() => {
+            const end = text.search(
+              /\n\s*PART\s*IV|\n\s*Course\s*Management|\n\s*References\b/i,
+            );
+            return end > scheduleAt ? end : undefined;
+          })(),
+        )
+      : text;
+
+  const found = new Map<number, string>();
+  const re =
+    /(?:^|\n)\s*[•●▪]?\s*Lesson\s+(\d{1,2})\s+([A-Za-z][^\n•●▪]{2,160})/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(scope)) !== null) {
+    const weekNumber = Number(match[1]);
+    if (
+      !Number.isFinite(weekNumber) ||
+      weekNumber < limits.MIN_PLAN_WEEK ||
+      weekNumber > limits.MAX_PLAN_WEEKS
+    ) {
+      continue;
+    }
+    let topic = cleanTopic(match[2] ?? "");
+    /* Join wrapped title on the next line when cut mid-phrase ("… in the"). */
+    const after = scope.slice((match.index ?? 0) + match[0].length);
+    const nextLine = after.match(/^\s*\n\s*([A-Za-z][^\n•●▪]{2,80})/);
+    if (
+      nextLine?.[1] &&
+      /\b(the|and|of|to|in|for|:)$/i.test(topic) &&
+      !/^Online|^PDF|^Group|^Resources/i.test(nextLine[1])
+    ) {
+      topic = cleanTopic(`${topic} ${nextLine[1]}`);
+    }
+    topic = topic
+      .replace(/\s+Resources:.*$/i, "")
+      .replace(/\s+•\s*Online.*$/i, "")
+      .trim();
+    if (topic.length < 3) continue;
+    if (!found.has(weekNumber)) {
+      found.set(weekNumber, topic.slice(0, 500));
+    }
+  }
   return [...found.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([weekNumber, topic]) => ({ weekNumber, topic }));
@@ -210,7 +306,7 @@ export function extractCsuOneWeekBlocks(text: string): ExtractedPlanWeek[] {
 
   const weeks: ExtractedPlanWeek[] = [];
   for (const range of ranges) {
-    if (weeks.length >= 30) break;
+    if (weeks.length >= limits.MAX_PLAN_WEEKS) break;
     let topic: string | null = null;
     /* Same-line specials (MIDTERM EXAM) win; LO lines like "1. Use arrays…"
        must defer to CO titles in the block body (F-CID-009 column jam). */
@@ -231,13 +327,19 @@ export function extractCsuOneWeekBlocks(text: string): ExtractedPlanWeek[] {
 }
 
 /**
- * Pull plan weeks from extracted PDF text (classic labels, then CSU N-Week blocks).
+ * Pull plan weeks: ranges → classic → CSU N-Week → legacy Lesson rows.
  */
 export function extractPlanWeeksFromText(text: string): ExtractedPlanWeek[] {
   if (!text.trim()) return [];
 
+  const ranges = extractWeekRangeLines(text);
+  if (ranges.length > 0) return ranges;
+
   const classic = extractClassicWeekLines(text);
   if (classic.length > 0) return classic;
 
-  return extractCsuOneWeekBlocks(text);
+  const csu = extractCsuOneWeekBlocks(text);
+  if (csu.length > 0) return csu;
+
+  return extractLessonPlanWeeks(text);
 }

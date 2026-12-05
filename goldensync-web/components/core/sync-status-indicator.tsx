@@ -1,7 +1,7 @@
 "use client";
 
-// WHAT: Tiny TopBar chip — Synced / Syncing / Offline / Sync failed (retry).
-// HOW: Reads SyncStatusProvider; Retry only when failed. RISK: Low.
+// WHAT: Sync chip — Synced / Syncing / Offline / Sync failed (retry).
+// HOW: Reads SyncStatusProvider; Retry only when failed. SCREEN: Account page. RISK: Low.
 
 import { Cloud, CloudOff, Loader2, RefreshCw } from "lucide-react";
 
@@ -12,8 +12,15 @@ import {
 } from "@/lib/offline/sync-status";
 import { cn } from "@/lib/utils";
 
-/** Compact sync status for the authenticated top bar. */
-export function SyncStatusIndicator({ className }: { className?: string }) {
+/** Compact sync status for the Account page. */
+export function SyncStatusIndicator({
+  className,
+  showLabel = false,
+}: {
+  className?: string;
+  /** When true, always show the status text (Account page). */
+  showLabel?: boolean;
+}) {
   const { kind, pending, lastError, retry } = useSyncStatus();
   const label = syncStatusLabel(kind, pending);
 
@@ -64,7 +71,7 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
       aria-live="polite"
     >
       {icon}
-      <span className="hidden sm:inline">{label}</span>
+      <span className={showLabel ? "inline" : "hidden sm:inline"}>{label}</span>
     </span>
   );
 }

@@ -15,7 +15,7 @@ import * as React from "react";
 import {
   AppShell,
   EmptyState,
-  MobileDrawer,
+  MobileBottomDock,
   PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
@@ -64,7 +64,6 @@ function GradingSystemBody() {
       : seedActive;
 
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (useLive && liveSubjectId) {
@@ -103,7 +102,6 @@ function GradingSystemBody() {
               : goldenSyncSeed.semester.label;
           })(),
           hideAddSubject: true,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         {gate === "loading" ? (
@@ -146,8 +144,7 @@ function GradingSystemBody() {
         )}
       </AppShell>
 
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={gateHasSubjects && Boolean(active)}
         activeId="calculator"
         activeSubjectId={
@@ -155,7 +152,6 @@ function GradingSystemBody() {
         }
         subjectCode={gateHasSubjects ? active?.code : undefined}
         subjectTitle={gateHasSubjects ? active?.title : undefined}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
     </>

@@ -86,10 +86,17 @@ test("birthday: wrong format is rejected", () => {
   assert.equal(firstMessage(birthdaySchema.safeParse("15/06/2001")), "Use a valid date.");
 });
 
-test("plan: week 0 and week 31 are rejected with the same message", () => {
+test("plan: week -1 and week 51 are rejected; week 0 is allowed", () => {
   const week = (n: number) => ({ weeks: [{ weekNumber: n, topic: "x" }] });
-  assert.equal(firstMessage(replacePlanSchema.safeParse(week(0))), "Each week needs a number from 1–30.");
-  assert.equal(firstMessage(replacePlanSchema.safeParse(week(31))), "Each week needs a number from 1–30.");
+  assert.equal(
+    firstMessage(replacePlanSchema.safeParse(week(-1))),
+    "Each week needs a number from 0–50.",
+  );
+  assert.equal(
+    firstMessage(replacePlanSchema.safeParse(week(51))),
+    "Each week needs a number from 0–50.",
+  );
+  assert.equal(replacePlanSchema.safeParse(week(0)).success, true);
 });
 
 test("plan: topic of 501 characters is rejected", () => {

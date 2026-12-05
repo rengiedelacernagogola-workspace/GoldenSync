@@ -17,10 +17,14 @@ export const limits = {
   UPLOAD_TOKENS_PER_HOUR: 30,
   MAX_ACTIVE_SUBJECTS_PER_SEMESTER: 20,
   MAX_SEMESTERS_PER_USER: 30,
+  /** Active (non-archived) semesters allowed per year level (1st–5th). */
+  MAX_SEMESTERS_PER_YEAR_LEVEL: 2,
   MAX_OUTCOMES: 20,
   MAX_ACTIVITIES: 150,
-  /** Max distinct week numbers (1–30). */
-  MAX_PLAN_WEEKS: 30,
+  /** Plan week number floor (Week 0 allowed). */
+  MIN_PLAN_WEEK: 0,
+  /** Plan week number ceiling (0–50). */
+  MAX_PLAN_WEEKS: 50,
   /** Max PlanWeek rows per subject (multiple topics per week allowed). */
   MAX_PLAN_ENTRIES: 90,
   MAX_SCORE_VALUE: 10_000,

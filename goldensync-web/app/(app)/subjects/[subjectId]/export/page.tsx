@@ -18,7 +18,7 @@ import {
   Banner,
   Button,
   Card,
-  MobileDrawer,
+  MobileBottomDock,
   PageLoader,
   SegmentedControl,
   ToastHost,
@@ -44,7 +44,6 @@ function ExportBody() {
   const blocked = isAccountContentBlocked(gate);
 
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [format, setFormat] = React.useState("CSV");
   const [toasts, setToasts] = React.useState<ToastItem[]>([]);
   const [saving, setSaving] = React.useState(false);
@@ -108,7 +107,6 @@ function ExportBody() {
           semesterLabel: subjectSelected ? subject.semesterLabel : "",
           hideAddSubject: true,
           hideSemester: true,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         {gate === "loading" || (!blocked && !subject.ready) ? (
@@ -175,14 +173,12 @@ function ExportBody() {
           </div>
         )}
       </AppShell>
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={subjectSelected}
         activeId="export"
         activeSubjectId={subjectSelected ? subject.id : null}
         subjectCode={subjectSelected ? subject.code : undefined}
         subjectTitle={subjectSelected ? subject.title : undefined}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
       <ToastHost

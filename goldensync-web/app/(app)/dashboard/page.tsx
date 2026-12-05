@@ -20,7 +20,7 @@ import {
   Banner,
   Button,
   EmptyState,
-  MobileDrawer,
+  MobileBottomDock,
   Skeleton,
   SubjectCard,
   ToastHost,
@@ -92,7 +92,6 @@ function DashboardBody() {
   // WHAT: Local UI state — drawers, modals, toasts, which subject is selected.
   // EDIT: Add new modals here with useState; wire onClose in JSX below.
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [activeNav, setActiveNav] = React.useState<SidebarActiveId>("home");
   const [toasts, setToasts] = React.useState<ToastItem[]>([]);
   const [selectedLiveId, setSelectedLiveId] = React.useState<string | null>(
@@ -447,7 +446,6 @@ function DashboardBody() {
           title: "Dashboard",
           hideAddSubject: hideAddInBar || !semesterReady,
           notificationsRefreshKey: activityTick,
-          onMenuClick: () => setDrawerOpen(true),
           onAddSubject: openAdd,
         }}
         className="relative"
@@ -661,15 +659,13 @@ function DashboardBody() {
         />
       ) : null}
 
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={subjectSelected && !emptySubjects}
         activeId={activeNav}
         activeSubjectId={active?.id ?? selectedLiveId}
         subjectCode={emptySubjects ? "Subject Switcher" : active?.code}
         subjectTitle={emptySubjects ? "" : active?.title}
         switcherEnabled={showLiveShell || !emptySubjects}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
 

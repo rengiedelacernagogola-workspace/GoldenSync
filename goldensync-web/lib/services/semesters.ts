@@ -50,6 +50,18 @@ export async function createSemester(
     );
   }
 
+  const forYearLevel = active.filter(
+    (row) =>
+      (typeof row.yearLevel === "number" ? row.yearLevel : 1) ===
+      input.yearLevel,
+  );
+  if (forYearLevel.length >= limits.MAX_SEMESTERS_PER_YEAR_LEVEL) {
+    throw new AppError(
+      "LIMIT_REACHED",
+      `You can have at most ${limits.MAX_SEMESTERS_PER_YEAR_LEVEL} semesters for this year level.`,
+    );
+  }
+
   const start = parseSemesterDate(input.startDate);
   const end = parseSemesterDate(input.endDate);
   if (!start || !end) {
@@ -128,6 +140,21 @@ export async function updateSemester(
       `Date range overlaps existing semester “${conflict.label}” (${conflict.startDate} → ${conflict.endDate}).`,
       { conflict },
     );
+  }
+
+  if (input.yearLevel !== undefined && input.yearLevel !== current.yearLevel) {
+    const forYear = siblings.filter(
+      (row) =>
+        row.id !== semesterId &&
+        (typeof row.yearLevel === "number" ? row.yearLevel : 1) ===
+          input.yearLevel,
+    );
+    if (forYear.length >= limits.MAX_SEMESTERS_PER_YEAR_LEVEL) {
+      throw new AppError(
+        "LIMIT_REACHED",
+        `You can have at most ${limits.MAX_SEMESTERS_PER_YEAR_LEVEL} semesters for this year level.`,
+      );
+    }
   }
 
   await db.orm.public.Semester.where({ id: semesterId, userId }).update({

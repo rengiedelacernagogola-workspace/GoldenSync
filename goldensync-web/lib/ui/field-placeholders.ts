@@ -40,7 +40,7 @@ export const FIELD_PLACEHOLDERS = {
   outcomeDescription: "e.g. Students will be able to…",
 
   // Plan weeks
-  weekNumber: "e.g. 1",
+  weekNumber: "0–50",
   weekTopic: "e.g. Intro to OOP",
   weekOutcome: "e.g. CO1",
   weekActivities: "e.g. Lecture, lab",

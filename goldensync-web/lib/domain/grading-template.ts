@@ -423,14 +423,87 @@ function parseCoGroups(raw: unknown): CoAssessmentGroup[] {
 }
 
 /**
+ * Flat weight rows (Math Problem Sets% / LWR Class Standing 30) → one CO group.
+ * Only when ≥2 clear labeled weights sum near 100. Requires % for Math-style
+ * names so "Problem Set 1" is never treated as 1%.
+ */
+export function extractFlatWeightGradingTemplate(
+  text: string,
+): GradingTemplateDoc | null {
+  const tasks: CoAssessmentTask[] = [];
+  const seen = new Set<string>();
+  let sum = 0;
+
+  function add(name: string, pct: number) {
+    if (!name || !Number.isFinite(pct) || pct < 5 || pct > 100) return;
+    const key = name.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    sum += pct;
+    tasks.push({
+      id: newId("task"),
+      task: name.slice(0, 120),
+      weight: `${pct}%`,
+      finalWeight: `${pct}%`,
+      domain: "C",
+    });
+  }
+
+  /* Math / student summary: "Problem Sets 10%" */
+  const withPct =
+    /((?:Problem\s*Sets?|Chapter\s*Quizzes|Major\s*Exams?))\s+(\d{1,3})\s*%/gi;
+  let match: RegExpExecArray | null;
+  while ((match = withPct.exec(text)) !== null) {
+    add(cleanFlatName(match[1]!), Number(match[2]));
+  }
+
+  /* LWR criteria table near "Class Standing 30" (no % required). */
+  const criteriaAt = text.search(/Criteria\s*for\s*Grading|Class\s*Standing\s+\d{2}/i);
+  if (criteriaAt >= 0) {
+    const scope = text.slice(criteriaAt, criteriaAt + 1500);
+    const noPct =
+      /((?:Class\s*Standing|Performance\s*Task|Terms?\s*Exam))\s+(\d{1,3})\b/gi;
+    while ((match = noPct.exec(scope)) !== null) {
+      add(cleanFlatName(match[1]!), Number(match[2]));
+    }
+  }
+
+  if (tasks.length < 2) return null;
+  if (sum < 90 || sum > 110) return null;
+
+  const base = cloneGradingTemplate(DEFAULT_GRADING_TEMPLATE);
+  return {
+    version: 1,
+    statusRows: base.statusRows,
+    equivalentRows: base.equivalentRows,
+    coGroups: [
+      {
+        id: newId("co"),
+        code: "CO1",
+        weightPercent: "100%",
+        tasks,
+      },
+    ],
+    domainNote: base.domainNote,
+  };
+}
+
+function cleanFlatName(s: string): string {
+  return s.replace(/\s+/g, " ").trim();
+}
+
+/**
  * Best-effort PART IV → GradingTemplateDoc (CSU F-CID-010 CO weight table).
- * Returns null when no CO groups found.
+ * Falls back to flat Math/LWR weight rows. Returns null when unsure.
  */
 export function extractGradingTemplateFromText(
   text: string,
 ): GradingTemplateDoc | null {
   const part4 = text.search(/PART\s*IV/i);
-  if (part4 < 0 && !/CO\s*Weight\s*%/i.test(text)) return null;
+  const hasCoWeight = /CO\s*Weight\s*%/i.test(text);
+  if (part4 < 0 && !hasCoWeight) {
+    return extractFlatWeightGradingTemplate(text);
+  }
   const endMarkers = text.search(
     /\n\s*Class\s*Policies|\n\s*Prepared\s*by\s*:|\n\s*References\b/i,
   );
@@ -451,7 +524,9 @@ export function extractGradingTemplateFromText(
       index: hm.index,
     });
   }
-  if (headers.length === 0) return null;
+  if (headers.length === 0) {
+    return extractFlatWeightGradingTemplate(text);
+  }
 
   const taskLine =
     /^\s*(.+?)\s+(\d+(?:\.\d+)?%)\s+(\d+(?:\.\d+)?%)\s+(C(?:\/P)?(?:\/A)?|P(?:\/A)?|A)\s*$/i;

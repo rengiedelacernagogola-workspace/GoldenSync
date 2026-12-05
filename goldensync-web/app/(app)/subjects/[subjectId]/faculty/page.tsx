@@ -15,7 +15,7 @@ import * as React from "react";
 import {
   AppShell,
   Banner,
-  MobileDrawer,
+  MobileBottomDock,
   PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
@@ -65,7 +65,6 @@ function FacultyBody() {
   }, [subject.detail?.policies, subject.live]);
 
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [activityTick, setActivityTick] = React.useState(0);
 
   function handleNav(id: SidebarActiveId) {
@@ -102,7 +101,6 @@ function FacultyBody() {
           hideAddSubject: true,
           hideSemester: true,
           notificationsRefreshKey: activityTick,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         {gate === "loading" || (!blocked && !forceEmpty && !subject.ready) ? (
@@ -159,14 +157,12 @@ function FacultyBody() {
           </div>
         )}
       </AppShell>
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={subjectSelected}
         activeId="faculty"
         activeSubjectId={subjectSelected ? subject.id : null}
         subjectCode={subjectSelected ? subject.code : undefined}
         subjectTitle={subjectSelected ? subject.title : undefined}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
     </>

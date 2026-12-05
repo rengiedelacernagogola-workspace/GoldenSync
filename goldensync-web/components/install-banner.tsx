@@ -2,9 +2,9 @@
 
 // WHAT: Install / Add to Home Screen / open-in-browser banner for auth pages.
 // HOW: usePwaInstall; dismiss stored in localStorage for 7 days.
-// SCREEN: Sign-in and sign-up. KEEP: Glass + brand tokens. RISK: Low.
+// SCREEN: Sign-in and sign-up — centered floating overlay. KEEP: Glass + brand tokens. RISK: Low.
 
-import { Share, X } from "lucide-react";
+import { Share } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/core/button";
@@ -93,74 +93,98 @@ export function InstallBanner({ className }: { className?: string }) {
 
   return (
     <div
-      className={cn(
-        "gs-glass relative w-full max-w-md rounded-[16px] px-space-4 py-space-3 shadow-lg",
-        className,
-      )}
-      role="region"
+      className="gs-overlay-backdrop fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto p-space-4"
+      role="dialog"
+      aria-modal="true"
       aria-label="Install GoldenSync"
     >
-      <button
-        type="button"
-        onClick={onDismiss}
-        className="absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-[10px] text-text-muted outline-none focus-visible:focus-ring"
-        aria-label="Dismiss install banner"
+      <div
+        className={cn(
+          "gs-glass gs-glass-overlay gs-overlay-in relative w-full max-w-sm rounded-[24px] px-space-5 py-space-5 shadow-[0_24px_64px_rgba(0,0,0,0.52)]",
+          className,
+        )}
       >
-        <X className="size-4" aria-hidden />
-      </button>
+        {mode === "install" ? (
+          <div className="flex flex-col items-center gap-space-5 text-center">
+            <p className="text-body-sm text-text-primary">
+              Install GoldenSync for quick access and offline use
+            </p>
+            <div className="flex w-full flex-col gap-space-3 sm:flex-row sm:justify-center">
+              <Button
+                variant="Primary"
+                size="md"
+                className="w-full sm:w-auto sm:min-w-28"
+                onClick={() => {
+                  void promptInstall();
+                }}
+              >
+                Install
+              </Button>
+              <Button
+                variant="Secondary"
+                size="md"
+                className="w-full sm:w-auto sm:min-w-28"
+                onClick={onDismiss}
+              >
+                Skip
+              </Button>
+            </div>
+          </div>
+        ) : null}
 
-      {mode === "install" ? (
-        <div className="flex flex-col gap-space-3 pr-8 sm:flex-row sm:items-center sm:pr-10">
-          <p className="text-body-sm text-text-primary">
-            Install GoldenSync for quick access and offline use
-          </p>
-          <Button
-            variant="Primary"
-            size="sm"
-            className="shrink-0 self-start sm:self-auto"
-            onClick={() => {
-              void promptInstall();
-            }}
-          >
-            Install
-          </Button>
-        </div>
-      ) : null}
+        {mode === "ios" ? (
+          <div className="flex flex-col items-center gap-space-4 text-center">
+            <p className="text-body-sm text-text-primary">
+              Tap the Share icon, then &ldquo;Add to Home Screen&rdquo;
+            </p>
+            <p className="flex items-center justify-center gap-2 text-caption text-text-secondary">
+              <Share className="size-4 shrink-0 text-brand-gold" aria-hidden />
+              Safari toolbar → Share → Add to Home Screen
+            </p>
+            <Button
+              variant="Secondary"
+              size="md"
+              className="w-full sm:w-auto sm:min-w-28"
+              onClick={onDismiss}
+            >
+              Skip
+            </Button>
+          </div>
+        ) : null}
 
-      {mode === "ios" ? (
-        <div className="flex flex-col gap-space-2 pr-8">
-          <p className="text-body-sm text-text-primary">
-            Tap the Share icon, then &ldquo;Add to Home Screen&rdquo;
-          </p>
-          <p className="flex items-center gap-2 text-caption text-text-secondary">
-            <Share className="size-4 shrink-0 text-brand-gold" aria-hidden />
-            Safari toolbar → Share → Add to Home Screen
-          </p>
-        </div>
-      ) : null}
-
-      {mode === "inapp" ? (
-        <div className="flex flex-col gap-space-3 pr-8">
-          <p className="text-body-sm text-text-primary">
-            To install GoldenSync, open this page in your browser
-          </p>
-          <p className="text-caption text-text-secondary">
-            {isAndroidUa()
-              ? "Android: tap ⋮ → Open in Chrome"
-              : "iPhone: tap ••• or Share → Open in Safari"}
-          </p>
-          <Button
-            variant="Secondary"
-            size="sm"
-            className="self-start"
-            onClick={() => {
-              void copyLink();
-            }}
-          >
-            {copied ? "Copied!" : "Copy link"}
-          </Button>
-        </div>
-      ) : null}
+        {mode === "inapp" ? (
+          <div className="flex flex-col items-center gap-space-4 text-center">
+            <p className="text-body-sm text-text-primary">
+              To install GoldenSync, open this page in your browser
+            </p>
+            <p className="text-caption text-text-secondary">
+              {isAndroidUa()
+                ? "Android: tap ⋮ → Open in Chrome"
+                : "iPhone: tap ••• or Share → Open in Safari"}
+            </p>
+            <div className="flex w-full flex-col gap-space-3 sm:flex-row sm:justify-center">
+              <Button
+                variant="Primary"
+                size="md"
+                className="w-full sm:w-auto sm:min-w-28"
+                onClick={() => {
+                  void copyLink();
+                }}
+              >
+                {copied ? "Copied!" : "Copy link"}
+              </Button>
+              <Button
+                variant="Secondary"
+                size="md"
+                className="w-full sm:w-auto sm:min-w-28"
+                onClick={onDismiss}
+              >
+                Skip
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

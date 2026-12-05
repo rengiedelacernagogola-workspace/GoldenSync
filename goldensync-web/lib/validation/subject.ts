@@ -11,8 +11,14 @@
 
 import { z } from "zod";
 
+import { limits } from "../config/limits.ts";
+
 const createPlanWeekSchema = z.object({
-  weekNumber: z.number().int().min(1).max(30),
+  weekNumber: z
+    .number()
+    .int()
+    .min(limits.MIN_PLAN_WEEK)
+    .max(limits.MAX_PLAN_WEEKS),
   topic: z.string().trim().max(500).nullable().optional(),
 });
 

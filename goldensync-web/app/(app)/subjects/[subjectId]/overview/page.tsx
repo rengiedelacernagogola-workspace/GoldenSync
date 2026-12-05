@@ -17,7 +17,7 @@ import {
   AppShell,
   Banner,
   Button,
-  MobileDrawer,
+  MobileBottomDock,
   PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
@@ -48,7 +48,6 @@ function OverviewBody() {
   const blocked = isAccountContentBlocked(gate);
 
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [activityTick, setActivityTick] = React.useState(0);
   /** Bump when calculator scores may have changed (focus / storage). */
   const [scoresTick, setScoresTick] = React.useState(0);
@@ -110,7 +109,6 @@ function OverviewBody() {
           hideAddSubject: true,
           hideSemester: true,
           notificationsRefreshKey: activityTick,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         {gate === "loading" || (!blocked && !subject.ready) ? (
@@ -195,14 +193,12 @@ function OverviewBody() {
         )}
       </AppShell>
 
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={subjectSelected}
         activeId="overview"
         activeSubjectId={subjectSelected ? subject.id : null}
         subjectCode={subjectSelected ? subject.code : undefined}
         subjectTitle={subjectSelected ? subject.title : undefined}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
     </>

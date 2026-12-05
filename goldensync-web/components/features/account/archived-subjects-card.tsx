@@ -163,7 +163,7 @@ export function ArchivedSubjectsSection({
           {semesters.map((row) => (
             <li
               key={`sem-${row.id}`}
-              className="gs-glass-inner flex w-full flex-col gap-space-2 rounded-[14px] px-space-3 py-space-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex w-full flex-col gap-space-2 border-b border-border-subtle py-space-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0 flex flex-col gap-space-1">
                 <p className="truncate text-ui font-medium text-text-primary">
@@ -188,7 +188,7 @@ export function ArchivedSubjectsSection({
             return (
               <li
                 key={row.id}
-                className="gs-glass-inner flex w-full flex-col gap-space-2 rounded-[14px] px-space-3 py-space-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex w-full flex-col gap-space-2 border-b border-border-subtle py-space-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 flex flex-col gap-space-1">
                   <p className="truncate text-ui font-medium text-text-primary">
