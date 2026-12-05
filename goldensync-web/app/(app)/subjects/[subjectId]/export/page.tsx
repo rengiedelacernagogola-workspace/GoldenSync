@@ -199,11 +199,7 @@ function ExportBody() {
 export default function ExportPage() {
   return (
     <React.Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-bg-base text-text-muted">
-          Loading…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading export…" />}
     >
       <ExportBody />
     </React.Suspense>

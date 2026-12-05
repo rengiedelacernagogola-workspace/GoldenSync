@@ -40,6 +40,8 @@ export const scoreItemSchemaChecked = scoreItemSchema.refine(
 
 export const batchScoresSchema = z.object({
   items: z.array(scoreItemSchemaChecked).min(1).max(150),
+  /** Offline queue original time — server maps streak day from this, not device "now". */
+  clientActivityAt: z.string().min(1).max(40).optional(),
 });
 
 export type BatchScoresInput = z.infer<typeof batchScoresSchema>;

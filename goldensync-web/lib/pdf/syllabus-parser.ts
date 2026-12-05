@@ -1,6 +1,6 @@
 /**
  * WHAT: Reads text out of a syllabus PDF on the server.
- * HOW: Checks size, dynamically loads pdf-parse, returns text + page count or an error code.
+ * HOW: Checks size/pages/min text via `limits`, dynamically loads pdf-parse.
  * SCREEN: Add Subject / ingest uses the text to prefill fields.
  * KEEP: Server-only import. Never import this from client components.
  * RISK: High — PDF parsing and size limits; ask a developer before changing.
@@ -11,6 +11,8 @@
  * pdf-parse must stay out of the webpack graph (see next.config serverExternalPackages)
  * and is loaded via dynamic import so Next never evaluates the broken ESM interop path.
  */
+
+import { limits } from "@/lib/config/limits";
 
 export type SyllabusParseResult = {
   ok: true;
@@ -32,10 +34,9 @@ export type SyllabusParseError = {
   message: string;
 };
 
-const MAX_BYTES = 10 * 1024 * 1024;
-
 /**
  * Parse a PDF buffer with pdf-parse. Call from server only.
+ * PDF bytes stay in memory for this request only — never written to Postgres.
  */
 export async function parseSyllabusPdf(
   buffer: Buffer,
@@ -43,8 +44,12 @@ export async function parseSyllabusPdf(
   if (buffer.byteLength === 0) {
     return { ok: false, code: "invalid", message: "Empty file." };
   }
-  if (buffer.byteLength > MAX_BYTES) {
-    return { ok: false, code: "toolarge", message: "PDF exceeds 10 MB." };
+  if (buffer.byteLength > limits.MAX_PDF_BYTES) {
+    return {
+      ok: false,
+      code: "toolarge",
+      message: `PDF exceeds ${Math.round(limits.MAX_PDF_BYTES / (1024 * 1024))} MB.`,
+    };
   }
 
   try {
@@ -55,12 +60,21 @@ export async function parseSyllabusPdf(
     const result = await parser.getText();
     await parser.destroy();
 
+    const pages = result.total ?? 0;
+    if (pages > limits.MAX_PDF_PAGES) {
+      return {
+        ok: false,
+        code: "toolarge",
+        message: `PDF exceeds ${limits.MAX_PDF_PAGES} pages.`,
+      };
+    }
+
     const text = (result.text ?? "").trim();
-    if (!text) {
+    if (text.length < limits.MIN_EXTRACTED_CHARS) {
       return {
         ok: false,
         code: "scanned",
-        message: "No extractable text (scanned PDF?).",
+        message: `Not enough extractable text (need ≥${limits.MIN_EXTRACTED_CHARS} characters; scanned PDF?).`,
       };
     }
 
@@ -73,7 +87,7 @@ export async function parseSyllabusPdf(
     return {
       ok: true,
       text,
-      pages: result.total ?? previewLines.length,
+      pages: pages || previewLines.length,
       previewLines,
     };
   } catch (err) {

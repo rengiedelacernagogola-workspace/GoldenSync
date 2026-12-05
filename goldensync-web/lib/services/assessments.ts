@@ -74,7 +74,9 @@ export async function createAssessment(
 ): Promise<AssessmentDto> {
   await requireOwnedSubject(userId, subjectId);
 
-  const existing = await db.orm.public.Assessment.where({ subjectId }).all();
+  const existing = (
+    await db.orm.public.Assessment.where({ subjectId }).all()
+  ).filter((row) => row.deletedAt == null);
   if (existing.length >= limits.MAX_ACTIVITIES) {
     throw new AppError(
       "LIMIT_REACHED",
@@ -131,11 +133,22 @@ export async function updateAssessment(
   return getAssessmentForUser(userId, assessmentId);
 }
 
-/** Delete owned assessment (cascades score + mappings). */
+/** Soft-delete owned assessment (+ linked score). Hard purge later via cron. */
 export async function deleteAssessment(
   userId: string,
   assessmentId: string,
 ): Promise<void> {
   await requireOwnedAssessment(userId, assessmentId);
-  await db.orm.public.Assessment.where({ id: assessmentId }).delete();
+  const now = new Date();
+  await db.orm.public.Assessment.where({ id: assessmentId }).update({
+    deletedAt: now,
+  });
+  const score = await db.orm.public.Score.where({
+    assessmentId,
+  }).first();
+  if (score && score.deletedAt == null) {
+    await db.orm.public.Score.where({ id: score.id }).update({
+      deletedAt: now,
+    });
+  }
 }

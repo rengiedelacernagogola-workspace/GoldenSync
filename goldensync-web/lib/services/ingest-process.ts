@@ -16,7 +16,7 @@ import { get } from "@vercel/blob";
 
 import { limits } from "@/lib/config/limits";
 import { db } from "@/lib/db";
-import { isPdfMagic } from "@/lib/domain/pdf-magic";
+import { pdfFailureCode } from "@/lib/domain/pdf-magic";
 import { extractGradingTemplateFromText } from "@/lib/domain/grading-template";
 import { extractSyllabusFields } from "@/lib/domain/syllabus-extract";
 import { extractPlanWeeksFromText } from "@/lib/domain/syllabus-plan";
@@ -103,22 +103,20 @@ export async function processIngestJob(
       return { status: "FAILED", errorCode: "PDF_INVALID" };
     }
 
-    if (bytes.byteLength > limits.MAX_PDF_BYTES) {
+    // Bytes stay in memory for this job only — Postgres stores blobPathname + result JSON.
+    const preflight = pdfFailureCode(bytes, { maxBytes: limits.MAX_PDF_BYTES });
+    if (preflight) {
       await db.orm.public.IngestJob.where({ id: job.id }).update({
         status: "FAILED",
-        errorCode: "PDF_TOO_LARGE",
-        result: { message: `PDF exceeds ${limits.MAX_PDF_BYTES} bytes` },
+        errorCode: preflight,
+        result: {
+          message:
+            preflight === "PDF_TOO_LARGE"
+              ? `PDF exceeds ${limits.MAX_PDF_BYTES} bytes`
+              : "File is not a valid PDF (%PDF- magic missing)",
+        },
       });
-      return { status: "FAILED", errorCode: "PDF_TOO_LARGE" };
-    }
-
-    if (!isPdfMagic(bytes)) {
-      await db.orm.public.IngestJob.where({ id: job.id }).update({
-        status: "FAILED",
-        errorCode: "PDF_INVALID",
-        result: { message: "File is not a valid PDF (%PDF- magic missing)" },
-      });
-      return { status: "FAILED", errorCode: "PDF_INVALID" };
+      return { status: "FAILED", errorCode: preflight };
     }
 
     const parsed = await parseSyllabusPdf(Buffer.from(bytes));

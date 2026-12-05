@@ -27,6 +27,7 @@ export async function listAssessmentsForSubject(
 
   const rows = await db.orm.public.Assessment.where({ subjectId }).all();
   return rows
+    .filter((row) => row.deletedAt == null)
     .map(mapAssessment)
     .sort((a, b) => a.position - b.position || a.label.localeCompare(b.label));
 }

@@ -10,6 +10,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 
 import { Button, Modal } from "@/components/core";
+import { PageLoader } from "@/components/ui/peg-top-loader";
 import {
   Select,
   SelectContent,
@@ -243,7 +244,7 @@ export function LastAbsentBox({
                 }
               >
         {logsLoading ? (
-          <p className="text-body-sm text-text-muted">Loading record logs…</p>
+          <PageLoader label="Loading record logs…" className="min-h-[8rem]" />
         ) : logsError ? (
           <p className="text-body-sm text-status-error">{logsError}</p>
         ) : logsData ? (
@@ -314,20 +315,11 @@ export function LastAbsentBox({
                       </SelectTrigger>
                       <SelectContent
                         alignItemWithTrigger={false}
-                        className="glass-md border border-border-default bg-bg-overlay text-text-primary shadow-xl"
+                        className="gs-filter-menu !shadow-none"
                       >
-                        <SelectItem
-                          value="all"
-                          className="min-h-9 cursor-pointer text-body-sm text-text-primary focus:bg-accent-primary/15 focus:text-text-primary"
-                        >
-                          All subjects
-                        </SelectItem>
+                        <SelectItem value="all">All subjects</SelectItem>
                         {subjectCodes.map((code) => (
-                          <SelectItem
-                            key={code}
-                            value={code}
-                            className="min-h-9 cursor-pointer text-body-sm text-text-primary focus:bg-accent-primary/15 focus:text-text-primary"
-                          >
+                          <SelectItem key={code} value={code}>
                             {code}
                           </SelectItem>
                         ))}
@@ -358,20 +350,11 @@ export function LastAbsentBox({
                       </SelectTrigger>
                       <SelectContent
                         alignItemWithTrigger={false}
-                        className="glass-md border border-border-default bg-bg-overlay text-text-primary shadow-xl"
+                        className="gs-filter-menu !shadow-none"
                       >
-                        <SelectItem
-                          value="all"
-                          className="min-h-9 cursor-pointer text-body-sm text-text-primary focus:bg-accent-primary/15 focus:text-text-primary"
-                        >
-                          All months
-                        </SelectItem>
+                        <SelectItem value="all">All months</SelectItem>
                         {months.map((ym) => (
-                          <SelectItem
-                            key={ym}
-                            value={ym}
-                            className="min-h-9 cursor-pointer text-body-sm text-text-primary focus:bg-accent-primary/15 focus:text-text-primary"
-                          >
+                          <SelectItem key={ym} value={ym}>
                             {formatMonthLabel(ym)}
                           </SelectItem>
                         ))}

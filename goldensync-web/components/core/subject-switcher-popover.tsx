@@ -1,10 +1,10 @@
 "use client";
 
 // WHAT: Popover panel listing subjects to switch active course context.
-// SCREEN: Opens from SubjectSwitcher in sidebar/drawer — checkmark on active.
-// HOW: subjects[] + activeId + onSelect from useSubjectSwitcherControls hook.
+// SCREEN: Opens from SubjectSwitcher in sidebar/drawer — green check on active.
+// HOW: subjects[] + activeId + onSelect; shared choice-wheel chrome (phone + desktop).
 // KEEP: Empty hint only appears here after click — not on the trigger button.
-// EDIT: Compact 11px rows + light float shell (this popover only).
+// EDIT: Wheel / choice styles via Menu + globals .gs-choice-*.
 // RISK: Low
 
 /**
@@ -42,7 +42,7 @@ export interface SubjectSwitcherPopoverProps
 
 /**
  * Floating subject list — parent positions under SubjectSwitcher (8 px gap).
- * Compact 11px density + light float shell (scoped to this popover only).
+ * Same rolling choice design as Select / Menu (desktop + phone).
  */
 export function SubjectSwitcherPopover({
   className,
@@ -59,16 +59,13 @@ export function SubjectSwitcherPopover({
     <Popover
       aria-label="Subjects"
       data-slot="gs-subject-switcher-popover"
-      className={cn(
-        "gs-glass-overlay max-h-[7.25rem] w-48 gap-1.5 overflow-y-auto overscroll-contain rounded-[20px] p-space-2 shadow-[0_18px_48px_rgba(0,0,0,0.55)] ring-1 ring-white/15",
-        className,
-      )}
+      className={cn("w-48", className)}
       {...props}
     >
       {isEmpty ? (
         <p
           role="alert"
-          className="px-space-2 py-space-1.5 text-ui font-medium text-status-error"
+          className="px-space-2 py-space-1.5 text-center text-ui font-medium text-status-error"
         >
           {emptyLabel}
         </p>
@@ -83,26 +80,24 @@ export function SubjectSwitcherPopover({
               title={item.title}
               data-slot="gs-subject-switcher-item"
               data-selected={selected ? "true" : undefined}
+              aria-selected={selected}
               onClick={() => onSubjectSelect?.(item.id)}
               className={cn(
-                "gs-float-btn relative flex w-full items-center justify-between gap-space-2 rounded-[12px] bg-white/[0.06] px-space-3 py-2",
-                "min-h-9 text-left outline-none",
-                "hover:bg-surface-glass focus-visible:border-2 focus-visible:border-border-focus",
-                selected && "!border-brand-gold/55 bg-accent-glass-bg",
+                "gs-choice-row relative flex w-full min-h-9 items-center justify-center rounded-[12px] px-8 py-2",
+                "text-center text-text-secondary/85 outline-none",
+                selected && "text-text-primary",
               )}
             >
-              <span className="min-w-0 flex-1 truncate font-mono text-ui font-semibold antialiased text-text-primary">
+              <span className="min-w-0 flex-1 truncate text-center font-mono text-ui font-semibold antialiased">
                 {item.code}
               </span>
               {selected ? (
                 <Check
                   aria-hidden
-                  className="size-4 shrink-0 text-status-success"
+                  className="pointer-events-none absolute right-2 size-4 text-status-success"
                   strokeWidth={3}
                 />
-              ) : (
-                <span className="size-4 shrink-0" aria-hidden />
-              )}
+              ) : null}
             </button>
           );
         })

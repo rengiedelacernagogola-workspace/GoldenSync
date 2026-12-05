@@ -214,11 +214,7 @@ function OverviewBody() {
 export default function OverviewPage() {
   return (
     <React.Suspense
-      fallback={
-        <div className="bg-ambient flex min-h-screen items-center justify-center bg-bg-base text-body-sm text-text-muted">
-          Loading overview…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading overview…" />}
     >
       <OverviewBody />
     </React.Suspense>

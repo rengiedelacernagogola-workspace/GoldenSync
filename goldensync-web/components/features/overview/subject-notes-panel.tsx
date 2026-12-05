@@ -29,6 +29,7 @@ import * as React from "react";
 
 import { Button, Card, Input, Textarea } from "@/components/core";
 import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
+import { PageLoader } from "@/components/ui/peg-top-loader";
 import { ApiClientError } from "@/lib/api/client";
 import { createPlanNoteSchema } from "@/lib/validation/plan-note";
 import {
@@ -494,7 +495,9 @@ export function SubjectNotesPanel({
           </div>
         ) : null}
 
-        {!live || loading || visible.length === 0 ? (
+        {loading ? (
+          <PageLoader label="Loading notes…" className="min-h-[8rem]" />
+        ) : !live || visible.length === 0 ? (
           <p className="rounded-md border border-border-subtle bg-bg-subtle px-space-3 py-space-4 text-ui text-text-muted">
             {emptyCopy}
           </p>

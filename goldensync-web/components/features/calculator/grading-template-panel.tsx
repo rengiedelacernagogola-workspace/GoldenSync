@@ -18,12 +18,15 @@ import { toast } from "@/components/ui/toast";
 import { CoAssessmentTable } from "@/components/features/calculator/co-assessment-table";
 import { GradeEquivalentTable } from "@/components/features/calculator/grade-equivalent-table";
 import { GradeStatusTable } from "@/components/features/calculator/grade-status-table";
+import { PageLoader } from "@/components/ui/peg-top-loader";
+import { postActivity } from "@/lib/api/activity";
 import { ApiClientError } from "@/lib/api/client";
 import {
   ensureSubjectGradingTemplate,
   fetchSubjectDetail,
   patchSubject,
 } from "@/lib/api/subjects";
+import { preserveCalculatorScoresOnTemplate } from "@/lib/domain/calculator-scores-storage";
 import {
   cloneGradingTemplate,
   DEFAULT_GRADING_TEMPLATE,
@@ -54,6 +57,8 @@ export function GradingTemplatePanel({
   const [saving, setSaving] = React.useState(false);
   const [saved, setSaved] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  /** Raw Subject.grading so Save Template keeps calculatorScores. */
+  const [gradingRaw, setGradingRaw] = React.useState<unknown>(null);
 
   // HOW: Save enabled only when serialized doc differs from loaded baseline.
   const dirty =
@@ -81,6 +86,7 @@ export function GradingTemplatePanel({
         try {
           const detail = await fetchSubjectDetail(subjectId);
           if (cancelled) return;
+          setGradingRaw(detail.grading);
           const storedParsed = tryParseGradingTemplate(detail.grading);
           const next = await ensureSubjectGradingTemplate(
             subjectId,
@@ -148,10 +154,15 @@ export function GradingTemplatePanel({
     setError(null);
     setSaved(false);
     try {
-      const payload = serializeGradingTemplate(doc);
+      const payload = preserveCalculatorScoresOnTemplate(
+        serializeGradingTemplate(doc) as unknown as Record<string, unknown>,
+        gradingRaw,
+      );
       await patchSubject(subjectId, { grading: payload });
-      setDoc(payload);
-      setBaseline(JSON.stringify(payload));
+      setGradingRaw(payload);
+      const templateOnly = serializeGradingTemplate(doc);
+      setDoc(templateOnly);
+      setBaseline(JSON.stringify(templateOnly));
       setSaved(true);
       /* WHAT: Confirm grading template save with a floating glass toast. RISK: Low */
       toast.add({
@@ -159,6 +170,13 @@ export function GradingTemplatePanel({
         description: "Your updated grading breakdown is now active.",
         type: "success",
       });
+      void postActivity({
+        kind: "system",
+        title: "Grading system updated",
+        detail: "Grading template saved",
+        entity: "Subject",
+        entityId: subjectId,
+      }).catch(() => {});
     } catch (err) {
       const msg =
         err instanceof ApiClientError
@@ -221,7 +239,7 @@ export function GradingTemplatePanel({
       ) : null}
 
       {loading ? (
-        <p className="text-body-sm text-text-muted">Loading template…</p>
+        <PageLoader label="Loading template…" className="min-h-[12rem]" />
       ) : doc == null ? (
         <p className="text-body-sm text-text-muted">
           Could not load a grading template. Retry or use Reset to default.

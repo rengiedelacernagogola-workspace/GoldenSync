@@ -245,6 +245,8 @@ export interface DeleteConfirmDialogProps {
   title?: string;
   description?: React.ReactNode;
   confirmLabel?: string;
+  /** Label while busy (e.g. Archiving…). Defaults to Deleting… */
+  busyLabel?: string;
   cancelLabel?: string;
   busy?: boolean;
   size?: "default" | "sm";
@@ -255,7 +257,7 @@ export interface DeleteConfirmDialogProps {
 
 /**
  * WHAT: Standard floating glass delete confirmation dialog used across the entire GoldenSync app.
- * HOW: Focus starts on Cancel (initialFocus), Esc cancels, and Confirm shows "Deleting..." while disabled.
+ * HOW: Focus starts on Cancel (initialFocus), Esc cancels, and Confirm shows busyLabel while disabled.
  * SCREEN: Centered tinted glass modal without trash icon box by default, #ff8a8a title, #e4e6e8 text, Cancel + #c62828 Delete buttons.
  * RISK: Low — confirmation UI only.
  */
@@ -265,6 +267,7 @@ function DeleteConfirmDialog({
   title = "Delete this item?",
   description = "This action cannot be undone.",
   confirmLabel = "Delete",
+  busyLabel = "Deleting…",
   cancelLabel = "Cancel",
   busy = false,
   size = "default",
@@ -274,8 +277,12 @@ function DeleteConfirmDialog({
   const cancelRef = React.useRef<HTMLButtonElement>(null);
 
   const handleConfirm = async () => {
-    await onConfirm();
-    onOpenChange(false);
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } catch {
+      /* Caller shows error; keep dialog open while busy clears. */
+    }
   };
 
   return (
@@ -301,7 +308,7 @@ function DeleteConfirmDialog({
             disabled={busy}
             onClick={() => void handleConfirm()}
           >
-            {busy ? "Deleting..." : confirmLabel}
+            {busy ? busyLabel : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

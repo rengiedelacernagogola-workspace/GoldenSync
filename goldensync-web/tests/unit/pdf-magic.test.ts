@@ -29,3 +29,23 @@ test("pdfFailureCode maps size and magic failures", () => {
   const bad = new TextEncoder().encode("XXXXX");
   assert.equal(pdfFailureCode(bad, { maxBytes: 100 }), "PDF_INVALID");
 });
+
+test("pdfFailureCode maps scanned when extracted text is too short", () => {
+  const ok = new TextEncoder().encode("%PDF-1.7");
+  assert.equal(
+    pdfFailureCode(ok, {
+      maxBytes: 10_000,
+      minChars: 200,
+      extractedChars: 10,
+    }),
+    "PDF_SCANNED",
+  );
+  assert.equal(
+    pdfFailureCode(ok, {
+      maxBytes: 10_000,
+      minChars: 200,
+      extractedChars: 200,
+    }),
+    null,
+  );
+});

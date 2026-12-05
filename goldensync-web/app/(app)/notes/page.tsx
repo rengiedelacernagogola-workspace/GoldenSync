@@ -425,11 +425,7 @@ function NotesBody() {
 export default function NotesPage() {
   return (
     <React.Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-bg-base text-text-muted">
-          Loading notes…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading notes…" />}
     >
       <NotesBody />
     </React.Suspense>

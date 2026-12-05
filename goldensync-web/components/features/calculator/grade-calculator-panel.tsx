@@ -2,13 +2,13 @@
 
 // WHAT: Full live grade calculator — load template, edit scores, see results.
 // SCREEN: Subject → Scores / Grade Calculator tab (live or demo with `live` flag).
-// HOW: Fetches grading template → merge device-local scores → compute snapshot.
-// EDIT: Save Scores writes browser storage only; template save is GradingTemplatePanel.
+// HOW: Fetches grading → merge server calculatorScores (cache fallback) → snapshot.
+// EDIT: Live Save Scores patches Subject.grading.calculatorScores; demo stays localStorage.
 // RISK: Demo path uses DEFAULT_GRADING_TEMPLATE + storage id "seed" when no subjectId.
 
 /**
  * Live Grade Calculator — CO score cards + summary + passing dashboard.
- * FLOW: load/ensure grading template → hydrate local scores → Save Scores / Reset.
+ * FLOW: load/ensure grading template → hydrate server/cache scores → Save / Reset.
  */
 
 import { RotateCcw, Save } from "lucide-react";
@@ -22,15 +22,19 @@ import { CoScoreCard } from "@/components/features/calculator/co-score-card";
 import { GradeSummaryPanel } from "@/components/features/calculator/grade-summary-panel";
 import { SemesterEstimatedFinalBar } from "@/components/features/calculator/semester-estimated-final-bar";
 import { TargetGradePanel } from "@/components/features/calculator/target-grade-panel";
-import { ApiClientError } from "@/lib/api/client";
+import { PageLoader } from "@/components/ui/peg-top-loader";
 import {
-  ensureSubjectGradingTemplate,
-  fetchSubjectDetail,
-} from "@/lib/api/subjects";
+  usePatchSubjectGrading,
+  useSubjectDetail,
+} from "@/hooks/use-subject-detail";
+import { postActivity } from "@/lib/api/activity";
+import { ApiClientError } from "@/lib/api/client";
+import { ensureSubjectGradingTemplate } from "@/lib/api/subjects";
 import {
   clearCalculatorScores,
-  loadCalculatorScores,
+  mergeCalculatorScoresIntoGrading,
   mergeScoresOntoTemplate,
+  resolveCalculatorScores,
   saveCalculatorScores,
   templateTaskIds,
 } from "@/lib/domain/calculator-scores-storage";
@@ -43,6 +47,8 @@ import {
 import {
   cloneGradingTemplate,
   DEFAULT_GRADING_TEMPLATE,
+  serializeGradingTemplate,
+  tryParseGradingTemplate,
   type GradingTemplateDoc,
 } from "@/lib/domain/grading-template";
 
@@ -62,13 +68,14 @@ function storageSubjectId(subjectId: string | null): string {
 function applyTemplateScores(
   next: GradingTemplateDoc,
   storageId: string,
+  gradingRaw?: unknown,
 ): {
   yourScores: Record<string, string>;
   maxScores: Record<string, string>;
 } {
   const empty = emptyYourScores(next);
   const defaults = defaultMaxScores(next);
-  const saved = loadCalculatorScores(storageId);
+  const saved = resolveCalculatorScores(storageId, gradingRaw);
   return mergeScoresOntoTemplate(
     templateTaskIds(next),
     empty,
@@ -103,10 +110,16 @@ export function GradeCalculatorPanel({
           "seed",
         ).maxScores,
   );
-  const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [saveLabel, setSaveLabel] = React.useState("Save Scores");
+  /** Latest Subject.grading JSON so Save/Reset can merge calculatorScores. */
+  const [gradingRaw, setGradingRaw] = React.useState<unknown>(null);
   const saveResetTimer = React.useRef<number | null>(null);
+
+  const detailQuery = useSubjectDetail(subjectId, live && Boolean(subjectId));
+  const patchGrading = usePatchSubjectGrading(subjectId);
+  const saving = patchGrading.isPending;
+  const loading = live && Boolean(subjectId) && detailQuery.isLoading;
 
   React.useEffect(() => {
     return () => {
@@ -127,25 +140,37 @@ export function GradeCalculatorPanel({
         setYourScores(merged.yourScores);
         setMaxScores(merged.maxScores);
         setError(null);
-        setLoading(false);
       }, 0);
       return () => window.clearTimeout(handle);
     }
 
+    if (detailQuery.isError) {
+      setError(
+        detailQuery.error instanceof ApiClientError
+          ? detailQuery.error.message
+          : "Could not load grading structure.",
+      );
+      setTemplate(null);
+      setYourScores({});
+      setMaxScores({});
+      return;
+    }
+
+    if (!detailQuery.data) return;
+
     let cancelled = false;
-    setLoading(true);
+    const detail = detailQuery.data;
     const handle = window.setTimeout(() => {
       void (async () => {
         try {
-          const detail = await fetchSubjectDetail(subjectId);
-          if (cancelled) return;
-          const next = await ensureSubjectGradingTemplate(
-            subjectId,
-            detail.grading,
-          );
+          setGradingRaw(detail.grading);
+          const parsed = tryParseGradingTemplate(detail.grading);
+          const next =
+            parsed ??
+            (await ensureSubjectGradingTemplate(subjectId, detail.grading));
           if (cancelled) return;
           setTemplate(next);
-          const merged = applyTemplateScores(next, storageId);
+          const merged = applyTemplateScores(next, storageId, detail.grading);
           setYourScores(merged.yourScores);
           setMaxScores(merged.maxScores);
           setError(null);
@@ -159,8 +184,6 @@ export function GradeCalculatorPanel({
           setTemplate(null);
           setYourScores({});
           setMaxScores({});
-        } finally {
-          if (!cancelled) setLoading(false);
         }
       })();
     }, 0);
@@ -169,7 +192,7 @@ export function GradeCalculatorPanel({
       cancelled = true;
       window.clearTimeout(handle);
     };
-  }, [live, subjectId]);
+  }, [live, subjectId, detailQuery.data, detailQuery.isError, detailQuery.error]);
 
   // WHAT: Recompute all CO cards + summary whenever scores or template change.
   const snapshot = React.useMemo(
@@ -181,13 +204,44 @@ export function GradeCalculatorPanel({
   );
 
   function resetAll() {
-    if (!template) return;
+    if (!template || saving) return;
     const storageId = storageSubjectId(subjectId);
     clearCalculatorScores(storageId);
     setYourScores(emptyYourScores(template));
     setMaxScores(defaultMaxScores(template));
     setSaveLabel("Save Scores");
-    /* WHAT: Confirm calculator reset with a floating glass toast. RISK: Low */
+
+    if (live && subjectId) {
+      void (async () => {
+        try {
+          const base =
+            gradingRaw != null &&
+            typeof gradingRaw === "object" &&
+            !Array.isArray(gradingRaw)
+              ? gradingRaw
+              : serializeGradingTemplate(template);
+          const nextGrading = mergeCalculatorScoresIntoGrading(base, null);
+          await patchGrading.mutateAsync(nextGrading);
+          setGradingRaw(nextGrading);
+          toast.add({
+            title: "Scores reset",
+            description: "Calculator scores were cleared in your account.",
+            type: "info",
+          });
+        } catch (err) {
+          toast.add({
+            title: "Could not reset scores",
+            description:
+              err instanceof ApiClientError
+                ? err.message
+                : "Try again when you are online.",
+            type: "error",
+          });
+        }
+      })();
+      return;
+    }
+
     toast.add({
       title: "Scores reset",
       description: "All calculator scores on this device were cleared.",
@@ -196,25 +250,75 @@ export function GradeCalculatorPanel({
   }
 
   function handleSaveScores() {
-    if (!template) return;
+    if (!template || saving) return;
     const storageId = storageSubjectId(subjectId);
-    const ok = saveCalculatorScores(storageId, { yourScores, maxScores });
-    setSaveLabel(ok ? "Saved" : "Save failed");
-    /* WHAT: Confirm calculator save/failure with a floating glass toast. RISK: Low */
-    toast.add({
-      title: ok ? "Scores saved" : "Could not save scores",
-      description: ok
-        ? "Your calculator scores are saved on this device."
-        : "Check browser storage permissions and try again.",
-      type: ok ? "success" : "error",
-    });
-    if (saveResetTimer.current != null) {
-      window.clearTimeout(saveResetTimer.current);
+    // Cache locally so dashboard/offline still see last save immediately.
+    saveCalculatorScores(storageId, { yourScores, maxScores });
+
+    if (!live || !subjectId) {
+      setSaveLabel("Saved");
+      toast.add({
+        title: "Scores saved",
+        description: "Demo scores are saved on this device only.",
+        type: "success",
+      });
+      if (saveResetTimer.current != null) {
+        window.clearTimeout(saveResetTimer.current);
+      }
+      saveResetTimer.current = window.setTimeout(() => {
+        setSaveLabel("Save Scores");
+        saveResetTimer.current = null;
+      }, 2000);
+      return;
     }
-    saveResetTimer.current = window.setTimeout(() => {
-      setSaveLabel("Save Scores");
-      saveResetTimer.current = null;
-    }, 2000);
+
+    void (async () => {
+      try {
+        const base =
+          gradingRaw != null &&
+          typeof gradingRaw === "object" &&
+          !Array.isArray(gradingRaw)
+            ? gradingRaw
+            : serializeGradingTemplate(template);
+        const nextGrading = mergeCalculatorScoresIntoGrading(base, {
+          yourScores,
+          maxScores,
+        });
+        await patchGrading.mutateAsync(nextGrading);
+        setGradingRaw(nextGrading);
+        setSaveLabel("Saved");
+        toast.add({
+          title: "Scores saved",
+          description: "Your calculator scores are saved to your account.",
+          type: "success",
+        });
+        void postActivity({
+          kind: "system",
+          title: "Grade calculator used",
+          detail: "Scores saved",
+          entity: "Subject",
+          entityId: subjectId,
+        }).catch(() => {});
+      } catch (err) {
+        setSaveLabel("Save failed");
+        toast.add({
+          title: "Could not save scores",
+          description:
+            err instanceof ApiClientError
+              ? err.message
+              : "Check your connection and try again.",
+          type: "error",
+        });
+      } finally {
+        if (saveResetTimer.current != null) {
+          window.clearTimeout(saveResetTimer.current);
+        }
+        saveResetTimer.current = window.setTimeout(() => {
+          setSaveLabel("Save Scores");
+          saveResetTimer.current = null;
+        }, 2000);
+      }
+    })();
   }
 
   return (
@@ -225,7 +329,9 @@ export function GradeCalculatorPanel({
           <p className="text-body-sm text-text-secondary">Grade Calculator</p>
           <p className="text-caption text-text-muted">
             {template
-              ? "Live results from your CO assessment weights — Save Scores keeps them on this device"
+              ? live
+                ? "Live results from your CO assessment weights — Save Scores syncs to your account"
+                : "Live results from your CO assessment weights — Save Scores keeps them on this device"
               : "Save a Grading System template first to run the calculator"}
           </p>
         </div>
@@ -233,7 +339,7 @@ export function GradeCalculatorPanel({
           <Button
             variant="Ghost"
             size="md"
-            disabled={!template}
+            disabled={!template || saving}
             onClick={resetAll}
           >
             <RotateCcw className="size-3.5" aria-hidden />
@@ -242,7 +348,7 @@ export function GradeCalculatorPanel({
           <Button
             variant="Secondary"
             size="md"
-            disabled={!template}
+            disabled={!template || saving}
             onClick={handleSaveScores}
           >
             <Save className="size-3.5" aria-hidden />
@@ -258,7 +364,7 @@ export function GradeCalculatorPanel({
       ) : null}
 
       {loading ? (
-        <p className="text-body-sm text-text-muted">Loading calculator…</p>
+        <PageLoader label="Loading calculator…" className="min-h-[12rem]" />
       ) : !template || !snapshot ? (
         <p className="text-body-sm text-text-muted">
           No grading template on this subject yet. Open the Grading System tab

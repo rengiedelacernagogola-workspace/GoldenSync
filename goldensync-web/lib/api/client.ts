@@ -68,7 +68,10 @@ async function parseJson<T>(res: Response): Promise<T> {
 type RequestOpts = {
   method?: string;
   body?: unknown;
+  /** Generate a fresh Idempotency-Key (creates). */
   idempotent?: boolean;
+  /** Stable key for offline replay (wins over idempotent). */
+  idempotencyKey?: string;
   signal?: AbortSignal;
 };
 
@@ -83,7 +86,9 @@ export async function apiFetch<T>(
   if (opts.body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
-  if (opts.idempotent) {
+  if (opts.idempotencyKey) {
+    headers["Idempotency-Key"] = opts.idempotencyKey;
+  } else if (opts.idempotent) {
     headers["Idempotency-Key"] = newIdempotencyKey();
   }
 

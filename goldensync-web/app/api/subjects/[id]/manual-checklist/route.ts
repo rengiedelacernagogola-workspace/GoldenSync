@@ -5,6 +5,7 @@
  */
 
 import { unauthenticated, withApi } from "@/lib/http";
+import { runIdempotent } from "@/lib/http/idempotency";
 import {
   createManualChecklistItem,
   listManualChecklist,
@@ -20,7 +21,7 @@ export const GET = withApi(
   },
 );
 
-// WHAT: POST — add one manual checklist line.
+// WHAT: POST — add one manual checklist line (Idempotency-Key for offline replay).
 export const POST = withApi(
   {
     auth: "required",
@@ -29,6 +30,14 @@ export const POST = withApi(
   },
   async (ctx) => {
     if (!ctx.userId) throw unauthenticated();
-    return createManualChecklistItem(ctx.userId, ctx.params.id, ctx.body);
+    return runIdempotent({
+      userId: ctx.userId,
+      request: ctx.request,
+      requestId: ctx.requestId,
+      route: `POST /api/subjects/${ctx.params.id}/manual-checklist`,
+      body: ctx.body,
+      execute: () =>
+        createManualChecklistItem(ctx.userId!, ctx.params.id, ctx.body),
+    });
   },
 );

@@ -232,7 +232,7 @@ export function Sidebar({
           size="md"
           aria-label={toggleLabel}
           className={cn(
-            "gs-float-btn border-sidebar-border bg-sidebar-accent text-sidebar-foreground hover:border-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-foreground",
+            "gs-float-btn gs-sidebar-action border-white/12 bg-white/8 text-sidebar-foreground/90",
             collapsed
               ? "relative"
               : "absolute top-1/2 right-0 -translate-y-1/2",

@@ -12,6 +12,7 @@ import "server-only";
  */
 
 import { db } from "@/lib/db";
+import { DEFAULT_STREAK_TIMEZONE } from "@/lib/domain/streak";
 import { notFound } from "@/lib/http/errors";
 
 /** Load the signed-in user's local row (must already be ensured). */
@@ -27,11 +28,22 @@ export async function getMe(userId: string) {
       "consentWithdrawnAt",
       "ageBand",
       "optionalUpdatesAt",
+      "timezone",
+      "currentStreak",
+      "longestStreak",
+      "lastActiveDate",
       "createdAt",
     )
     .first();
 
   if (!user) throw notFound();
+
+  const lastActiveDate =
+    user.lastActiveDate == null
+      ? null
+      : user.lastActiveDate instanceof Date
+        ? user.lastActiveDate.toISOString()
+        : String(user.lastActiveDate);
 
   return {
     id: user.id,
@@ -43,6 +55,10 @@ export async function getMe(userId: string) {
     consentWithdrawnAt: user.consentWithdrawnAt,
     ageBand: user.ageBand,
     optionalUpdatesAt: user.optionalUpdatesAt,
+    timezone: user.timezone || DEFAULT_STREAK_TIMEZONE,
+    currentStreak: user.currentStreak,
+    longestStreak: user.longestStreak,
+    lastActiveDate,
     createdAt: user.createdAt,
   };
 }

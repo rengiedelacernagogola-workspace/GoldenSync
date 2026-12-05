@@ -19,6 +19,8 @@ const dueDateInput = z.union([
 ]);
 
 export const createManualChecklistSchema = z.object({
+  /** Optional client UUID so offline creates / replays keep the same row id. */
+  id: z.string().uuid().optional(),
   title: z
     .string()
     .trim()

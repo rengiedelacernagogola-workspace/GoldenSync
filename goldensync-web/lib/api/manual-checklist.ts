@@ -30,11 +30,22 @@ export function fetchManualChecklist(subjectId: string) {
 /** POST /api/subjects/:id/manual-checklist */
 export function createManualChecklistItem(
   subjectId: string,
-  body: { title: string; detail?: string; dueDate?: string | null },
+  body: {
+    id?: string;
+    title: string;
+    detail?: string;
+    dueDate?: string | null;
+  },
+  opts?: { idempotencyKey?: string },
 ) {
   return apiFetch<ManualChecklistItemDto>(
     `/api/subjects/${subjectId}/manual-checklist`,
-    { method: "POST", body },
+    {
+      method: "POST",
+      body,
+      idempotent: !opts?.idempotencyKey,
+      idempotencyKey: opts?.idempotencyKey,
+    },
   );
 }
 

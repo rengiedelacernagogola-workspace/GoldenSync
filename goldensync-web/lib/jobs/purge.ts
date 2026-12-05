@@ -12,7 +12,10 @@ import "server-only";
 
 import { limits } from "@/lib/config/limits";
 import { db } from "@/lib/db";
-import { purgeOldActivities } from "@/lib/services/activity";
+import {
+  ACTIVITY_RETENTION_DAYS,
+  purgeOldActivities,
+} from "@/lib/services/activity";
 import { purgeSoftDeletedPlanNotes } from "@/lib/services/plan-notes";
 
 /**
@@ -105,7 +108,7 @@ export async function runPurgeJobs(): Promise<{
     ingestResults,
     archivedSubjects,
   ] = await Promise.all([
-    purgeOldActivities(90),
+    purgeOldActivities(ACTIVITY_RETENTION_DAYS),
     purgeIdempotencyKeys(24),
     purgeExpiredDrafts(),
     purgeSoftDeletedPlanNotes(),

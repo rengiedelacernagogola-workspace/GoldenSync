@@ -14,6 +14,7 @@ import { Suspense } from "react";
 import {
   AppShell,
   MobileDrawer,
+  PageLoader,
   ToastHost,
   type SidebarActiveId,
   type ToastItem,
@@ -351,11 +352,7 @@ function MyScheduleBody() {
 export default function MySchedulePage() {
   return (
     <Suspense
-      fallback={
-        <p className="p-space-6 text-body-sm text-text-muted">
-          Loading schedule…
-        </p>
-      }
+      fallback={<PageLoader fullScreen label="Loading schedule…" />}
     >
       <MyScheduleBody />
     </Suspense>

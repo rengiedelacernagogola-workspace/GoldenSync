@@ -75,6 +75,9 @@ export async function ensureUser(input: EnsureUserInput): Promise<LocalUser> {
     clerkUserId: input.clerkUserId,
     email: input.email,
     name: input.name ?? null,
+    timezone: "Asia/Manila",
+    currentStreak: 0,
+    longestStreak: 0,
   });
 
   return {

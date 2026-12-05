@@ -1,18 +1,18 @@
 "use client";
 
 // WHAT: Shared live account data — profile, semesters, subjects — for signed-in pages.
-// HOW: Clerk session → parallel fetch /api/me + /api/semesters → pick active semester → fetch subjects → React context.
+// HOW: Clerk session → TanStack Query (/api/me + /api/semesters + subjects) → React context.
 // SCREEN: Invisible; powers subject switcher, semester picker, and Proto badge counts.
-// EDIT: Semester preference order (override, previous, localStorage, first) lives in useLiveDataState effect.
-// KEEP: requestOwnerRef — ignores stale fetches when user switches semester quickly. RISK: High — data layer for whole app shell.
+// EDIT: Semester preference order (override, previous, localStorage, first) in the pick effect.
+// KEEP: Same LiveDataState API for consumers. RISK: High — data layer for whole app shell.
 
 /**
  * Sync Proto UI flags from live APIs when Clerk session is active.
- * FLOW: signed-in → GET /api/me + /api/semesters → subjects → setHasSemester / setSubjectCount.
  * Shared via LiveDataProvider so switcher + pages share one subject list.
  */
 
 import { useAuth } from "@clerk/nextjs";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 
 import { ApiClientError } from "@/lib/api/client";
@@ -26,7 +26,18 @@ import {
   activeSemesterStorageKey,
   isSemesterPast,
 } from "@/lib/domain/semester-year";
+import {
+  clearOfflineOnSignOut,
+  getOfflineCache,
+  putOfflineCache,
+} from "@/lib/offline/cache";
+import { queryKeys } from "@/lib/query/keys";
 import { useProtoActions } from "@/state";
+
+const ACCOUNT_CACHE_KEY = "gs:account";
+function subjectsCacheKey(semesterId: string) {
+  return `gs:subjects:${semesterId}`;
+}
 
 // WHAT: One semester row as the UI needs it (dates + label + year level).
 export type LiveSemester = {
@@ -42,7 +53,15 @@ export type LiveSemester = {
 export type LiveDataState = {
   ready: boolean;
   signedIn: boolean;
-  me: { id: string; email: string; name: string | null } | null;
+  me: {
+    id: string;
+    email: string;
+    name: string | null;
+    timezone: string;
+    currentStreak: number;
+    longestStreak: number;
+    lastActiveDate: string | null;
+  } | null;
   semesters: LiveSemester[];
   /** Active semester used for subject list / create. */
   activeSemesterId: string | null;
@@ -59,8 +78,6 @@ export type LiveDataState = {
 // WHAT: React context slot; null means hook used outside provider.
 export const LiveDataContext = React.createContext<LiveDataState | null>(null);
 
-// WHAT: Read last-selected semester id from browser localStorage (per Clerk user).
-// HOW: Returns null if storage blocked (private mode / quota).
 function readStoredSemesterId(userId: string): string | null {
   try {
     return window.localStorage.getItem(activeSemesterStorageKey(userId));
@@ -69,7 +86,6 @@ function readStoredSemesterId(userId: string): string | null {
   }
 }
 
-// WHAT: Remember active semester for next visit. RISK: Low — UX preference only.
 function writeStoredSemesterId(userId: string, semesterId: string) {
   try {
     window.localStorage.setItem(activeSemesterStorageKey(userId), semesterId);
@@ -78,189 +94,239 @@ function writeStoredSemesterId(userId: string, semesterId: string) {
   }
 }
 
+function mapSemesters(
+  list: Awaited<ReturnType<typeof fetchSemesters>>,
+): LiveSemester[] {
+  return list.map((s) => ({
+    id: s.id,
+    label: s.label,
+    yearLevel: typeof s.yearLevel === "number" ? s.yearLevel : 1,
+    startDate: s.startDate,
+    endDate: s.endDate,
+    skippedWeeks: Array.isArray(s.skippedWeeks) ? s.skippedWeeks : [],
+  }));
+}
+
 /** Internal state hook used by LiveDataProvider. */
-// WHAT: Core loader — runs when auth or refresh tick changes. HOW: Bumps requestOwnerRef to cancel outdated work.
 export function useLiveDataState(): LiveDataState {
   const { isLoaded, isSignedIn } = useAuth();
+  const queryClient = useQueryClient();
   const { setSessionActive, setHasSemester, setSubjectCount } =
     useProtoActions();
-  const [ready, setReady] = React.useState(false);
-  const [me, setMe] = React.useState<LiveDataState["me"]>(null);
-  const [semesters, setSemesters] = React.useState<LiveSemester[]>([]);
+
   const [activeSemesterId, setActiveSemesterId] = React.useState<string | null>(
     null,
   );
-  const [subjects, setSubjects] = React.useState<SubjectDto[]>([]);
-  const [error, setError] = React.useState<string | null>(null);
-  const [tick, setTick] = React.useState(0);
   const activeSemesterIdRef = React.useRef<string | null>(null);
-  /** Explicit semester to prefer on next refresh (beats current valid ref). */
   const preferSemesterIdRef = React.useRef<string | null>(null);
-  /** Monotonic owner for in-flight subject loads (selection / refresh / sign-out). */
-  const requestOwnerRef = React.useRef(0);
+  const lastLocalUserIdRef = React.useRef<string | null>(null);
+  const [selecting, setSelecting] = React.useState(false);
 
   React.useEffect(() => {
     activeSemesterIdRef.current = activeSemesterId;
   }, [activeSemesterId]);
 
-  React.useEffect(() => {
-    if (!isLoaded) return;
+  const signedIn = Boolean(isLoaded && isSignedIn);
 
-    let cancelled = false;
-    const owner = ++requestOwnerRef.current;
-    const handle = window.setTimeout(() => {
-      void (async () => {
-        // WHAT: Signed out — clear live state and mark ready so demo/seed UI can show.
-        if (!isSignedIn) {
-          if (cancelled || owner !== requestOwnerRef.current) return;
-          setMe(null);
-          setSemesters([]);
-          setActiveSemesterId(null);
-          setSubjects([]);
-          setSubjectCount(0);
-          setReady(true);
-          setError(null);
-          return;
+  const accountQuery = useQuery({
+    queryKey: queryKeys.account,
+    enabled: signedIn,
+    queryFn: async () => {
+      try {
+        const [profile, list] = await Promise.all([
+          fetchMe(),
+          fetchSemesters(),
+        ]);
+        const payload = { profile, list };
+        lastLocalUserIdRef.current = profile.id;
+        await putOfflineCache(profile.id, ACCOUNT_CACHE_KEY, payload);
+        return payload;
+      } catch (err) {
+        // Offline fallback only for the last known local user (never cross-account).
+        const uid = lastLocalUserIdRef.current;
+        if (uid) {
+          const cached = await getOfflineCache<{
+            profile: Awaited<ReturnType<typeof fetchMe>>;
+            list: Awaited<ReturnType<typeof fetchSemesters>>;
+          }>(uid, ACCOUNT_CACHE_KEY);
+          if (cached) return cached;
         }
-        try {
-          const [profile, list] = await Promise.all([
-            fetchMe(),
-            fetchSemesters(),
-          ]);
-          if (cancelled || owner !== requestOwnerRef.current) return;
-          setMe({
-            id: profile.id,
-            email: profile.email,
-            name: profile.name,
-          });
-          const mapped: LiveSemester[] = list.map((s) => ({
-            id: s.id,
-            label: s.label,
-            yearLevel: typeof s.yearLevel === "number" ? s.yearLevel : 1,
-            startDate: s.startDate,
-            endDate: s.endDate,
-            skippedWeeks: Array.isArray(s.skippedWeeks) ? s.skippedWeeks : [],
-          }));
-          setSemesters(mapped);
-          setSessionActive(true);
-          setHasSemester(mapped.length > 0);
+        throw err;
+      }
+    },
+  });
 
-          const override = preferSemesterIdRef.current;
-          preferSemesterIdRef.current = null;
-          const stored = readStoredSemesterId(profile.id);
-          const previousId = activeSemesterIdRef.current;
-          const preferred =
-            (override && mapped.some((s) => s.id === override)
-              ? override
-              : null) ??
-            (previousId && mapped.some((s) => s.id === previousId)
-              ? previousId
-              : null) ??
-            (stored && mapped.some((s) => s.id === stored) ? stored : null) ??
-            mapped[0]?.id ??
-            null;
-
-          /* Switching semester: clear stale subjects before publishing selection. */
-          if (preferred !== previousId) {
-            setSubjects([]);
-            setSubjectCount(0);
-            setReady(false);
-          }
-          setActiveSemesterId(preferred);
-          if (preferred) {
-            writeStoredSemesterId(profile.id, preferred);
-          } else {
-            try {
-              window.localStorage.removeItem(
-                activeSemesterStorageKey(profile.id),
-              );
-            } catch {
-              /* ignore */
-            }
-          }
-
-          if (!preferred) {
-            setSubjects([]);
-            setSubjectCount(0);
-          } else {
-            const subjectList = await fetchSubjects(preferred);
-            if (cancelled || owner !== requestOwnerRef.current) return;
-            setSubjects(subjectList);
-            setSubjectCount(subjectList.length);
-          }
-          setError(null);
-        } catch (err) {
-          if (cancelled || owner !== requestOwnerRef.current) return;
-          setMe(null);
-          setSemesters([]);
-          setActiveSemesterId(null);
-          setSubjects([]);
-          setHasSemester(false);
-          setSubjectCount(0);
-          setError(
-            err instanceof ApiClientError
-              ? err.message
-              : "Could not load account data.",
+  const subjectsQuery = useQuery({
+    queryKey: queryKeys.subjects(activeSemesterId ?? "none"),
+    enabled: signedIn && Boolean(activeSemesterId),
+    queryFn: async () => {
+      const semesterId = activeSemesterId!;
+      try {
+        const list = await fetchSubjects(semesterId);
+        const uid = accountQuery.data?.profile.id;
+        if (uid) {
+          await putOfflineCache(uid, subjectsCacheKey(semesterId), list);
+        }
+        return list;
+      } catch (err) {
+        const uid = accountQuery.data?.profile.id;
+        if (uid) {
+          const cached = await getOfflineCache<SubjectDto[]>(
+            uid,
+            subjectsCacheKey(semesterId),
           );
-        } finally {
-          if (!cancelled && owner === requestOwnerRef.current) setReady(true);
+          if (cached) return cached;
         }
-      })();
-    }, 0);
+        throw err;
+      }
+    },
+  });
 
-    return () => {
-      cancelled = true;
-      window.clearTimeout(handle);
-    };
+  // Clear React Query + read cache on sign-out; keep pending queue for reconnect flush.
+  React.useEffect(() => {
+    if (!isLoaded || isSignedIn) return;
+    const lastUserId = lastLocalUserIdRef.current;
+    setActiveSemesterId(null);
+    preferSemesterIdRef.current = null;
+    queryClient.removeQueries({ queryKey: queryKeys.root });
+    void clearOfflineOnSignOut(lastUserId);
+    setSessionActive(false);
+    setHasSemester(false);
+    setSubjectCount(0);
   }, [
     isLoaded,
     isSignedIn,
-    tick,
+    queryClient,
     setHasSemester,
     setSessionActive,
     setSubjectCount,
   ]);
 
-  // WHAT: Re-run load effect; optional preferSemesterId wins on next semester pick.
-  const refresh = React.useCallback((preferSemesterId?: string) => {
-    if (preferSemesterId) preferSemesterIdRef.current = preferSemesterId;
-    setTick((t) => t + 1);
-  }, []);
+  // Remember local user id whenever account data is present.
+  React.useEffect(() => {
+    if (accountQuery.data?.profile.id) {
+      lastLocalUserIdRef.current = accountQuery.data.profile.id;
+    }
+  }, [accountQuery.data]);
 
-  // WHAT: User picked another semester — show loading, fetch that semester's subjects. SCREEN: Subject switcher / semester UI.
+  // Pick active semester once account data arrives / refreshes.
+  React.useEffect(() => {
+    if (!accountQuery.data) return;
+    const { profile, list } = accountQuery.data;
+    const mapped = mapSemesters(list);
+    const override = preferSemesterIdRef.current;
+    preferSemesterIdRef.current = null;
+    const stored = readStoredSemesterId(profile.id);
+    const previousId = activeSemesterIdRef.current;
+    const preferred =
+      (override && mapped.some((s) => s.id === override) ? override : null) ??
+      (previousId && mapped.some((s) => s.id === previousId)
+        ? previousId
+        : null) ??
+      (stored && mapped.some((s) => s.id === stored) ? stored : null) ??
+      mapped[0]?.id ??
+      null;
+
+    setActiveSemesterId(preferred);
+    if (preferred) {
+      writeStoredSemesterId(profile.id, preferred);
+    } else {
+      try {
+        window.localStorage.removeItem(activeSemesterStorageKey(profile.id));
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [accountQuery.data]);
+
+  // Proto badge counts.
+  React.useEffect(() => {
+    if (!signedIn) return;
+    if (accountQuery.data) {
+      setSessionActive(true);
+      setHasSemester(accountQuery.data.list.length > 0);
+    }
+    if (subjectsQuery.data) {
+      setSubjectCount(subjectsQuery.data.length);
+    } else if (!activeSemesterId && accountQuery.isSuccess) {
+      setSubjectCount(0);
+    }
+  }, [
+    signedIn,
+    accountQuery.data,
+    accountQuery.isSuccess,
+    subjectsQuery.data,
+    activeSemesterId,
+    setHasSemester,
+    setSessionActive,
+    setSubjectCount,
+  ]);
+
+  const refresh = React.useCallback(
+    (preferSemesterId?: string) => {
+      if (preferSemesterId) preferSemesterIdRef.current = preferSemesterId;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account });
+      void queryClient.invalidateQueries({ queryKey: ["gs", "subjects"] });
+    },
+    [queryClient],
+  );
+
   const selectSemester = React.useCallback(
     async (semesterId: string) => {
-      const match = semesters.find((s) => s.id === semesterId);
-      if (!match) return;
+      const list = accountQuery.data?.list;
+      if (!list?.some((s) => s.id === semesterId)) return;
       if (activeSemesterIdRef.current === semesterId) return;
 
-      const owner = ++requestOwnerRef.current;
-      setReady(false);
+      setSelecting(true);
       setActiveSemesterId(semesterId);
-      setSubjects([]);
-      setSubjectCount(0);
-      if (me?.id) writeStoredSemesterId(me.id, semesterId);
+      const profileId = accountQuery.data?.profile.id;
+      if (profileId) writeStoredSemesterId(profileId, semesterId);
       try {
-        const subjectList = await fetchSubjects(semesterId);
-        if (owner !== requestOwnerRef.current) return;
-        setSubjects(subjectList);
-        setSubjectCount(subjectList.length);
-        setError(null);
-      } catch (err) {
-        if (owner !== requestOwnerRef.current) return;
-        setSubjects([]);
-        setSubjectCount(0);
-        setError(
-          err instanceof ApiClientError
-            ? err.message
-            : "Could not load subjects for that semester.",
-        );
+        await queryClient.fetchQuery({
+          queryKey: queryKeys.subjects(semesterId),
+          queryFn: () => fetchSubjects(semesterId),
+        });
       } finally {
-        if (owner === requestOwnerRef.current) setReady(true);
+        setSelecting(false);
       }
     },
-    [semesters, me?.id, setSubjectCount],
+    [accountQuery.data, queryClient],
   );
+
+  const me = accountQuery.data
+    ? {
+        id: accountQuery.data.profile.id,
+        email: accountQuery.data.profile.email,
+        name: accountQuery.data.profile.name,
+        timezone: accountQuery.data.profile.timezone ?? "Asia/Manila",
+        currentStreak: accountQuery.data.profile.currentStreak ?? 0,
+        longestStreak: accountQuery.data.profile.longestStreak ?? 0,
+        lastActiveDate: accountQuery.data.profile.lastActiveDate ?? null,
+      }
+    : null;
+  const semesters = accountQuery.data
+    ? mapSemesters(accountQuery.data.list)
+    : [];
+  const subjects = subjectsQuery.data ?? [];
+
+  const error =
+    accountQuery.error instanceof ApiClientError
+      ? accountQuery.error.message
+      : accountQuery.error
+        ? "Could not load account data."
+        : subjectsQuery.error instanceof ApiClientError
+          ? subjectsQuery.error.message
+          : subjectsQuery.error
+            ? "Could not load subjects for that semester."
+            : null;
+
+  const accountSettled =
+    !signedIn || accountQuery.isFetched || accountQuery.isError;
+  const subjectsSettled =
+    !signedIn ||
+    !activeSemesterId ||
+    subjectsQuery.isFetched ||
+    subjectsQuery.isError;
 
   const active = semesters.find((s) => s.id === activeSemesterId) ?? null;
   const isActiveSemesterPast = active
@@ -268,7 +334,7 @@ export function useLiveDataState(): LiveDataState {
     : false;
 
   return {
-    ready: ready && isLoaded,
+    ready: isLoaded && accountSettled && subjectsSettled && !selecting,
     signedIn: Boolean(isSignedIn),
     me,
     semesters,
@@ -285,7 +351,6 @@ export function useLiveDataState(): LiveDataState {
  * Hook — bridges Clerk auth to dashboard Proto counts / subject switcher.
  * Must be used under LiveDataProvider (app/(app) layout).
  */
-// WHAT: Public hook for pages — must sit under LiveDataProvider. HOW: Throws if context missing.
 export function useLiveData(): LiveDataState {
   const ctx = React.useContext(LiveDataContext);
   if (!ctx) {
@@ -295,7 +360,6 @@ export function useLiveData(): LiveDataState {
 }
 
 /** Resolve the active semester row from live data. */
-// WHAT: Helper — find full semester object for activeSemesterId (or null).
 export function getActiveSemester(
   live: Pick<LiveDataState, "semesters" | "activeSemesterId">,
 ): LiveSemester | null {
