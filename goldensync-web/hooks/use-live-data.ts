@@ -27,7 +27,7 @@ import {
   isSemesterPast,
 } from "@/lib/domain/semester-year";
 import {
-  clearAllOfflineData,
+  clearOfflineOnSignOut,
   getOfflineCache,
   putOfflineCache,
 } from "@/lib/offline/cache";
@@ -111,6 +111,7 @@ export function useLiveDataState(): LiveDataState {
   );
   const activeSemesterIdRef = React.useRef<string | null>(null);
   const preferSemesterIdRef = React.useRef<string | null>(null);
+  const lastLocalUserIdRef = React.useRef<string | null>(null);
   const [selecting, setSelecting] = React.useState(false);
 
   React.useEffect(() => {
@@ -129,19 +130,18 @@ export function useLiveDataState(): LiveDataState {
           fetchSemesters(),
         ]);
         const payload = { profile, list };
+        lastLocalUserIdRef.current = profile.id;
         await putOfflineCache(profile.id, ACCOUNT_CACHE_KEY, payload);
         return payload;
       } catch (err) {
-        // Offline fallback: last account snapshot (any userId on this key).
-        const db = await import("@/lib/offline/db").then((m) =>
-          m.getOfflineDb(),
-        );
-        const row = db ? await db.cache.get(ACCOUNT_CACHE_KEY) : null;
-        if (row?.data) {
-          return row.data as {
+        // Offline fallback only for the last known local user (never cross-account).
+        const uid = lastLocalUserIdRef.current;
+        if (uid) {
+          const cached = await getOfflineCache<{
             profile: Awaited<ReturnType<typeof fetchMe>>;
             list: Awaited<ReturnType<typeof fetchSemesters>>;
-          };
+          }>(uid, ACCOUNT_CACHE_KEY);
+          if (cached) return cached;
         }
         throw err;
       }
@@ -174,13 +174,14 @@ export function useLiveDataState(): LiveDataState {
     },
   });
 
-  // Clear React Query + Dexie when signed out so a shared device sees nothing.
+  // Clear React Query + read cache on sign-out; keep pending queue for reconnect flush.
   React.useEffect(() => {
     if (!isLoaded || isSignedIn) return;
+    const lastUserId = lastLocalUserIdRef.current;
     setActiveSemesterId(null);
     preferSemesterIdRef.current = null;
     queryClient.removeQueries({ queryKey: queryKeys.root });
-    void clearAllOfflineData();
+    void clearOfflineOnSignOut(lastUserId);
     setSessionActive(false);
     setHasSemester(false);
     setSubjectCount(0);
@@ -192,6 +193,13 @@ export function useLiveDataState(): LiveDataState {
     setSessionActive,
     setSubjectCount,
   ]);
+
+  // Remember local user id whenever account data is present.
+  React.useEffect(() => {
+    if (accountQuery.data?.profile.id) {
+      lastLocalUserIdRef.current = accountQuery.data.profile.id;
+    }
+  }, [accountQuery.data]);
 
   // Pick active semester once account data arrives / refreshes.
   React.useEffect(() => {

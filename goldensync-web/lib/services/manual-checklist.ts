@@ -196,7 +196,7 @@ export async function updateManualChecklistItem(
   return mapItem(updated);
 }
 
-/** Soft-delete a manual checklist item. */
+/** Soft-delete a manual checklist item (idempotent if already deleted — offline replay safe). */
 export async function deleteManualChecklistItem(
   userId: string,
   subjectId: string,
@@ -207,7 +207,8 @@ export async function deleteManualChecklistItem(
     id: itemId,
     subjectId,
   }).first();
-  if (!existing || existing.deletedAt != null) throw notFound();
+  if (!existing) throw notFound();
+  if (existing.deletedAt != null) return;
   await db.orm.public.ManualChecklistItem.where({ id: itemId }).update({
     deletedAt: new Date(),
   });

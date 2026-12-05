@@ -17,7 +17,10 @@ export function toEpochMs(value: unknown): number | null {
   return null;
 }
 
-/** True when any of the row's life-cycle timestamps is strictly after sinceMs. */
+/**
+ * True when any life-cycle timestamp is at/after sinceMs.
+ * Inclusive so a row updated in the same ms as the previous serverTime cursor is not skipped.
+ */
 export function touchedAfter(
   row: {
     createdAt?: unknown;
@@ -33,7 +36,8 @@ export function touchedAfter(
     toEpochMs(row.archivedAt),
     toEpochMs(row.createdAt),
   ];
-  return stamps.some((t) => t != null && t > sinceMs);
+  if (sinceMs <= 0) return stamps.some((t) => t != null);
+  return stamps.some((t) => t != null && t >= sinceMs);
 }
 
 /** Count whether a sync payload has any rows (for client invalidate). */

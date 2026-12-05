@@ -23,9 +23,13 @@ describe("toEpochMs", () => {
 describe("touchedAfter", () => {
   const since = Date.parse("2026-12-05T10:00:00.000Z");
 
-  it("detects updatedAt after since", () => {
+  it("detects updatedAt at or after since (inclusive cursor)", () => {
     assert.equal(
       touchedAfter({ updatedAt: "2026-12-05T11:00:00.000Z" }, since),
+      true,
+    );
+    assert.equal(
+      touchedAfter({ updatedAt: "2026-12-05T10:00:00.000Z" }, since),
       true,
     );
     assert.equal(

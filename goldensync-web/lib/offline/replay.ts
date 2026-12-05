@@ -67,28 +67,44 @@ export type ReplayResult = {
   lastError: string | null;
 };
 
+const replayLocks = new Map<string, Promise<ReplayResult>>();
+
 /** Replay all pending rows for a user; stop on first hard failure so order stays safe. */
 export async function replayPendingMutations(
   userId: string,
 ): Promise<ReplayResult> {
-  const rows = await listPendingMutations(userId);
-  let ok = 0;
-  let failed = 0;
-  let lastError: string | null = null;
+  const existing = replayLocks.get(userId);
+  if (existing) return existing;
 
-  for (const row of rows) {
-    try {
-      await replayOne(row);
-      await removePendingMutation(row.id);
-      ok += 1;
-    } catch (err) {
-      failed += 1;
-      lastError =
-        err instanceof Error ? err.message : "Sync failed for a queued change.";
-      await markPendingMutationError(row.id, lastError);
-      break;
+  const run = (async (): Promise<ReplayResult> => {
+    const rows = await listPendingMutations(userId);
+    let ok = 0;
+    let failed = 0;
+    let lastError: string | null = null;
+
+    for (const row of rows) {
+      try {
+        await replayOne(row);
+        await removePendingMutation(row.id);
+        ok += 1;
+      } catch (err) {
+        failed += 1;
+        lastError =
+          err instanceof Error
+            ? err.message
+            : "Sync failed for a queued change.";
+        await markPendingMutationError(row.id, lastError);
+        break;
+      }
     }
-  }
 
-  return { ok, failed, lastError };
+    return { ok, failed, lastError };
+  })();
+
+  replayLocks.set(userId, run);
+  try {
+    return await run;
+  } finally {
+    replayLocks.delete(userId);
+  }
 }

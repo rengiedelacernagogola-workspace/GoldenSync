@@ -8,7 +8,7 @@ import { useAuth } from "@clerk/nextjs";
 import * as React from "react";
 
 import { useLiveData } from "@/hooks/use-live-data";
-import { clearAllOfflineData } from "@/lib/offline/cache";
+import { clearOfflineOnSignOut } from "@/lib/offline/cache";
 import {
   countPendingMutations,
   isBrowserOnline,
@@ -62,12 +62,17 @@ export function SyncStatusProvider({
   const { isSignedIn, isLoaded } = useAuth();
   const live = useLiveData();
   const localUserId = live.me?.id ?? null;
+  const lastUserIdRef = React.useRef<string | null>(null);
   const [online, setOnline] = React.useState(true);
   const [syncing, setSyncing] = React.useState(false);
   const [pending, setPending] = React.useState(0);
   const [failed, setFailed] = React.useState(false);
   const [lastError, setLastError] = React.useState<string | null>(null);
   const replayingRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (localUserId) lastUserIdRef.current = localUserId;
+  }, [localUserId]);
 
   const refreshPending = React.useCallback(() => {
     const uid = localUserId;
@@ -124,7 +129,8 @@ export function SyncStatusProvider({
   React.useEffect(() => {
     if (!isLoaded) return;
     if (!isSignedIn) {
-      void clearAllOfflineData();
+      // Keep pending for last user; wipe read cache so the next person sees nothing.
+      void clearOfflineOnSignOut(lastUserIdRef.current);
       setPending(0);
       setFailed(false);
       setLastError(null);
@@ -132,6 +138,7 @@ export function SyncStatusProvider({
     }
     if (!localUserId) return;
     refreshPending();
+    // Replay only — SyncFreshness owns online+delta ordering after flush.
     void runReplay();
   }, [isLoaded, isSignedIn, localUserId, refreshPending, runReplay]);
 

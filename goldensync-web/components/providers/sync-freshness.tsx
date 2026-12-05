@@ -1,7 +1,7 @@
 "use client";
 
-// WHAT: On focus / reconnect, pull /api/sync?since= and invalidate stale queries.
-// HOW: Cursor in sessionStorage; TanStack already refetchOnFocus — delta gates extra work.
+// WHAT: On focus / reconnect, replay offline queue then pull /api/sync?since=.
+// HOW: Replay first (avoid overwriting queued edits); await invalidate before advancing cursor.
 // SCREEN: Invisible under (app) layout. RISK: Medium — cross-device freshness.
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,6 +16,8 @@ import {
   writeSyncCursor,
 } from "@/lib/offline/sync-cursor";
 import { isBrowserOnline } from "@/lib/offline/queue";
+import { replayPendingMutations } from "@/lib/offline/replay";
+import { notifyPendingChanged } from "@/lib/offline/sync-status";
 import { queryKeys } from "@/lib/query/keys";
 
 /** Pull delta and refresh React Query when another device changed data. */
@@ -29,12 +31,20 @@ export function SyncFreshness() {
     if (!userId || !isBrowserOnline() || runningRef.current) return;
     runningRef.current = true;
     try {
+      // Replay queued offline writes before delta invalidate can clobber optimistic UI.
+      const replay = await replayPendingMutations(userId);
+      notifyPendingChanged();
+      if (replay.ok > 0) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.root });
+      }
+
       const since = readSyncCursor(userId);
       const delta = await fetchSyncDelta(since);
-      writeSyncCursor(userId, delta.serverTime);
       if (syncDeltaHasChanges(delta)) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.root });
+        await queryClient.invalidateQueries({ queryKey: queryKeys.root });
       }
+      // Only advance cursor after invalidate settles so a failed pull can retry the same since.
+      writeSyncCursor(userId, delta.serverTime);
     } catch {
       /* offline / soft-lock — TanStack reconnect refetch still applies */
     } finally {
@@ -50,6 +60,7 @@ export function SyncFreshness() {
     void pull();
 
     function onFocus() {
+      if (document.visibilityState === "hidden") return;
       void pull();
     }
     function onOnline() {

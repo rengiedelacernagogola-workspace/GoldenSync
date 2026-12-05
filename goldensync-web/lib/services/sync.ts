@@ -58,7 +58,6 @@ export async function getSyncDeltaForUser(
   userId: string,
   sinceRaw: string | null,
 ): Promise<SyncDeltaDto> {
-  const serverTime = new Date().toISOString();
   const sinceMs = toEpochMs(sinceRaw) ?? 0;
   const since =
     sinceMs > 0 ? new Date(sinceMs).toISOString() : new Date(0).toISOString();
@@ -169,6 +168,9 @@ export async function getSyncDeltaForUser(
       }
     }
   }
+
+  // Stamp after reads so concurrent writes during the query are not clipped by an early cursor.
+  const serverTime = new Date().toISOString();
 
   return {
     serverTime,

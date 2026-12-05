@@ -33,6 +33,14 @@ export async function getOfflineCache<T>(
   return row.data as T;
 }
 
+/** Drop cached reads for one user (keep pending queue so reconnect can still flush). */
+export async function clearOfflineCacheForUser(userId: string): Promise<void> {
+  const db = getOfflineDb();
+  if (!db || !userId) return;
+  await db.cache.where("userId").equals(userId).delete();
+  clearSyncCursor(userId);
+}
+
 /** Drop all offline cache + queue rows for one user (logout / account switch). */
 export async function clearOfflineForUser(userId: string): Promise<void> {
   const db = getOfflineDb();
@@ -44,7 +52,27 @@ export async function clearOfflineForUser(userId: string): Promise<void> {
   clearSyncCursor(userId);
 }
 
-/** Wipe entire offline DB (shared device hard clear). */
+/**
+ * On sign-out: wipe read cache for privacy; keep pending until next login can replay.
+ * Drop other users' rows so a shared device never shows their snapshots.
+ */
+export async function clearOfflineOnSignOut(
+  lastUserId: string | null,
+): Promise<void> {
+  const db = getOfflineDb();
+  if (!db) return;
+  if (lastUserId) {
+    await clearOfflineCacheForUser(lastUserId);
+    // Keep this user's pending mutations; delete everyone else's.
+    await db.pending.where("userId").notEqual(lastUserId).delete();
+    await db.cache.where("userId").notEqual(lastUserId).delete();
+    return;
+  }
+  await db.cache.clear();
+  clearSyncCursor();
+}
+
+/** Wipe entire offline DB (shared device hard clear / different account). */
 export async function clearAllOfflineData(): Promise<void> {
   const db = getOfflineDb();
   if (!db) return;
