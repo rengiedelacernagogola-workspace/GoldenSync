@@ -11,7 +11,7 @@
  * and legacy GE "Lesson N" rows.
  */
 
-import { limits } from "@/lib/config/limits";
+import { limits } from "../config/limits.ts";
 
 export type ExtractedPlanWeek = {
   weekNumber: number;
