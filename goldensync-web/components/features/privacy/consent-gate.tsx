@@ -40,7 +40,7 @@ const AGE_OPTIONS = [
 export function ConsentGate({ children }: { children: React.ReactNode }) {
   return (
     <React.Suspense
-      fallback={<PageLoader label="Checking privacy settings…" />}
+      fallback={<PageLoader fullScreen label="Checking privacy settings…" />}
     >
       <ConsentGateInner>{children}</ConsentGateInner>
     </React.Suspense>
@@ -151,7 +151,7 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
         {children}
       </div>
       {loading ? (
-        <PageLoader label="Checking privacy settings…" />
+        <PageLoader fullScreen label="Checking privacy settings…" />
       ) : status === null && error ? (
         <div className="flex min-h-[40dvh] flex-col items-center justify-center gap-space-4 px-space-4">
           <p className="text-body-sm text-danger" role="alert">

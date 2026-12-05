@@ -166,11 +166,7 @@ function GradingSystemBody() {
 export default function GradingSystemPage() {
   return (
     <React.Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-bg-base text-text-muted">
-          Loading grading system…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading grading system…" />}
     >
       <GradingSystemBody />
     </React.Suspense>

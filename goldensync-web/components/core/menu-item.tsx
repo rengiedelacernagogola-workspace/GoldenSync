@@ -1,17 +1,18 @@
 "use client";
 
-// WHAT: One clickable row inside Menu — default, hover, active, disabled looks.
-// SCREEN: Notification actions, semester list entries, context menus.
-// HOW: button element with focus ring inset per DEC-028.
-// KEEP: Use inside Menu for consistent hit area and focus style.
-// EDIT: Row height and state colors here.
+// WHAT: One clickable row inside Menu — outlined choice, centered label, green check when selected.
+// SCREEN: Notification actions, overflow menus, any Menu list.
+// HOW: button element; selection shows status-success check (same as Select wheel).
+// KEEP: Use inside Menu for consistent hit area.
+// EDIT: Row height and state colors here / globals .gs-choice-row.
 // RISK: Low
 
 /**
  * MenuItem — one row in Menu / Popover lists (Figma `26:166`, UI-032).
- * Default|Hover|Active|Disabled. Focus uses inset border-focus (DEC-028).
+ * Matches system choice-wheel design on desktop + phone.
  */
 
+import { Check } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -47,12 +48,12 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
         disabled={disabled}
         data-slot="gs-menu-item"
         data-selected={selected ? "true" : undefined}
+        aria-selected={selected || undefined}
         className={cn(
-          "gs-float-btn relative flex w-full min-h-9 items-center gap-space-1.5 rounded-[12px] bg-white/[0.06] px-space-3 py-2",
-          "text-left text-ui outline-none",
-          "hover:bg-surface-glass focus-visible:border-2 focus-visible:border-border-focus",
-          selected && "!border-brand-gold/55 bg-accent-glass-bg text-text-primary",
-          !selected && !destructive && "text-text-secondary",
+          "gs-choice-row relative flex w-full min-h-9 items-center justify-center gap-space-1.5 rounded-[12px] px-8 py-2",
+          "text-center text-ui outline-none",
+          selected && "text-text-primary",
+          !selected && !destructive && "text-text-secondary/85",
           destructive && "text-status-error",
           disabled && "pointer-events-none opacity-40",
           className,
@@ -64,7 +65,14 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
             {icon}
           </span>
         ) : null}
-        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className="min-w-0 flex-1 truncate text-center">{label}</span>
+        {selected ? (
+          <Check
+            aria-hidden
+            className="pointer-events-none absolute right-2 size-4 text-status-success"
+            strokeWidth={3}
+          />
+        ) : null}
       </button>
     );
   },

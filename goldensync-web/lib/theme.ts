@@ -1,8 +1,10 @@
 // WHAT: Light/dark theme — toggles class on <html> and saves choice in localStorage (key gs-theme).
-// SCREEN: User sees colors change app-wide. EDIT: getStoredTheme default (currently dark). RISK: Low.
+// SCREEN: Swaps page ambient background only; floating .gs-glass / glass-* cards stay the same.
+// EDIT: getStoredTheme default (currently dark). RISK: Low.
 
 /**
  * Theme — light | dark on <html class="dark">, persisted in localStorage.
+ * Background-only: floating cards use theme-invariant glass tokens.
  */
 
 export type ThemeMode = "light" | "dark";

@@ -1,14 +1,14 @@
 "use client";
 
 // WHAT: Form to create a semester (label, year level, start/end dates).
-// SCREEN: Anchored panel under semester switcher — not a centered modal.
+// SCREEN: Centered compact floating modal over a blurred dimmed backdrop.
 // HOW: Validates dates locally, then POST createSemester when signed in.
-// EDIT: FieldHints stay local; Compact+float comes from core FormField/Input.
-// KEEP: Date stacking in narrow panel.
+// EDIT: Keep card ≤ ~22.5rem so the short form stays compact on desktop.
+// KEEP: Date fields side-by-side from sm up.
 
 /**
- * SemesterCreatePanel — New semester form (anchored under SemesterSwitcher).
- * FLOW: SemesterPicker → New semester… → panel under trigger · conflict check.
+ * SemesterCreatePanel — New semester form (centered floating modal).
+ * FLOW: SemesterPicker → New semester… → blurred overlay + compact card.
  */
 
 import * as React from "react";
@@ -69,7 +69,7 @@ function defaultEndDate(): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** New semester form panel — no centered modal; parent anchors position. */
+/** New semester form — centered compact floating modal with blurred backdrop. */
 export function SemesterCreatePanel({
   open = false,
   onClose,
@@ -186,7 +186,7 @@ export function SemesterCreatePanel({
   return createPortal(
     <div
       data-slot="gs-semester-create-panel"
-      className="gs-overlay-backdrop fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto p-3 sm:p-4"
+      className="gs-overlay-backdrop fixed inset-0 z-[120] flex min-h-dvh items-center justify-center overflow-y-auto overscroll-contain px-3 py-4 sm:px-6 sm:py-6 bg-[color-mix(in_srgb,var(--bg-base)_55%,transparent)] [backdrop-filter:blur(16px)_saturate(140%)] [-webkit-backdrop-filter:blur(16px)_saturate(140%)] max-[767px]:[backdrop-filter:blur(14px)_saturate(140%)] max-[767px]:[-webkit-backdrop-filter:blur(14px)_saturate(140%)]"
       onClick={(e) => {
         if (e.target === e.currentTarget && !saving) onClose?.();
       }}
@@ -194,10 +194,19 @@ export function SemesterCreatePanel({
       <Modal
         title="New semester"
         description="Set your semester label, year level, and dates."
+        variant="Desktop"
         onClose={() => {
           if (!saving) onClose?.();
         }}
-        className={cn("max-w-md", className)}
+        className={cn(
+          /* WHAT: Compact floating card on every viewport — gutters on phone, never full-bleed sheet. */
+          "my-auto shrink-0 !rounded-[24px]",
+          "!w-[min(calc(100vw-1.5rem),22.5rem)] !max-w-[min(calc(100vw-1.5rem),22.5rem)]",
+          "shadow-[0_28px_80px_rgba(0,0,0,0.55)]",
+          /* WHAT: Keep glass blur on the card even under the mobile no-blur glass rule. */
+          "![backdrop-filter:blur(22px)_saturate(160%)] ![-webkit-backdrop-filter:blur(22px)_saturate(160%)]",
+          className,
+        )}
         footer={
           <>
             <Button
@@ -280,12 +289,12 @@ export function SemesterCreatePanel({
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             <FormField
               label="Start date"
               required
               hasHelper={false}
-              className="[&_[data-slot=gs-input]]:min-w-0 [&_[data-slot=gs-input]]:pr-1"
+              className="min-w-0 [&_[data-slot=gs-input]]:min-w-0 [&_[data-slot=gs-input]]:pr-1"
               inputProps={{
                 type: "date",
                 disabled: semLocks.disabled.startDate,
@@ -298,7 +307,7 @@ export function SemesterCreatePanel({
               label="End date"
               required
               hasHelper={false}
-              className="[&_[data-slot=gs-input]]:min-w-0 [&_[data-slot=gs-input]]:pr-1"
+              className="min-w-0 [&_[data-slot=gs-input]]:min-w-0 [&_[data-slot=gs-input]]:pr-1"
               inputProps={{
                 type: "date",
                 disabled: semLocks.disabled.endDate,

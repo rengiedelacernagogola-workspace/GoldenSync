@@ -11,8 +11,6 @@ import "server-only";
  * Semester write use-cases (architecture Phase 1).
  */
 
-import { and } from "@prisma/orm-postgres/orm-client";
-
 import { limits } from "@/lib/config/limits";
 import { db } from "@/lib/db";
 import {
@@ -33,13 +31,19 @@ import type {
 
 export { listSemestersForUser, getSemesterForUser };
 
-/** Create a semester for the signed-in user (max 30). */
+/** Active (non-archived) semesters for limits + overlap checks. */
+async function listActiveSemesterRows(userId: string) {
+  const existing = await db.orm.public.Semester.where({ userId }).all();
+  return existing.filter((row) => row.archivedAt == null);
+}
+
+/** Create a semester for the signed-in user (max 30 active). */
 export async function createSemester(
   userId: string,
   input: CreateSemesterInput,
 ): Promise<SemesterDto> {
-  const existing = await db.orm.public.Semester.where({ userId }).all();
-  if (existing.length >= limits.MAX_SEMESTERS_PER_USER) {
+  const active = await listActiveSemesterRows(userId);
+  if (active.length >= limits.MAX_SEMESTERS_PER_USER) {
     throw new AppError(
       "LIMIT_REACHED",
       `You can have at most ${limits.MAX_SEMESTERS_PER_USER} semesters.`,
@@ -61,7 +65,7 @@ export async function createSemester(
     );
   }
 
-  const conflict = findConflictingSemester(start, end, existing);
+  const conflict = findConflictingSemester(start, end, active);
   if (conflict) {
     throw new AppError(
       "VALIDATION_FAILED",
@@ -93,6 +97,9 @@ export async function updateSemester(
     userId,
   }).first();
   if (!current) throw notFound();
+  if (current.archivedAt != null) {
+    throw new AppError("VALIDATION_FAILED", "Archived semesters cannot be edited.");
+  }
 
   const start = input.startDate
     ? parseSemesterDate(input.startDate)
@@ -113,7 +120,7 @@ export async function updateSemester(
     );
   }
 
-  const siblings = await db.orm.public.Semester.where({ userId }).all();
+  const siblings = await listActiveSemesterRows(userId);
   const conflict = findConflictingSemester(start, end, siblings, semesterId);
   if (conflict) {
     throw new AppError(
@@ -137,11 +144,10 @@ export async function updateSemester(
 }
 
 /**
- * WHAT: Delete one owned semester and semester-attributed activity rows.
- * HOW: Load subject ids → wipe ActivityEvent by entityId (semester + subjects)
- *      → delete Semester (FK cascades subjects and all subject children).
- * KEEP: Does not touch ScheduleClass, Draft, IngestJob (not semester-scoped).
- * RISK: High — irreversible academic data loss for that semester.
+ * WHAT: Soft-archive one owned semester into Account → Recently deleted (view-only).
+ * HOW: Set Semester.archivedAt and archive all of its subjects with the same timestamp.
+ * KEEP: Row stays in DB; active picker / create overlap ignore archivedAt IS NOT NULL.
+ * RISK: Medium — active semester id may still point here; caller must refresh/clear.
  */
 export async function deleteSemester(
   userId: string,
@@ -152,15 +158,25 @@ export async function deleteSemester(
     userId,
   }).first();
   if (!current) throw notFound();
+  if (current.archivedAt != null) {
+    throw new AppError("VALIDATION_FAILED", "Semester is already archived.");
+  }
+
+  const now = new Date();
+  await db.orm.public.Semester.where({ id: semesterId, userId }).update({
+    archivedAt: now,
+  });
 
   const subjects = await db.orm.public.Subject.where({
     semesterId,
   }).all();
-  const entityIds = [semesterId, ...subjects.map((s) => s.id)];
-
-  await db.orm.public.ActivityEvent.where((r) =>
-    and(r.userId.eq(userId), r.entityId.in(entityIds)),
-  ).deleteAll();
-
-  await db.orm.public.Semester.where({ id: semesterId, userId }).delete();
+  for (const subject of subjects) {
+    if (subject.archivedAt != null) continue;
+    await db.orm.public.Subject.where({ id: subject.id }).update({
+      archivedAt: now,
+    });
+  }
 }
+
+/** Alias — soft-archive (same as deleteSemester after soft-archive migration). */
+export const archiveSemester = deleteSemester;

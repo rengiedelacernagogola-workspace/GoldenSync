@@ -13,10 +13,24 @@ export type ArchivedSubjectDto = SubjectDto & {
   semesterLabel: string;
 };
 
+export type ArchivedSemesterDto = {
+  id: string;
+  label: string;
+  yearLevel: number;
+  yearLevelName: string;
+  archivedAt: string;
+};
+
 /** GET /api/me/archived-subjects */
 // WHAT: List soft-deleted subjects (with semester label) for Account history UI.
 export function fetchArchivedSubjects() {
   return apiFetch<ArchivedSubjectDto[]>("/api/me/archived-subjects");
+}
+
+/** GET /api/me/archived-semesters */
+// WHAT: Soft-archived semesters for Account → Recently deleted (view-only).
+export function fetchArchivedSemesters() {
+  return apiFetch<ArchivedSemesterDto[]>("/api/me/archived-semesters");
 }
 
 /** DELETE /api/me — wipe account after email confirmation. */

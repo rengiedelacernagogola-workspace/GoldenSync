@@ -8,6 +8,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { SoftLockGate } from "@/components/auth/soft-lock-gate";
 import { ProtoFab } from "@/components/dev/proto-fab";
+import { PwaBootstrap } from "@/components/pwa/pwa-bootstrap";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -38,26 +39,38 @@ const robotoMono = Roboto_Mono({
   display: "swap",
 });
 
-// WHAT: Browser tab title, description, and favicon (not the Next.js “N”). RISK: Low
+// WHAT: Browser tab title, description, favicon, and PWA install metadata. RISK: Low
 export const metadata: Metadata = {
   title: "GoldenSync",
   description: "Personal semester, subject, and grade tracker",
+  applicationName: "GoldenSync",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "GoldenSync",
+  },
+  formatDetection: { telephone: false },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "48x48" },
       { url: "/favicon.png", type: "image/png", sizes: "48x48" },
-      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/icons/icon-512.png", type: "image/png", sizes: "512x512" },
     ],
     shortcut: "/favicon.ico",
     apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }],
   },
 };
 
-// WHAT: Mobile screen scaling rules. HOW: Tells phones to use device width and allow notch-safe layout. KEEP: Usually leave as-is. RISK: Medium
+// WHAT: Mobile scaling + PWA theme color (brand emerald). RISK: Medium
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#003300" },
+    { media: "(prefers-color-scheme: light)", color: "#003300" },
+  ],
 };
 
 // WHAT: Tiny script that runs before paint to pick light vs dark theme. HOW: Reads gs-theme from localStorage and adds/removes class "dark" on <html>. RISK: Medium — wrong script causes flash or wrong theme.
@@ -98,6 +111,8 @@ export default function RootLayout({
           <TooltipProvider delay={250}>{children}</TooltipProvider>
           {/* WHAT: Global floating glass toast stack for major save/create/delete feedback across devices. RISK: Low */}
           <Toaster />
+          {/* WHAT: Persist storage after login + optional Install chip. RISK: Low */}
+          <PwaBootstrap />
           {/* WHAT: Developer-only floating button (prototype tools). SCREEN: Small FAB when enabled. */}
           <ProtoFab />
         </ClerkProvider>

@@ -75,9 +75,10 @@ export function EditScorePopover({
 
   return (
     <Popover
+      variant="surface"
       data-slot="gs-edit-score-popover"
       aria-label={`Edit score for ${activity}`}
-      className={cn("w-72 p-space-4", className)}
+      className={cn("w-72 !max-h-none overflow-visible p-space-4", className)}
     >
       <div className="flex flex-col gap-space-3">
         <div>

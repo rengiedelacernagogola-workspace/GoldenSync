@@ -38,7 +38,8 @@ export async function upsertScores(
   await requireOwnedSubject(userId, subjectId);
 
   const ids = input.items.map((i) => i.assessmentId);
-  const owned = await db.orm.public.Assessment.where({ subjectId }).all();
+  const owned = (await db.orm.public.Assessment.where({ subjectId }).all())
+    .filter((a) => a.deletedAt == null);
   const ownedIds = new Set(owned.map((a) => a.id));
   if (ids.some((id) => !ownedIds.has(id))) throw notFound();
 
@@ -51,22 +52,36 @@ export async function upsertScores(
         const existing = await tx.orm.public.Score.where({
           assessmentId: it.assessmentId,
         }).first();
-        if (existing) {
+        if (existing && existing.deletedAt == null) {
           throw new AppError("CONFLICT_VERSION", "Score already exists.", {
             assessmentId: it.assessmentId,
           });
         }
-        await tx.orm.public.Score.create({
-          assessmentId: it.assessmentId,
-          score: scoreStr,
-          max: maxStr,
-          version: 1,
-        });
+        if (existing && existing.deletedAt != null) {
+          // Revive soft-deleted score row (idempotent offline replay).
+          await tx.orm.public.Score.where({ id: existing.id }).update({
+            score: scoreStr,
+            max: maxStr,
+            version: 1,
+            deletedAt: null,
+          });
+        } else {
+          await tx.orm.public.Score.create({
+            assessmentId: it.assessmentId,
+            score: scoreStr,
+            max: maxStr,
+            version: 1,
+          });
+        }
       } else {
         const current = await tx.orm.public.Score.where({
           assessmentId: it.assessmentId,
         }).first();
-        if (!current || current.version !== it.version) {
+        if (
+          !current ||
+          current.deletedAt != null ||
+          current.version !== it.version
+        ) {
           throw new AppError("CONFLICT_VERSION", "Score version conflict.", {
             assessmentId: it.assessmentId,
           });
@@ -83,7 +98,7 @@ export async function upsertScores(
   const results: ScoreDto[] = [];
   for (const id of ids) {
     const row = await db.orm.public.Score.where({ assessmentId: id }).first();
-    if (!row) throw notFound();
+    if (!row || row.deletedAt != null) throw notFound();
     results.push({
       assessmentId: id,
       score: row.score == null ? null : String(row.score),

@@ -37,7 +37,14 @@ function formatRemaining(ms: number): string {
   return `${secs}s remaining`;
 }
 
-export function SignInResume({ children }: { children: React.ReactNode }) {
+export function SignInResume({
+  children,
+  footer = null,
+}: {
+  children: React.ReactNode;
+  /** Legal links — only shown with the sign-in UI, never during loading/redirect. */
+  footer?: React.ReactNode;
+}) {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
@@ -75,11 +82,15 @@ export function SignInResume({ children }: { children: React.ReactNode }) {
 
     const lockedAt = readSoftLockAtClient();
 
-    // WHAT: No soft lock — show normal SignIn (or leave alone if already signed in elsewhere).
+    // WHAT: No soft lock — if already signed in, hand off to dashboard loader; else show SignIn.
     if (lockedAt == null) {
       setShowContinue(false);
       setSignOutError(null);
       setReady(true);
+      if (isSignedIn) {
+        setSessionActive(true);
+        router.replace("/dashboard");
+      }
       return;
     }
 
@@ -118,7 +129,7 @@ export function SignInResume({ children }: { children: React.ReactNode }) {
 
     setShowContinue(false);
     setReady(true);
-  }, [graceMs, isLoaded, isSignedIn, signOut]);
+  }, [graceMs, isLoaded, isSignedIn, router, setSessionActive, signOut]);
 
   function handleContinue() {
     const lockedAt = readSoftLockAtClient();
@@ -156,7 +167,12 @@ export function SignInResume({ children }: { children: React.ReactNode }) {
   }
 
   if (!ready) {
-    return <PageLoader label="Checking session…" className="min-h-[260px]" />;
+    return <PageLoader fullScreen label="Checking session…" />;
+  }
+
+  // WHAT: After login / already signed in — hide legal footer; show only the loader until dashboard mounts.
+  if (isSignedIn && !showContinue) {
+    return <PageLoader fullScreen label="Signing you in…" />;
   }
 
   const email = user?.primaryEmailAddress?.emailAddress ?? null;
@@ -270,6 +286,7 @@ export function SignInResume({ children }: { children: React.ReactNode }) {
       ) : null}
       {/* WHAT: Clerk SignIn — used after hard logout (password + email OTP when MFA email is on). */}
       {!showContinue ? children : null}
+      {footer}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   AppShell,
   EmptyState,
   MobileDrawer,
+  PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
 import { appendixA } from "@/copy";
@@ -92,11 +93,7 @@ export function ModuleStub({ activeId, title, blurb }: ModuleStubProps) {
 export function ModuleStubPage(props: ModuleStubProps) {
   return (
     <React.Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-bg-base text-text-muted">
-          Loading…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading…" />}
     >
       <ModuleStub {...props} />
     </React.Suspense>

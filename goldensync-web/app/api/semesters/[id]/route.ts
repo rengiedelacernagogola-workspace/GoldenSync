@@ -1,7 +1,8 @@
-// WHAT: Update or delete one semester the user owns. RISK: High — deletes subjects under semester.
+// WHAT: Update or soft-archive one semester the user owns.
+// RISK: Medium — archive hides semester + subjects from active use (view-only in Account).
 
 /**
- * PATCH/DELETE /api/semesters/:id — update or delete owned semester.
+ * PATCH/DELETE /api/semesters/:id — update or soft-archive owned semester.
  */
 
 import { unauthenticated, withApi } from "@/lib/http";
@@ -20,7 +21,7 @@ export const PATCH = withApi(
   },
 );
 
-// WHAT: DELETE — remove semester and related data per service rules.
+// WHAT: DELETE — soft-archive semester + subjects into Account → Recently deleted (view-only).
 export const DELETE = withApi({ auth: "required", rateLimit: "write" }, async (ctx) => {
   if (!ctx.userId) throw unauthenticated();
   await deleteSemester(ctx.userId, ctx.params.id);

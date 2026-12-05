@@ -218,8 +218,9 @@ export function NotificationsMenu({
               }}
             >
               <Menu
+                variant="surface"
                 className={cn(
-                  "flex max-h-[min(70dvh,28rem)] w-full flex-col overflow-hidden",
+                  "flex max-h-[min(70dvh,28rem)] w-full flex-col overflow-hidden !max-h-[min(70dvh,28rem)]",
                 )}
                 role="menu"
                 aria-label="Notifications"

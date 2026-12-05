@@ -128,11 +128,7 @@ function Body() {
 export default function OutcomesPage() {
   return (
     <React.Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-bg-base text-text-muted">
-          Loading…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading outcomes…" />}
     >
       <Body />
     </React.Suspense>

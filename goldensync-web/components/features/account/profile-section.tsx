@@ -15,6 +15,7 @@ import { UserProfile, useUser } from "@clerk/nextjs";
 import * as React from "react";
 
 import { Button, Input } from "@/components/core";
+import { PageLoader } from "@/components/ui/peg-top-loader";
 import { birthdaySchema } from "@/lib/validation/account";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 
@@ -87,9 +88,7 @@ export function ProfileSection() {
   }
 
   if (!isLoaded) {
-    return (
-      <p className="text-body-sm text-text-muted">Loading profile…</p>
-    );
+    return <PageLoader label="Loading profile…" className="min-h-[10rem]" />;
   }
 
   if (!isSignedIn || !user) {

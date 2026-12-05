@@ -1,8 +1,21 @@
-// WHAT: Next.js build/runtime settings — redirects, standalone output, packages, Turbopack CSS.
+// WHAT: Next.js build/runtime settings — redirects, standalone output, packages, Serwist PWA.
 // EDIT: redirects() for old URL paths; env GOLDENSYNC_STANDALONE=1 for Docker trace layout.
 // KEEP: serverExternalPackages for pdf/canvas/prisma — build breaks if removed wrongly. RISK: High — deployment.
 
+import withSerwistInit from "@serwist/next";
 import type { NextConfig } from "next";
+
+const withSerwist = withSerwistInit({
+  swSrc: "app/sw.ts",
+  swDest: "public/sw.js",
+  // Dev HMR + SW fight; enable with SERWIST_DEV=1 if you need to test install locally.
+  disable:
+    process.env.NODE_ENV === "development" &&
+    process.env.SERWIST_DEV !== "1",
+  additionalPrecacheEntries: [
+    { url: "/~offline", revision: "gs-offline-1" },
+  ],
+});
 
 const nextConfig: NextConfig = {
   /**
@@ -129,4 +142,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSerwist(nextConfig);

@@ -1,14 +1,14 @@
 "use client";
 
-// WHAT: Sun/Moon button that toggles light vs dark site theme.
+// WHAT: Sun/Moon button that toggles light vs dark page background.
 // SCREEN: TopBar utilities row (same cluster as notifications).
 // HOW: Toggles html class + localStorage through @/lib/theme helpers.
 // KEEP: Uses core Button IconOnly — do not re-style as raw button.
-// EDIT: Icons only; theme tokens live in global CSS / lib/theme.
+// EDIT: Icons only; background tokens in globals.css; floating cards stay glass-invariant.
 // RISK: Low
 
 /**
- * ThemeToggle — IconOnly light/dark switcher for TopBar.
+ * ThemeToggle — IconOnly light/dark background switcher for TopBar.
  */
 
 import { Moon, Sun } from "lucide-react";

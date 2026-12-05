@@ -56,6 +56,8 @@ export async function listArchivedSubjectsForUser(
   const results: ArchivedSubjectDto[] = [];
 
   for (const semester of semesters) {
+    /* WHAT: Semester-archived subjects appear only under archived-semester rows (view-only). */
+    if (semester.archivedAt != null) continue;
     const rows = await db.orm.public.Subject.where({
       semesterId: semester.id,
     }).all();

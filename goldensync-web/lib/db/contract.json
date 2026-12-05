@@ -231,6 +231,26 @@
           },
           "Assessment": {
             "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -264,6 +284,16 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               }
             },
@@ -318,6 +348,12 @@
             },
             "storage": {
               "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "deletedAt": {
+                  "column": "deletedAt"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -332,6 +368,9 @@
                 },
                 "subjectId": {
                   "column": "subjectId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
                 }
               },
               "namespaceId": "public",
@@ -1437,6 +1476,16 @@
                   }
                 }
               },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "detail": {
                 "nullable": false,
                 "type": {
@@ -1522,6 +1571,9 @@
               "fields": {
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "deletedAt": {
+                  "column": "deletedAt"
                 },
                 "detail": {
                   "column": "detail"
@@ -2222,6 +2274,26 @@
                   "kind": "scalar"
                 }
               },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -2283,6 +2355,12 @@
               "fields": {
                 "assessmentId": {
                   "column": "assessmentId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "deletedAt": {
+                  "column": "deletedAt"
                 },
                 "id": {
                   "column": "id"
@@ -2403,6 +2481,16 @@
           },
           "Semester": {
             "fields": {
+              "archivedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -2514,6 +2602,9 @@
             },
             "storage": {
               "fields": {
+                "archivedAt": {
+                  "column": "archivedAt"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -3325,6 +3416,26 @@
             },
             "Assessment": {
               "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -3349,6 +3460,14 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "foreignKeys": [
@@ -3374,6 +3493,23 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "deletedAt"
+                  ],
+                  "name": "Assessment_deletedAt_idx_a39f721c",
+                  "prefix": "Assessment_deletedAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "subjectId",
+                    "deletedAt"
+                  ],
+                  "name": "Assessment_subjectId_deletedAt_idx_38f6506c",
+                  "prefix": "Assessment_subjectId_deletedAt_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "subjectId"
@@ -4438,6 +4574,14 @@
                     "precision": 3
                   }
                 },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "detail": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -4508,6 +4652,23 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "deletedAt"
+                  ],
+                  "name": "ManualChecklistItem_deletedAt_idx_a39f721c",
+                  "prefix": "ManualChecklistItem_deletedAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "subjectId",
+                    "deletedAt"
+                  ],
+                  "name": "ManualChecklistItem_subjectId_deletedAt_idx_38f6506c",
+                  "prefix": "ManualChecklistItem_subjectId_deletedAt_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "subjectId",
@@ -5123,6 +5284,26 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -5176,7 +5357,16 @@
                   }
                 }
               ],
-              "indexes": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "deletedAt"
+                  ],
+                  "name": "Score_deletedAt_idx_a39f721c",
+                  "prefix": "Score_deletedAt_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -5271,6 +5461,14 @@
             },
             "Semester": {
               "columns": {
+                "archivedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -5356,6 +5554,23 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "archivedAt"
+                  ],
+                  "name": "Semester_archivedAt_idx_5fc66e5b",
+                  "prefix": "Semester_archivedAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId",
+                    "archivedAt"
+                  ],
+                  "name": "Semester_userId_archivedAt_idx_7b90304b",
+                  "prefix": "Semester_userId_archivedAt_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "userId"
@@ -5682,10 +5897,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "fe0a8d435eac99defea0d6667722a1c02c65b2a2d5de929b4a2e952663b73ff3"
+    "storageHash": "451967d7412f2556b56856e3e2c2bf0a7813a53978d90cc5d123148fa2195fc2"
   },
   "execution": {
-    "executionHash": "47ce912e71ce74277ae3d8db48c06b12303f57595598a2fa40a814a1c8cc6156",
+    "executionHash": "8caa1f9775cfb3fbfbcaf7ad18b12382091164ddd198cb0f7138b9525b4f1a4b",
     "mutations": {
       "defaults": [
         {
@@ -5715,12 +5930,47 @@
         },
         {
           "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Assessment",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
             "id": "cuid2",
             "kind": "generator"
           },
           "ref": {
             "entry": "Assessment",
             "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Assessment",
+            "field": "updatedAt",
             "namespace": "public"
           }
         },
@@ -6205,6 +6455,20 @@
           "ref": {
             "entry": "ScheduleClass",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Score",
+            "field": "createdAt",
             "namespace": "public"
           }
         },

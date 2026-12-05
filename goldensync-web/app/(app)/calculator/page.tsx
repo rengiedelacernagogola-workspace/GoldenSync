@@ -170,11 +170,7 @@ function CalculatorBody() {
 export default function CalculatorPage() {
   return (
     <React.Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-bg-base text-text-muted">
-          Loading grade calculator…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading grade calculator…" />}
     >
       <CalculatorBody />
     </React.Suspense>

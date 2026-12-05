@@ -178,11 +178,7 @@ function FacultyBody() {
 export default function FacultyPage() {
   return (
     <React.Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-bg-base text-text-muted">
-          Loading…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading faculty…" />}
     >
       <FacultyBody />
     </React.Suspense>

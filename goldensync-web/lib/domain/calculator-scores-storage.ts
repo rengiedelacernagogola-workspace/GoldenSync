@@ -1,13 +1,12 @@
-// WHAT: Save/load grade calculator “your score” fields in the browser only.
-// HOW: JSON in localStorage key gs-calculator-scores:{subjectId}; “seed” for demo.
-// SCREEN: Grade Calculator tab — scores are not on server until other flows save them.
-// EDIT: Key prefix and payload shape (CalculatorScoresPayload).
-// KEEP: Returns null on server (SSR) — components must guard window.
-// RISK: Low for privacy (local only); Medium — lost if user clears storage.
+// WHAT: Grade calculator scores — Postgres via Subject.grading.calculatorScores; localStorage is cache/demo only.
+// HOW: extract/merge helpers for grading JSON; localStorage key gs-calculator-scores:{subjectId} for seed/offline cache.
+// SCREEN: Grade Calculator Save Scores; dashboard estimated grades.
+// EDIT: Payload shape + grading key name `calculatorScores`.
+// KEEP: Demo `seed` stays device-only. Live subjects prefer grading JSON (server SSOT).
+// RISK: Medium — template Save must preserve calculatorScores (see merge helpers).
 
 /**
- * On-device Grade Calculator scores — localStorage per subject.
- * Key: gs-calculator-scores:{subjectId} (use "seed" for demo).
+ * Calculator scores payload (server: Subject.grading.calculatorScores; cache: localStorage).
  */
 
 export type CalculatorScoresPayload = {
@@ -15,6 +14,85 @@ export type CalculatorScoresPayload = {
   maxScores: Record<string, string>;
   savedAt: string;
 };
+
+const GRADING_SCORES_KEY = "calculatorScores";
+
+/** Read scores embedded in Subject.grading JSON (null if missing). */
+export function extractCalculatorScoresFromGrading(
+  gradingRaw: unknown,
+): CalculatorScoresPayload | null {
+  if (gradingRaw == null || typeof gradingRaw !== "object" || Array.isArray(gradingRaw)) {
+    return null;
+  }
+  const raw = (gradingRaw as Record<string, unknown>)[GRADING_SCORES_KEY];
+  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const yourScores = asStringMap(obj.yourScores);
+  const maxScores = asStringMap(obj.maxScores);
+  if (!yourScores || !maxScores) return null;
+  const savedAt =
+    typeof obj.savedAt === "string" && obj.savedAt.trim()
+      ? obj.savedAt
+      : new Date().toISOString();
+  return { yourScores, maxScores, savedAt };
+}
+
+/**
+ * Attach or clear calculatorScores on a grading object without wiping the template.
+ * Pass scores=null to remove the key (Reset All on a live subject).
+ */
+export function mergeCalculatorScoresIntoGrading(
+  gradingRaw: unknown,
+  scores: {
+    yourScores: Record<string, string>;
+    maxScores: Record<string, string>;
+  } | null,
+): Record<string, unknown> {
+  const base: Record<string, unknown> =
+    gradingRaw != null &&
+    typeof gradingRaw === "object" &&
+    !Array.isArray(gradingRaw)
+      ? { ...(gradingRaw as Record<string, unknown>) }
+      : { version: 1 };
+  if (scores == null) {
+    delete base[GRADING_SCORES_KEY];
+    return base;
+  }
+  base[GRADING_SCORES_KEY] = {
+    yourScores: { ...scores.yourScores },
+    maxScores: { ...scores.maxScores },
+    savedAt: new Date().toISOString(),
+  } satisfies CalculatorScoresPayload;
+  return base;
+}
+
+/**
+ * Prefer server grading scores; fall back to localStorage cache (migration / offline).
+ * Demo subjectId "seed" is localStorage-only.
+ */
+export function resolveCalculatorScores(
+  subjectId: string,
+  gradingRaw: unknown,
+): CalculatorScoresPayload | null {
+  if (subjectId.trim() === "seed") return loadCalculatorScores(subjectId);
+  return (
+    extractCalculatorScoresFromGrading(gradingRaw) ??
+    loadCalculatorScores(subjectId)
+  );
+}
+
+/** Keep existing calculatorScores when saving a grading template doc. */
+export function preserveCalculatorScoresOnTemplate(
+  templatePayload: Record<string, unknown>,
+  gradingRaw: unknown,
+): Record<string, unknown> {
+  const existing = extractCalculatorScoresFromGrading(gradingRaw);
+  if (!existing) return { ...templatePayload };
+  return {
+    ...templatePayload,
+    [GRADING_SCORES_KEY]: existing,
+  };
+}
 
 function storageKey(subjectId: string): string {
   const id = subjectId.trim() || "seed";

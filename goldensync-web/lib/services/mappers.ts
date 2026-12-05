@@ -15,6 +15,7 @@ export type SemesterDto = {
   startDate: string;
   endDate: string;
   skippedWeeks: number[];
+  archivedAt: string | null;
   createdAt: string;
 };
 
@@ -119,6 +120,7 @@ export function mapSemester(row: {
   startDate: unknown;
   endDate: unknown;
   skippedWeeks: unknown;
+  archivedAt?: unknown;
   createdAt: unknown;
 }): SemesterDto {
   const yearLevel =
@@ -132,6 +134,7 @@ export function mapSemester(row: {
     startDate: toIso(row.startDate),
     endDate: toIso(row.endDate),
     skippedWeeks: parseSkippedWeeks(row.skippedWeeks),
+    archivedAt: row.archivedAt ? toIso(row.archivedAt) : null,
     createdAt: toIso(row.createdAt),
   };
 }

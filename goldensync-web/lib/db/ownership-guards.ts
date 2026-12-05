@@ -38,6 +38,8 @@ export async function requireOwnedAssessment(
     id: assessmentId,
   }).first();
   if (!assessment) throw notFound();
+  // Soft-deleted assessments are invisible (same as missing).
+  if (assessment.deletedAt != null) throw notFound();
   await requireOwnedSubject(userId, assessment.subjectId);
   return assessment;
 }

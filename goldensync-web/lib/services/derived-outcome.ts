@@ -55,7 +55,9 @@ export async function getDerivedOutcome(
     .filter((o) => String(o.kind) === "CO")
     .sort((a, b) => a.position - b.position);
 
-  const assessments = await db.orm.public.Assessment.where({ subjectId }).all();
+  const assessments = (
+    await db.orm.public.Assessment.where({ subjectId }).all()
+  ).filter((a) => a.deletedAt == null);
 
   const linksByOutcome = new Map<string, { score: number; max: number }[]>();
   for (const co of cos) linksByOutcome.set(co.id, []);
@@ -64,7 +66,9 @@ export async function getDerivedOutcome(
     const scoreRow = await db.orm.public.Score.where({
       assessmentId: assessment.id,
     }).first();
-    if (!scoreRow || scoreRow.score == null) continue;
+    if (!scoreRow || scoreRow.deletedAt != null || scoreRow.score == null) {
+      continue;
+    }
 
     const links = await db.orm.public.AssessmentOutcome.where({
       assessmentId: assessment.id,

@@ -15,6 +15,7 @@ export type SemesterDto = {
   startDate: string;
   endDate: string;
   skippedWeeks: number[];
+  archivedAt?: string | null;
   createdAt: string;
 };
 
@@ -58,12 +59,15 @@ export function createSemester(body: {
   });
 }
 
-/** DELETE /api/semesters/:id */
+/** DELETE /api/semesters/:id — soft-archive into Account → Recently deleted (view-only). */
 export function deleteSemester(id: string) {
   return apiFetch<{ ok: boolean }>(`/api/semesters/${id}`, {
     method: "DELETE",
   });
 }
+
+/** Alias for soft-archive (same endpoint as deleteSemester). */
+export const archiveSemester = deleteSemester;
 
 /** GET /api/semesters/:id/subjects */
 export function fetchSubjects(semesterId: string) {

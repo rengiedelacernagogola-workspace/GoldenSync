@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'fe0a8d435eac99defea0d6667722a1c02c65b2a2d5de929b4a2e952663b73ff3'>;
+  StorageHashBase<'451967d7412f2556b56856e3e2c2bf0a7813a53978d90cc5d123148fa2195fc2'>;
 export type ExecutionHash =
-  ExecutionHashBase<'47ce912e71ce74277ae3d8db48c06b12303f57595598a2fa40a814a1c8cc6156'>;
+  ExecutionHashBase<'8caa1f9775cfb3fbfbcaf7ad18b12382091164ddd198cb0f7138b9525b4f1a4b'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -384,11 +384,14 @@ export namespace Models {
     readonly [RelationKeys]?: 'user';
   };
   export type public_Assessment = {
+    createdAt: FieldOutputTypes['public']['Assessment']['createdAt'];
+    deletedAt: FieldOutputTypes['public']['Assessment']['deletedAt'];
     id: FieldOutputTypes['public']['Assessment']['id'];
     label: FieldOutputTypes['public']['Assessment']['label'];
     maxScore: FieldOutputTypes['public']['Assessment']['maxScore'];
     position: FieldOutputTypes['public']['Assessment']['position'];
     subjectId: FieldOutputTypes['public']['Assessment']['subjectId'];
+    updatedAt: FieldOutputTypes['public']['Assessment']['updatedAt'];
     outcomes: public_AssessmentOutcome[];
     score: public_Score | null;
     subject: public_Subject;
@@ -514,6 +517,7 @@ export namespace Models {
   };
   export type public_ManualChecklistItem = {
     createdAt: FieldOutputTypes['public']['ManualChecklistItem']['createdAt'];
+    deletedAt: FieldOutputTypes['public']['ManualChecklistItem']['deletedAt'];
     detail: FieldOutputTypes['public']['ManualChecklistItem']['detail'];
     done: FieldOutputTypes['public']['ManualChecklistItem']['done'];
     dueAt: FieldOutputTypes['public']['ManualChecklistItem']['dueAt'];
@@ -594,6 +598,8 @@ export namespace Models {
   };
   export type public_Score = {
     assessmentId: FieldOutputTypes['public']['Score']['assessmentId'];
+    createdAt: FieldOutputTypes['public']['Score']['createdAt'];
+    deletedAt: FieldOutputTypes['public']['Score']['deletedAt'];
     id: FieldOutputTypes['public']['Score']['id'];
     max: FieldOutputTypes['public']['Score']['max'];
     score: FieldOutputTypes['public']['Score']['score'];
@@ -614,6 +620,7 @@ export namespace Models {
     readonly [RelationKeys]?: never;
   };
   export type public_Semester = {
+    archivedAt: FieldOutputTypes['public']['Semester']['archivedAt'];
     createdAt: FieldOutputTypes['public']['Semester']['createdAt'];
     endDate: FieldOutputTypes['public']['Semester']['endDate'];
     id: FieldOutputTypes['public']['Semester']['id'];
@@ -845,6 +852,21 @@ type ContractBase = Omit<
             };
             readonly Assessment: {
               columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly deletedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -875,10 +897,29 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
+                {
+                  readonly name: 'Assessment_deletedAt_idx_a39f721c';
+                  readonly prefix: 'Assessment_deletedAt_idx';
+                  readonly columns: readonly ['deletedAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Assessment_subjectId_deletedAt_idx_38f6506c';
+                  readonly prefix: 'Assessment_subjectId_deletedAt_idx';
+                  readonly columns: readonly ['subjectId', 'deletedAt'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'Assessment_subjectId_idx_84df2a1d';
                   readonly prefix: 'Assessment_subjectId_idx';
@@ -1753,6 +1794,13 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly deletedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly detail: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1807,6 +1855,18 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
+                {
+                  readonly name: 'ManualChecklistItem_deletedAt_idx_a39f721c';
+                  readonly prefix: 'ManualChecklistItem_deletedAt_idx';
+                  readonly columns: readonly ['deletedAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ManualChecklistItem_subjectId_deletedAt_idx_38f6506c';
+                  readonly prefix: 'ManualChecklistItem_subjectId_deletedAt_idx';
+                  readonly columns: readonly ['subjectId', 'deletedAt'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'ManualChecklistItem_subjectId_dueAt_idx_c7af2c0a';
                   readonly prefix: 'ManualChecklistItem_subjectId_dueAt_idx';
@@ -2308,6 +2368,21 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly deletedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2342,7 +2417,14 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['assessmentId'] }];
-              indexes: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Score_deletedAt_idx_a39f721c';
+                  readonly prefix: 'Score_deletedAt_idx';
+                  readonly columns: readonly ['deletedAt'];
+                  readonly unique: false;
+                },
+              ];
               foreignKeys: readonly [
                 {
                   readonly source: {
@@ -2432,6 +2514,13 @@ type ContractBase = Omit<
             };
             readonly Semester: {
               columns: {
+                readonly archivedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -2495,6 +2584,18 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
+                {
+                  readonly name: 'Semester_archivedAt_idx_5fc66e5b';
+                  readonly prefix: 'Semester_archivedAt_idx';
+                  readonly columns: readonly ['archivedAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Semester_userId_archivedAt_idx_7b90304b';
+                  readonly prefix: 'Semester_userId_archivedAt_idx';
+                  readonly columns: readonly ['userId', 'archivedAt'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'Semester_userId_idx_a489d58a';
                   readonly prefix: 'Semester_userId_idx';
@@ -2942,6 +3043,22 @@ type ContractBase = Omit<
           };
           readonly Assessment: {
             readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2961,6 +3078,14 @@ type ContractBase = Omit<
               readonly subjectId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
             };
             readonly relations: {
@@ -3004,11 +3129,14 @@ type ContractBase = Omit<
               readonly table: 'Assessment';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
                 readonly id: { readonly column: 'id' };
                 readonly label: { readonly column: 'label' };
                 readonly maxScore: { readonly column: 'maxScore' };
                 readonly position: { readonly column: 'position' };
                 readonly subjectId: { readonly column: 'subjectId' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -3692,6 +3820,14 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly detail: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3752,6 +3888,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
                 readonly detail: { readonly column: 'detail' };
                 readonly done: { readonly column: 'done' };
                 readonly dueAt: { readonly column: 'dueAt' };
@@ -4186,6 +4323,22 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4230,6 +4383,8 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly assessmentId: { readonly column: 'assessmentId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
                 readonly id: { readonly column: 'id' };
                 readonly max: { readonly column: 'max' };
                 readonly score: { readonly column: 'score' };
@@ -4299,6 +4454,14 @@ type ContractBase = Omit<
           };
           readonly Semester: {
             readonly fields: {
+              readonly archivedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -4378,6 +4541,7 @@ type ContractBase = Omit<
               readonly table: 'Semester';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly archivedAt: { readonly column: 'archivedAt' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly endDate: { readonly column: 'endDate' };
                 readonly id: { readonly column: 'id' };
@@ -4842,10 +5006,39 @@ type ContractBase = Omit<
           };
         },
         {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Assessment';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
           readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'Assessment';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Assessment';
+            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },
@@ -5230,6 +5423,18 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'ScheduleClass';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Score';
+            readonly field: 'createdAt';
             readonly namespace: 'public';
           };
         },

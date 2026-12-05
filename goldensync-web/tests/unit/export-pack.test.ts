@@ -39,7 +39,7 @@ describe("buildExportCsvRows", () => {
 
     const csv = toCsv(["section", "key", "value", "extra"], rows);
     assert.match(csv, /meta/);
-    assert.match(csv, /calculator_scores/);
+    assert.match(csv, /excludes/);
     assert.match(csv, /ITE 14/);
   });
 
@@ -69,10 +69,11 @@ describe("buildExportCsvRows", () => {
 });
 
 describe("buildExportJsonPack", () => {
-  it("documents calculator score exclusion", () => {
+  it("documents calculator scores as included with grading", () => {
     const pack = buildExportJsonPack(emptySubject, [], "2026-11-29T00:00:00.000Z");
     assert.deepEqual(pack.meta.excludes, [...EXPORT_PACK_EXCLUDES]);
+    assert.ok(pack.meta.includes.includes("calculatorScores"));
     assert.equal(pack.notes.length, 0);
-    assert.match(pack.meta.note, /browser/i);
+    assert.match(pack.meta.note, /calculatorScores/i);
   });
 });

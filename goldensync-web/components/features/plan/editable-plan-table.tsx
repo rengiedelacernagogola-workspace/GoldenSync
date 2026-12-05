@@ -27,6 +27,7 @@ import { Table } from "@/components/core/table";
 import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
 import { FieldTooltip } from "@/components/ui/tooltip";
+import { postActivity } from "@/lib/api/activity";
 import { replacePlan } from "@/lib/api/subjects";
 import {
   computeEffectiveWeekStatus,
@@ -227,18 +228,19 @@ function StatusPicker({
           <ul
             ref={menuRef}
             role="listbox"
-            className="gs-glass gs-glass-overlay fixed z-[80] flex min-w-[9.5rem] flex-col gap-1.5 overflow-hidden rounded-[20px] p-space-2 shadow-[0_18px_48px_rgba(0,0,0,0.55)] ring-1 ring-white/15"
+            className="gs-glass gs-glass-overlay gs-choice-wheel gs-choice-wheel-list fixed z-[200] min-w-[9.5rem] rounded-[18px] ring-1 ring-white/15 bg-[color-mix(in_srgb,var(--bg-overlay)_78%,transparent)] ![backdrop-filter:blur(18px)_saturate(140%)] ![-webkit-backdrop-filter:blur(18px)_saturate(140%)] !shadow-none"
             style={{ top: menuPos.top, left: menuPos.left }}
           >
-            {TRACKER_STATUSES.map((s) => (
-              <li key={s} role="option" aria-selected={s === value}>
+            {TRACKER_STATUSES.map((s) => {
+              const selected = s === value;
+              return (
+              <li key={s} role="option" aria-selected={selected}>
                 <button
                   type="button"
+                  data-selected={selected ? "true" : undefined}
                   className={cn(
-                    "gs-float-btn flex w-full items-center gap-1.5 rounded-[12px] bg-white/[0.06] px-3 py-2 text-left text-ui font-medium leading-none",
-                    s === value
-                      ? "!border-brand-gold/55 bg-accent-glass-bg text-text-primary"
-                      : "text-text-secondary hover:bg-surface-glass hover:text-text-primary",
+                    "gs-choice-row relative flex w-full items-center justify-center gap-1.5 rounded-[12px] px-8 py-2 text-center text-ui font-medium leading-none",
+                    selected ? "text-text-primary" : "text-text-secondary/85",
                   )}
                   onClick={() => {
                     onChange(s);
@@ -247,9 +249,17 @@ function StatusPicker({
                 >
                   <StatusIndicator status={s} />
                   <span className="leading-none">{s}</span>
+                  {selected ? (
+                    <Check
+                      aria-hidden
+                      className="pointer-events-none absolute right-2 size-4 text-status-success"
+                      strokeWidth={3}
+                    />
+                  ) : null}
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>,
           document.body,
         )
@@ -567,6 +577,17 @@ export function EditablePlanTable({
         description: `${next.length} week row${next.length === 1 ? "" : "s"} updated.`,
         type: "success",
       });
+      const doneCount = next.filter((r) => r.status === "Done").length;
+      void postActivity({
+        kind: "system",
+        title: "Learning plan updated",
+        detail:
+          doneCount > 0
+            ? `${next.length} week${next.length === 1 ? "" : "s"} saved · ${doneCount} done`
+            : `${next.length} week${next.length === 1 ? "" : "s"} saved`,
+        entity: "Subject",
+        entityId: subjectId,
+      }).catch(() => {});
       onSaved?.();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not save plan.";
