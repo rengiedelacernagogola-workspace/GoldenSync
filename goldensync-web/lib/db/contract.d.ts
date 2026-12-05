@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'451967d7412f2556b56856e3e2c2bf0a7813a53978d90cc5d123148fa2195fc2'>;
+  StorageHashBase<'c8cbb4a5ba446f3fd39399f2765672053da8540c79086b8a593677ce57d5fa8a'>;
 export type ExecutionHash =
-  ExecutionHashBase<'8caa1f9775cfb3fbfbcaf7ad18b12382091164ddd198cb0f7138b9525b4f1a4b'>;
+  ExecutionHashBase<'24c401fdd470e02b6423487d61dd90d6dd44c97e2915c69e60bfc084f116e784'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -383,6 +383,17 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_ActivityLog = {
+    activityDate: FieldOutputTypes['public']['ActivityLog']['activityDate'];
+    createdAt: FieldOutputTypes['public']['ActivityLog']['createdAt'];
+    deletedAt: FieldOutputTypes['public']['ActivityLog']['deletedAt'];
+    id: FieldOutputTypes['public']['ActivityLog']['id'];
+    type: FieldOutputTypes['public']['ActivityLog']['type'];
+    updatedAt: FieldOutputTypes['public']['ActivityLog']['updatedAt'];
+    userId: FieldOutputTypes['public']['ActivityLog']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_Assessment = {
     createdAt: FieldOutputTypes['public']['Assessment']['createdAt'];
     deletedAt: FieldOutputTypes['public']['Assessment']['deletedAt'];
@@ -679,12 +690,17 @@ export namespace Models {
     consentNoticeVersion: FieldOutputTypes['public']['User']['consentNoticeVersion'];
     consentWithdrawnAt: FieldOutputTypes['public']['User']['consentWithdrawnAt'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
+    currentStreak: FieldOutputTypes['public']['User']['currentStreak'];
     email: FieldOutputTypes['public']['User']['email'];
     id: FieldOutputTypes['public']['User']['id'];
+    lastActiveDate: FieldOutputTypes['public']['User']['lastActiveDate'];
+    longestStreak: FieldOutputTypes['public']['User']['longestStreak'];
     name: FieldOutputTypes['public']['User']['name'];
     optionalUpdatesAt: FieldOutputTypes['public']['User']['optionalUpdatesAt'];
+    timezone: FieldOutputTypes['public']['User']['timezone'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     activities: public_ActivityEvent[];
+    activityLogs: public_ActivityLog[];
     attendanceEvents: public_AttendanceEvent[];
     attendanceRecords: public_AttendanceRecord[];
     consentRecords: public_ConsentRecord[];
@@ -695,6 +711,7 @@ export namespace Models {
     semesters: public_Semester[];
     readonly [RelationKeys]?:
       | 'activities'
+      | 'activityLogs'
       | 'attendanceEvents'
       | 'attendanceRecords'
       | 'consentRecords'
@@ -709,6 +726,7 @@ export namespace Models {
 export declare const models: {
   public: {
     ActivityEvent: Models.public_ActivityEvent;
+    ActivityLog: Models.public_ActivityLog;
     Assessment: Models.public_Assessment;
     AssessmentOutcome: Models.public_AssessmentOutcome;
     AttendanceEvent: Models.public_AttendanceEvent;
@@ -840,6 +858,87 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ActivityEvent';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ActivityLog: {
+              columns: {
+                readonly activityDate: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly deletedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly type: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['userId', 'activityDate'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'ActivityLog_deletedAt_idx_a39f721c';
+                  readonly prefix: 'ActivityLog_deletedAt_idx';
+                  readonly columns: readonly ['deletedAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ActivityLog_userId_idx_a489d58a';
+                  readonly prefix: 'ActivityLog_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ActivityLog';
                     readonly columns: readonly ['userId'];
                   };
                   readonly target: {
@@ -2818,6 +2917,12 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly currentStreak: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly email: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2827,6 +2932,19 @@ type ContractBase = Omit<
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly lastActiveDate: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly longestStreak: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
@@ -2841,6 +2959,12 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: true;
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly timezone: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -2899,6 +3023,10 @@ type ContractBase = Omit<
     readonly ActivityEvent: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ActivityEvent';
+    };
+    readonly ActivityLog: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ActivityLog';
     };
     readonly Assessment: {
       readonly namespace: 'public' & NamespaceId;
@@ -3037,6 +3165,78 @@ type ContractBase = Omit<
                 readonly kind: { readonly column: 'kind' };
                 readonly readAt: { readonly column: 'readAt' };
                 readonly title: { readonly column: 'title' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly ActivityLog: {
+            readonly fields: {
+              readonly activityDate: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly type: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ActivityLog';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly activityDate: { readonly column: 'activityDate' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
+                readonly id: { readonly column: 'id' };
+                readonly type: { readonly column: 'type' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
               };
             };
@@ -4800,6 +5000,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly currentStreak: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly email: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4807,6 +5011,18 @@ type ContractBase = Omit<
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lastActiveDate: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly longestStreak: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly name: {
                 readonly nullable: true;
@@ -4819,6 +5035,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
+              };
+              readonly timezone: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly updatedAt: {
                 readonly nullable: false;
@@ -4834,6 +5054,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'ActivityEvent';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly activityLogs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ActivityLog';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -4940,10 +5171,14 @@ type ContractBase = Omit<
                 readonly consentNoticeVersion: { readonly column: 'consentNoticeVersion' };
                 readonly consentWithdrawnAt: { readonly column: 'consentWithdrawnAt' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly currentStreak: { readonly column: 'currentStreak' };
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
+                readonly lastActiveDate: { readonly column: 'lastActiveDate' };
+                readonly longestStreak: { readonly column: 'longestStreak' };
                 readonly name: { readonly column: 'name' };
                 readonly optionalUpdatesAt: { readonly column: 'optionalUpdatesAt' };
+                readonly timezone: { readonly column: 'timezone' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
@@ -5002,6 +5237,43 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'ActivityEvent';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ActivityLog';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ActivityLog';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ActivityLog';
+            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },

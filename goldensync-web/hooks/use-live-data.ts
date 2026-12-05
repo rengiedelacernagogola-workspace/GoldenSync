@@ -53,7 +53,15 @@ export type LiveSemester = {
 export type LiveDataState = {
   ready: boolean;
   signedIn: boolean;
-  me: { id: string; email: string; name: string | null } | null;
+  me: {
+    id: string;
+    email: string;
+    name: string | null;
+    timezone: string;
+    currentStreak: number;
+    longestStreak: number;
+    lastActiveDate: string | null;
+  } | null;
   semesters: LiveSemester[];
   /** Active semester used for subject list / create. */
   activeSemesterId: string | null;
@@ -290,6 +298,10 @@ export function useLiveDataState(): LiveDataState {
         id: accountQuery.data.profile.id,
         email: accountQuery.data.profile.email,
         name: accountQuery.data.profile.name,
+        timezone: accountQuery.data.profile.timezone ?? "Asia/Manila",
+        currentStreak: accountQuery.data.profile.currentStreak ?? 0,
+        longestStreak: accountQuery.data.profile.longestStreak ?? 0,
+        lastActiveDate: accountQuery.data.profile.lastActiveDate ?? null,
       }
     : null;
   const semesters = accountQuery.data

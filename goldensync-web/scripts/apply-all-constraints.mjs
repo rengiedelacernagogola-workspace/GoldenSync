@@ -55,6 +55,8 @@ const files = [
   "2026-12-05-semester-archived-at.sql",
   // WHAT: Assessment/Score/ManualChecklistItem sync timestamps + soft-delete for PWA offline queue.
   "2026-12-05-sync-soft-delete-timestamps.sql",
+  // WHAT: User streak fields + ActivityLog (unique per user/day) for server SSOT streak.
+  "2026-12-05-user-streak-activity-log.sql",
 ];
 
 const client = new pg.Client({

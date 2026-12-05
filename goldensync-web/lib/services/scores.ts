@@ -15,6 +15,10 @@ import { maxScoreToDecimalString } from "@/lib/domain/units";
 import { db } from "@/lib/db";
 import { requireOwnedSubject } from "@/lib/db/ownership-guards";
 import { AppError, notFound } from "@/lib/http/errors";
+import {
+  parseClientActivityAt,
+  recordQualifyingActivity,
+} from "@/lib/services/streak";
 import type { BatchScoresInput } from "@/lib/validation/score";
 
 export type ScoreDto = {
@@ -106,5 +110,9 @@ export async function upsertScores(
       version: row.version,
     });
   }
+
+  const at = parseClientActivityAt(input.clientActivityAt) ?? new Date();
+  await recordQualifyingActivity(userId, "score", at);
+
   return results;
 }

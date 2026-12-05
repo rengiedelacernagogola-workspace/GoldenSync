@@ -112,6 +112,8 @@ export function usePatchSubjectGrading(subjectId: string | null) {
       if (_data === null && ctx?.previous) return;
       void queryClient.invalidateQueries({ queryKey: key });
       void queryClient.invalidateQueries({ queryKey: ["gs", "subjects"] });
+      // Streak advances on calculator score writes — refresh /api/me.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account });
     },
   });
 }

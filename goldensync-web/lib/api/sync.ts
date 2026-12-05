@@ -4,10 +4,18 @@
 
 import { apiFetch } from "@/lib/api/client";
 
+export type SyncStreakDto = {
+  timezone: string;
+  currentStreak: number;
+  longestStreak: number;
+  lastActiveDate: string | null;
+};
+
 /** Mirror of server SyncDeltaDto — keep loose so client never imports server-only. */
 export type SyncDeltaResponse = {
   serverTime: string;
   since: string;
+  streak: SyncStreakDto;
   changed: Record<string, unknown[]>;
   deleted: Record<string, string[]>;
 };

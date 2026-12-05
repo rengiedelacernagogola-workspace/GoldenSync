@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 
 import { SignUpCard } from "@/components/auth/sign-up-card";
+import { InstallBanner } from "@/components/install-banner";
 import { PageLoader } from "@/components/ui/peg-top-loader";
 import { LegalFooterLinks } from "@/components/legal/legal-footer-links";
 
@@ -22,6 +23,7 @@ export default function SignUpPage() {
           }
         >
           <div className="flex w-full max-w-md flex-col gap-space-4">
+            <InstallBanner />
             <SignUpCard />
             {/* Disclaimer removed on sign-up; Privacy / Terms links remain. */}
             <LegalFooterLinks showDisclaimer={false} />

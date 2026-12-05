@@ -1,37 +1,31 @@
 "use client";
 
-// WHAT: Study streak flame in the top bar (gold when live, grey when lost).
-// SCREEN: TopBar right cluster next to notifications bell.
-// HOW: First day after miss → grey; later day login → auto gold via syncStreakOnVisit.
-// KEEP: size-11 tile; day count only in title/aria.
-// EDIT: Flame motion in globals.css gs-flame-*; restart UX below.
-// RISK: Low
-
-/**
- * StreakBadge — flame only.
- * Miss a day → grey on next login; login again on a later day → auto gold.
- */
+// WHAT: Study streak flame — hover/tap shows day count; gold while consecutive contribution days hold.
+// HOW: Server SSOT via useLiveData; effectiveStreakDays (miss a day → 0 until next score save adds 1).
+// SCREEN: TopBar right cluster. KEEP: size-11 tile; count only in tooltip. RISK: Low
 
 import { Flame } from "lucide-react";
 import * as React from "react";
 
 import {
-  getStreakDays,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useLiveData } from "@/hooks/use-live-data";
+import {
+  DEFAULT_STREAK_TIMEZONE,
+  effectiveStreakDays,
   streakLabel,
-  syncStreakOnVisit,
-  touchStreak,
-} from "@/lib/streak";
+} from "@/lib/domain/streak";
 import { cn } from "@/lib/utils";
 
 export interface StreakBadgeProps {
   className?: string;
-  /** @deprecated Ignored — badge is icon-only (no day count). */
+  /** @deprecated Ignored — badge is icon-only (count in tooltip). */
   compactOnMobile?: boolean;
 }
 
-/**
- * WHAT: Filled flame — glowing gold + fire motion when live; grey when ended.
- */
 function StreakFlame({ active }: { active: boolean }) {
   return (
     <span
@@ -60,62 +54,63 @@ function StreakFlame({ active }: { active: boolean }) {
   );
 }
 
-/** Icon-only streak — grey after a miss; auto gold on a later login day. */
+/** Flame + tooltip count. +1 on score contribution that day; miss a day → resets on next save. */
 export function StreakBadge({ className }: StreakBadgeProps) {
-  const [days, setDays] = React.useState<number | null>(null);
+  const live = useLiveData();
+  const [open, setOpen] = React.useState(false);
 
-  React.useEffect(() => {
-    const handle = window.setTimeout(() => {
-      setDays(syncStreakOnVisit());
-    }, 0);
-    return () => window.clearTimeout(handle);
-  }, []);
-
-  React.useEffect(() => {
-    function onStorage(e: StorageEvent) {
-      if (e.key === "gs-study-streak") setDays(getStreakDays());
-    }
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
+  const days =
+    live.me == null
+      ? null
+      : effectiveStreakDays(
+          live.me.currentStreak,
+          live.me.lastActiveDate,
+          live.me.timezone || DEFAULT_STREAK_TIMEZONE,
+        );
   const active = (days ?? 0) > 0;
 
-  function restartStreak() {
-    if (active) return;
-    setDays(touchStreak());
-  }
+  const tip =
+    days == null
+      ? "Study streak"
+      : active
+        ? `${streakLabel(days)} streak`
+        : "0 days — save a score today to start again";
+
+  const aria =
+    days == null
+      ? "Study streak"
+      : active
+        ? `Study streak, ${streakLabel(days)} ongoing`
+        : "Streak ended. Save a score today to start again";
 
   return (
-    <button
-      type="button"
-      data-slot="gs-streak-badge"
-      data-streak={active ? "active" : "ended"}
-      title={
-        days == null
-          ? "Study streak"
-          : active
-            ? `${streakLabel(days)} streak`
-            : "Streak ended — comes back gold next login day"
-      }
-      aria-label={
-        days == null
-          ? "Study streak"
-          : active
-            ? `Study streak, ${streakLabel(days)} ongoing`
-            : "Streak ended. Returns gold on your next login day"
-      }
-      onClick={restartStreak}
-      className={cn(
-        "gs-float-btn inline-flex size-11 shrink-0 items-center justify-center rounded-[14px] border outline-none",
-        "focus-visible:focus-ring",
-        active
-          ? "border-brand-gold/50 bg-[color-mix(in_srgb,var(--brand-gold)_16%,var(--bg-subtle))]"
-          : "border-border-default bg-bg-subtle",
-        className,
-      )}
-    >
-      <StreakFlame active={active} />
-    </button>
+    <Tooltip open={open} onOpenChange={setOpen}>
+      <TooltipTrigger
+        delay={0}
+        render={
+          <button
+            type="button"
+            data-slot="gs-streak-badge"
+            data-streak={active ? "active" : "ended"}
+            aria-label={aria}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className={cn(
+              "gs-float-btn inline-flex size-11 shrink-0 items-center justify-center rounded-[14px] border outline-none",
+              "focus-visible:focus-ring",
+              active
+                ? "border-brand-gold/50 bg-[color-mix(in_srgb,var(--brand-gold)_16%,var(--bg-subtle))]"
+                : "border-border-default bg-bg-subtle",
+              className,
+            )}
+          />
+        }
+      >
+        <StreakFlame active={active} />
+      </TooltipTrigger>
+      <TooltipContent side="bottom" sideOffset={8}>
+        {tip}
+      </TooltipContent>
+    </Tooltip>
   );
 }

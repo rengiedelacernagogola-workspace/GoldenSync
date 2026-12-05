@@ -42,6 +42,24 @@ export function SyncFreshness() {
       const delta = await fetchSyncDelta(since);
       if (syncDeltaHasChanges(delta)) {
         await queryClient.invalidateQueries({ queryKey: queryKeys.root });
+      } else if (delta.streak) {
+        // Streak-only refresh — patch /api/me cache without full tree invalidate.
+        queryClient.setQueryData(
+          queryKeys.account,
+          (old: { profile: Record<string, unknown>; list: unknown } | undefined) => {
+            if (!old?.profile) return old;
+            return {
+              ...old,
+              profile: {
+                ...old.profile,
+                timezone: delta.streak.timezone,
+                currentStreak: delta.streak.currentStreak,
+                longestStreak: delta.streak.longestStreak,
+                lastActiveDate: delta.streak.lastActiveDate,
+              },
+            };
+          },
+        );
       }
       // Only advance cursor after invalidate settles so a failed pull can retry the same since.
       writeSyncCursor(userId, delta.serverTime);

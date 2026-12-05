@@ -55,17 +55,43 @@ model User {
   ageBand               String?
   /// Optional product-updates consent timestamp (null = declined / withdrawn).
   optionalUpdatesAt     DateTime?
+  /// IANA timezone for streak "today" (server-side). DB default Asia/Manila via SQL.
+  timezone              String
+  /// Consecutive qualifying activity days (server SSOT; not localStorage). DB default 0 via SQL.
+  currentStreak         Int
+  longestStreak         Int
+  /// Calendar day of last qualifying activity (UTC noon of user TZ date).
+  lastActiveDate        DateTime?
   createdAt             DateTime           @default(now()) @onCreate(now())
   updatedAt             temporal.UpdatedAt
   semesters             Semester[]
   ingestJobs            IngestJob[]
   drafts                Draft[]
   activities            ActivityEvent[]
+  activityLogs          ActivityLog[]
   idempotency           IdempotencyKey[]
   scheduleClasses       ScheduleClass[]
   attendanceRecords     AttendanceRecord[]
   attendanceEvents      AttendanceEvent[]
   consentRecords        ConsentRecord[]
+}
+
+/// One qualifying streak day per user (unique activityDate). Distinct from ActivityEvent (notifications).
+model ActivityLog {
+  id           String             @id @onCreate(cuid(2))
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Calendar day key (store UTC noon of user's TZ date).
+  activityDate DateTime
+  /// Qualifying action kind, e.g. "score" (wired in a later step).
+  type         String
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+  deletedAt    DateTime?
+
+  @@unique([userId, activityDate])
+  @@index([userId])
+  @@index([deletedAt])
 }
 
 model Semester {

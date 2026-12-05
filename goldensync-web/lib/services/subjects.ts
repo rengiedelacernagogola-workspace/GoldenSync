@@ -25,6 +25,10 @@ import { db } from "@/lib/db";
 import { requireOwnedSubject } from "@/lib/db/ownership-guards";
 import { AppError, notFound } from "@/lib/http/errors";
 import {
+  parseClientActivityAt,
+  recordQualifyingActivity,
+} from "@/lib/services/streak";
+import {
   getSubjectDetailForUser,
   getSubjectForUser,
   listSubjectsForSemester,
@@ -146,6 +150,14 @@ export async function createSubject(
 }
 
 /** Patch owned subject; re-checks duplicate code when courseCode changes. */
+function gradingHasCalculatorScoreWrite(grading: unknown): boolean {
+  if (grading == null || typeof grading !== "object" || Array.isArray(grading)) {
+    return false;
+  }
+  const scores = (grading as Record<string, unknown>).calculatorScores;
+  return scores != null && typeof scores === "object" && !Array.isArray(scores);
+}
+
 export async function updateSubject(
   userId: string,
   subjectId: string,
@@ -221,6 +233,14 @@ export async function updateSubject(
       ? { syllabusPermission: input.syllabusPermission }
       : {}),
   });
+
+  if (
+    input.grading !== undefined &&
+    gradingHasCalculatorScoreWrite(input.grading)
+  ) {
+    const at = parseClientActivityAt(input.clientActivityAt) ?? new Date();
+    await recordQualifyingActivity(userId, "score", at);
+  }
 
   return getSubjectForUser(userId, subjectId);
 }

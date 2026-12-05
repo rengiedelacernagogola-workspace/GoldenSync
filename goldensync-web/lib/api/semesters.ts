@@ -120,5 +120,9 @@ export function fetchMe() {
     id: string;
     email: string;
     name: string | null;
+    timezone: string;
+    currentStreak: number;
+    longestStreak: number;
+    lastActiveDate: string | null;
   }>("/api/me");
 }

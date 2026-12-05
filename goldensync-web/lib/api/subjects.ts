@@ -136,6 +136,7 @@ export function patchSubject(
     grading?: unknown;
     policies?: unknown;
     faculty?: unknown;
+    clientActivityAt?: string;
   },
 ) {
   return apiFetch<SubjectDto>(`/api/subjects/${id}`, {

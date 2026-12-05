@@ -19,7 +19,10 @@ async function replayOne(row: PendingMutation): Promise<void> {
   const p = row.payload;
   if (row.entity === "subject" && row.operation === "patchGrading") {
     const subjectId = String(p.subjectId ?? "");
-    await patchSubject(subjectId, { grading: p.grading });
+    await patchSubject(subjectId, {
+      grading: p.grading,
+      clientActivityAt: new Date(row.createdAt).toISOString(),
+    });
     return;
   }
   if (row.entity === "manualChecklist") {

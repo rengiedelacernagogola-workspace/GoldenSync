@@ -17,6 +17,7 @@ import {
   type SubjectDto,
 } from "@/lib/services/mappers";
 import type { ManualChecklistItemDto } from "@/lib/services/manual-checklist";
+import { getStreakForUser, type StreakDto } from "@/lib/services/streak";
 
 function toIso(value: unknown): string {
   if (value instanceof Date) return value.toISOString();
@@ -37,6 +38,8 @@ export type SyncScoreDto = {
 export type SyncDeltaDto = {
   serverTime: string;
   since: string;
+  /** Always current — every device shows the same streak. */
+  streak: StreakDto;
   changed: {
     semesters: Array<SemesterDto & { updatedAt: string }>;
     subjects: Array<SubjectDto & { updatedAt: string }>;
@@ -169,12 +172,15 @@ export async function getSyncDeltaForUser(
     }
   }
 
+  const streak = await getStreakForUser(userId);
+
   // Stamp after reads so concurrent writes during the query are not clipped by an early cursor.
   const serverTime = new Date().toISOString();
 
   return {
     serverTime,
     since,
+    streak,
     changed: {
       semesters: changedSemesters,
       subjects: changedSubjects,

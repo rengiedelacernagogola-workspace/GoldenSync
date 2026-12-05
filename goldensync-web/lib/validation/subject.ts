@@ -197,6 +197,8 @@ export const patchSubjectSchema = z
     syllabusSource: z.string().trim().max(200).nullable().optional(),
     syllabusAuthor: z.string().trim().max(200).nullable().optional(),
     syllabusPermission: z.string().trim().max(200).nullable().optional(),
+    /** Offline queue original time for streak day (calculator score writes). */
+    clientActivityAt: z.string().min(1).max(40).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, {
     message: "At least one field is required.",
