@@ -10,10 +10,14 @@
  * Table 1 — Grade Status & Disposition (editable).
  */
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Button, Card } from "@/components/core";
+import {
+  CALCULATOR_TABLE_HEAD,
+  GRADING_CARD_TITLE,
+} from "@/components/features/calculator/calculator-chrome";
 import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import {
   createEmptyStatusRow,
@@ -65,78 +69,105 @@ export function GradeStatusTable({ rows, onChange }: GradeStatusTableProps) {
     <Card
       title="Grade Status & Disposition"
       hasHeader
-      hasHeaderBadge
-      className="w-full min-w-0"
-      headerBadge={
-        <div className="flex flex-wrap items-center justify-end gap-space-2">
-          <Button variant="Ghost" size="sm" onClick={reset}>
-            Reset to Default
+      floating={false}
+      className={cn(
+        "gs-glass-float-force w-full min-w-0",
+        GRADING_CARD_TITLE,
+      )}
+    >
+      <div className="flex w-full min-w-0 flex-col gap-space-3">
+        <div className="w-full min-w-0 overflow-x-auto">
+          <table className="w-full table-fixed border-collapse text-left">
+            <thead>
+              <tr className="border-b border-border-subtle bg-bg-subtle">
+                <th
+                  className={cn(
+                    "w-[42%] px-space-2 py-space-2",
+                    CALCULATOR_TABLE_HEAD,
+                  )}
+                >
+                  Grade Status
+                </th>
+                <th
+                  className={cn(
+                    "w-[42%] px-space-2 py-space-2",
+                    CALCULATOR_TABLE_HEAD,
+                  )}
+                >
+                  Disposition
+                </th>
+                <th className="w-10 px-space-1 py-space-2" aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr
+                  key={row.id}
+                  className="border-b border-border-subtle align-top last:border-b-0"
+                >
+                  <td className="min-w-0 p-space-1">
+                    <textarea
+                      aria-label="Grade status"
+                      className={cellTextarea}
+                      value={row.status}
+                      placeholder={FIELD_PLACEHOLDERS.gradeStatus}
+                      onChange={(e) =>
+                        updateRow(row.id, { status: e.target.value })
+                      }
+                      rows={3}
+                    />
+                  </td>
+                  <td className="min-w-0 p-space-1">
+                    <textarea
+                      aria-label="Disposition"
+                      className={cellTextarea}
+                      value={row.disposition}
+                      placeholder={FIELD_PLACEHOLDERS.gradeDisposition}
+                      onChange={(e) =>
+                        updateRow(row.id, { disposition: e.target.value })
+                      }
+                      rows={3}
+                    />
+                  </td>
+                  <td className="w-10 p-space-1 align-middle">
+                    <Button
+                      variant="Ghost"
+                      size="sm"
+                      aria-label="Remove row"
+                      disabled={rows.length <= 1}
+                      onClick={() => setPendingDeleteId(row.id)}
+                    >
+                      <Trash2
+                        className="size-3.5 text-status-error"
+                        aria-hidden
+                      />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex w-full items-center justify-end gap-space-2">
+          <Button
+            variant="IconOnly"
+            size="md"
+            aria-label="Reset to default"
+            title="Reset to default"
+            onClick={reset}
+          >
+            <RotateCcw className="size-5" aria-hidden />
           </Button>
-          <Button variant="Secondary" size="sm" onClick={addRow}>
-            <Plus className="size-3.5" aria-hidden />
-            Add row
+          <Button
+            variant="IconOnly"
+            size="md"
+            aria-label="Add row"
+            title="Add row"
+            onClick={addRow}
+          >
+            <Plus className="size-5" aria-hidden />
           </Button>
         </div>
-      }
-    >
-      <div className="w-full min-w-0 overflow-x-auto">
-        <table className="w-full table-fixed border-collapse text-left">
-          <thead>
-            <tr className="border-b border-border-subtle bg-bg-subtle">
-              <th className="w-[42%] px-space-2 py-space-2 text-overline font-semibold text-text-muted">
-                Grade Status
-              </th>
-              <th className="w-[42%] px-space-2 py-space-2 text-overline font-semibold text-text-muted">
-                Disposition
-              </th>
-              <th className="w-10 px-space-1 py-space-2" aria-label="Actions" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr
-                key={row.id}
-                className="border-b border-border-subtle align-top last:border-b-0"
-              >
-                <td className="min-w-0 p-space-1">
-                  <textarea
-                    aria-label="Grade status"
-                    className={cellTextarea}
-                    value={row.status}
-                    placeholder={FIELD_PLACEHOLDERS.gradeStatus}
-                    onChange={(e) =>
-                      updateRow(row.id, { status: e.target.value })
-                    }
-                    rows={3}
-                  />
-                </td>
-                <td className="min-w-0 p-space-1">
-                  <textarea
-                    aria-label="Disposition"
-                    className={cellTextarea}
-                    value={row.disposition}
-                    placeholder={FIELD_PLACEHOLDERS.gradeDisposition}
-                    onChange={(e) =>
-                      updateRow(row.id, { disposition: e.target.value })
-                    }
-                    rows={3}
-                  />
-                </td>
-                <td className="w-10 p-space-1 align-middle">
-                  <Button
-                    variant="Ghost"
-                    size="sm"
-                    aria-label="Remove row"
-                    disabled={rows.length <= 1}
-                    onClick={() => setPendingDeleteId(row.id)}
-                  >
-                    <Trash2 className="size-3.5 text-status-error" aria-hidden />
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
       {/* WHAT: Floating glass popup asking the user to confirm before removing a grade status row. RISK: Medium. */}
       <DeleteConfirmDialog

@@ -118,19 +118,19 @@ function CalculatorBody() {
           />
         ) : (
           <div className="relative flex w-full min-w-0 flex-col gap-space-6">
-            {/* WHAT: Floating tinted glass context strip for Grade Calculator page. RISK: Low */}
-            <div className="gs-glass rounded-[24px] px-space-4 py-space-3 sm:px-space-6 sm:py-space-4">
-              <p className="text-overline uppercase text-text-muted">
-              {active.code} ·{" "}
-              {(() => {
-                const s = live.semesters.find(
-                  (x) => x.id === live.activeSemesterId,
-                );
-                return s
-                  ? `Year ${s.yearLevel} · ${s.label}`
-                  : goldenSyncSeed.semester.label;
-              })()}
-              {useLive ? " · Live" : ""}
+            {/* WHAT: Phone keeps one-line capsule (no wrap/cut); sm+ uses normal overline. */}
+            <div className="gs-glass w-full max-w-full overflow-hidden rounded-full px-3 py-2 sm:px-space-6 sm:py-space-3">
+              <p className="whitespace-nowrap text-center text-[9px] font-semibold uppercase leading-none tracking-wide text-text-primary sm:text-overline sm:leading-[var(--text-overline--line-height)] sm:tracking-[var(--text-overline--letter-spacing)] sm:text-text-muted">
+                {active.code} ·{" "}
+                {(() => {
+                  const s = live.semesters.find(
+                    (x) => x.id === live.activeSemesterId,
+                  );
+                  return s
+                    ? `Year ${s.yearLevel} · ${s.label}`
+                    : goldenSyncSeed.semester.label;
+                })()}
+                {useLive ? " · Live" : ""}
               </p>
             </div>
 

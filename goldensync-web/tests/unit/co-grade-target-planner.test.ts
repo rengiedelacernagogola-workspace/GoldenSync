@@ -71,6 +71,18 @@ describe("listOpenTasks", () => {
     assert.equal(open.length, 1);
     assert.equal(open[0]?.taskId, "t2");
     assert.equal(open[0]?.maxFinalContribution, 50);
+    assert.equal(open[0]?.maxCoContribution, 100);
+  });
+
+  it("filters to one CO when groupId is set", () => {
+    const open = listOpenTasks(
+      tinyTemplate,
+      { yourScores: { t1: "", t2: "" }, maxScores },
+      { groupId: "g1" },
+    );
+    assert.equal(open.length, 1);
+    assert.equal(open[0]?.taskId, "t1");
+    assert.equal(open[0]?.coCode, "CO1");
   });
 });
 
@@ -89,6 +101,24 @@ describe("planTargetGrade", () => {
     assert.ok(
       (result.projectedSnapshot?.finalAverage ?? 0) + 1e-6 >= 60,
     );
+  });
+
+  it("plans only open tasks in the selected CO against that CO average", () => {
+    const result = planTargetGrade(
+      tinyTemplate,
+      { yourScores: { t1: "", t2: "" }, maxScores },
+      { kind: "numerical", grade: 3.0 },
+      { groupId: "g1" },
+    );
+    assert.equal(result.feasible, true);
+    assert.equal(result.requiredFinalAverage, 60);
+    assert.equal(result.suggestions.length, 1);
+    assert.equal(result.suggestions[0]?.taskId, "t1");
+    assert.equal(result.suggestions[0]?.coCode, "CO1");
+    const coAvg =
+      result.projectedSnapshot?.cos.find((c) => c.groupId === "g1")?.average ??
+      0;
+    assert.ok(coAvg + 1e-6 >= 60);
   });
 
   it("marks infeasible when max possible < target", () => {

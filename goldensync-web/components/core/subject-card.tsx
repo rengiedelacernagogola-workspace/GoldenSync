@@ -11,8 +11,8 @@
 
 /**
  * SubjectCard — Dashboard subject tile (Figma `32:223` + Body `32:40`, UI-040).
- * FLOW: Same-place double-click toggles flip open/closed. Eye/Edit on the back (stopPropagation).
- * Front: name, semester, progress, instructor, ongoing task, estimated grade.
+ * FLOW: Same-place double-click toggles flip open/closed. Eye/Edit + Ongoing link stopPropagation.
+ * Front: name, semester, progress, instructor, ongoing task → Checklist Plan, estimated grade.
  * Back: code, units, prerequisite, dates, college, consultation, outcomes, hours.
  */
 
@@ -52,6 +52,8 @@ export interface SubjectCardProps
   estimatedGradeScale?: string | null;
   estimatedGradeHasScores?: boolean;
   onEdit?: () => void;
+  /** Opens Checklist Plan topics for this subject (Ongoing value). */
+  onOngoingClick?: () => void;
 }
 
 /** Percent for ring fill (weeksDone / weeksTotal). */
@@ -60,21 +62,64 @@ function progressValue(weeksDone: number, weeksTotal: number): number {
   return Math.round((weeksDone / weeksTotal) * 100);
 }
 
-/* WHAT: Info titles — 10px / text-ui-sm hard red. Values stay gold–gray. RISK: Low */
+/* WHAT: Info titles — 10px / text-ui-sm hard red. Values — solid brand gold, no glow. RISK: Low */
 const INFO_LABEL =
   "text-[10px] font-bold uppercase tracking-wide text-[#dc2626] sm:text-ui-sm";
 const INFO_VALUE =
-  "font-bold text-[color-mix(in_srgb,var(--brand-gold)_58%,#d1d5db_42%)]";
+  "font-bold text-brand-gold [text-shadow:none] [filter:none]";
 
-// WHAT: Small label + value row used on both faces (Instructor, Ongoing, back details…).
-function DetailRow({ label, value }: { label: string; value: string }) {
+/**
+ * WHAT: Label + value cells for a shared 2-col grid parent (aligned columns, no overflow).
+ * HOW: Parent uses `grid-cols-[auto_minmax(0,1fr)]`; longest label sets width for all rows.
+ * KEEP: Fragments only — wrapping each row in its own grid re-caps labels and causes overlap.
+ */
+function DetailRow({
+  label,
+  value,
+  onValueClick,
+}: {
+  label: string;
+  value: string;
+  /** When set, value is a button (e.g. Ongoing → Checklist Plan). */
+  onValueClick?: () => void;
+}) {
   return (
-    <div className="grid w-full grid-cols-[minmax(4.5rem,30%)_minmax(0,1fr)] gap-space-2 text-left">
-      <span className={INFO_LABEL}>{label}</span>
-      <span className={cn("min-w-0 truncate text-ui", INFO_VALUE)}>{value}</span>
-    </div>
+    <>
+      <span className={cn(INFO_LABEL, "leading-snug whitespace-nowrap")}>
+        {label}
+      </span>
+      {onValueClick ? (
+        <button
+          type="button"
+          title={value}
+          className={cn(
+            "min-w-0 truncate text-left text-ui leading-snug",
+            INFO_VALUE,
+            "underline-offset-2 hover:underline",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
+            "rounded-sm",
+          )}
+          onClick={(e) => {
+            e.stopPropagation();
+            onValueClick();
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          {value}
+        </button>
+      ) : (
+        <span className={cn("min-w-0 truncate text-ui leading-snug", INFO_VALUE)}>
+          {value}
+        </span>
+      )}
+    </>
   );
 }
+
+/** Shared front/back meta grid — auto label col + truncated value col. */
+const DETAIL_GRID =
+  "grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-left";
 
 /**
  * Subject card — Uiverse flip layout (front = key info, back = details + Eye/Edit).
@@ -106,6 +151,7 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
       estimatedGradeScale = null,
       estimatedGradeHasScores = false,
       onEdit,
+      onOngoingClick,
       ...props
     },
     ref,
@@ -294,7 +340,12 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                 className="mt-space-1"
               />
 
-              <div className="mt-space-1 flex w-full flex-col gap-space-1.5 border-t border-border-subtle pt-space-3">
+              <div
+                className={cn(
+                  "mt-space-1 border-t border-border-subtle pt-space-3",
+                  DETAIL_GRID,
+                )}
+              >
                 <DetailRow
                   label="Instructor"
                   value={(instructorLabel ?? "").trim() || "—"}
@@ -302,6 +353,7 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                 <DetailRow
                   label="Ongoing"
                   value={(latestTask ?? "").trim() || "—"}
+                  onValueClick={onOngoingClick}
                 />
               </div>
 
@@ -450,7 +502,12 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                 ) : null}
               </div>
 
-              <div className="mt-space-1 flex w-full flex-col gap-space-1.5 border-t border-border-subtle pt-space-3">
+              <div
+                className={cn(
+                  "mt-space-1 border-t border-border-subtle pt-space-3",
+                  DETAIL_GRID,
+                )}
+              >
                 <DetailRow
                   label="Prerequisite"
                   value={(prerequisite ?? "").trim() || "—"}

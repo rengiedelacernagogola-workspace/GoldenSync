@@ -575,6 +575,11 @@ function DashboardBody() {
                       }
                     : undefined
                 }
+                onOngoingClick={() => {
+                  setSelectedLiveId(s.id);
+                  const path = pathForNav("checklist-plan", s.id);
+                  if (path) router.push(path);
+                }}
                 className={
                   i === 0
                     ? "gs-stagger-1"

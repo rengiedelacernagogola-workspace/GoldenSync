@@ -10,10 +10,14 @@
  * Table 2 — Numerical Grade Equivalent and Descriptive Interpretation.
  */
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Button, Card } from "@/components/core";
+import {
+  CALCULATOR_TABLE_HEAD,
+  GRADING_CARD_TITLE,
+} from "@/components/features/calculator/calculator-chrome";
 import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import {
   createEmptyEquivalentRow,
@@ -73,20 +77,13 @@ export function GradeEquivalentTable({
     <Card
       title="Numerical Grade Equivalent and Descriptive Interpretation"
       hasHeader
-      hasHeaderBadge
-      className="w-full min-w-0"
-      headerBadge={
-        <div className="flex flex-wrap items-center justify-end gap-space-2">
-          <Button variant="Ghost" size="sm" onClick={reset}>
-            Reset to Default
-          </Button>
-          <Button variant="Secondary" size="sm" onClick={addRow}>
-            <Plus className="size-3.5" aria-hidden />
-            Add row
-          </Button>
-        </div>
-      }
+      floating={false}
+      className={cn(
+        "gs-glass-float-force w-full min-w-0",
+        GRADING_CARD_TITLE,
+      )}
     >
+      <div className="flex w-full min-w-0 flex-col gap-space-3">
       <div className="w-full min-w-0 overflow-x-auto">
         <table className="w-full min-w-[960px] table-fixed border-collapse text-left">
           <thead>
@@ -123,7 +120,8 @@ export function GradeEquivalentTable({
                 <th
                   key={col.full || `a-${i}`}
                   className={cn(
-                    "overflow-hidden px-space-2 py-space-2 text-overline font-semibold whitespace-nowrap text-text-muted",
+                    "overflow-hidden px-space-2 py-space-2 whitespace-nowrap",
+                    CALCULATOR_TABLE_HEAD,
                     col.className,
                   )}
                   aria-label={col.full || "Actions"}
@@ -205,6 +203,27 @@ export function GradeEquivalentTable({
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="flex w-full items-center justify-end gap-space-2">
+        <Button
+          variant="IconOnly"
+          size="md"
+          aria-label="Reset to default"
+          title="Reset to default"
+          onClick={reset}
+        >
+          <RotateCcw className="size-5" aria-hidden />
+        </Button>
+        <Button
+          variant="IconOnly"
+          size="md"
+          aria-label="Add row"
+          title="Add row"
+          onClick={addRow}
+        >
+          <Plus className="size-5" aria-hidden />
+        </Button>
+      </div>
       </div>
       {/* WHAT: Floating glass popup asking the user to confirm before removing a grade equivalent row. RISK: Medium. */}
       <DeleteConfirmDialog

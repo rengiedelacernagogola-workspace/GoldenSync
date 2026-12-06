@@ -72,7 +72,7 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
                 "text-ui",
                 collapsed
                   ? "size-11 shrink-0 justify-center gap-0 px-0"
-                  : "box-border w-full min-h-11 justify-start gap-space-2 px-space-2 py-space-2",
+                  : "box-border w-full min-h-11 justify-start gap-space-2 px-2.5 py-2",
               ),
           !disabled &&
             "border-white/12 bg-white/8 text-sidebar-foreground/90 [&_svg]:text-sidebar-foreground",

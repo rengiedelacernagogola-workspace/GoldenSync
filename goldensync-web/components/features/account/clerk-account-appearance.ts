@@ -11,7 +11,8 @@ export const gsClerkAccountAppearance = {
   variables: {
     colorPrimary: "var(--accent-primary)",
     colorDanger: "var(--status-error)",
-    colorBackground: "transparent",
+    /* WHAT: Solid tint so Clerk mobile nav drawer (makeSolid) is opaque, not see-through. RISK: Low */
+    colorBackground: "var(--glass-bg-fallback)",
     colorForeground: "var(--text-primary)",
     colorMutedForeground: "var(--text-muted)",
     colorNeutral: "var(--border-default)",
@@ -27,10 +28,19 @@ export const gsClerkAccountAppearance = {
     scrollBox: "w-full! bg-transparent!",
     pageScrollBox: "w-full! p-0! sm:p-space-2! bg-transparent!",
     page: "w-full! gap-space-4!",
-    navbar: "border-0! bg-transparent! shadow-none!",
+    /* WHAT: Tinted nav rail / mobile drawer — readable over profile content. RISK: Low */
+    navbar:
+      "relative! border! border-white/15! bg-[var(--glass-bg-fallback)]! shadow-[0_12px_40px_rgba(0,0,0,0.45)]!",
+    navbarButtons: "flex! flex-col! gap-1! mt-space-3!",
     navbarButton:
-      "text-text-secondary! hover:text-text-primary! data-[active=true]:text-accent-primary!",
-    navbarButtonIcon: "text-current!",
+      "w-full! justify-start! rounded-lg! px-3! py-2.5! text-text-secondary! hover:bg-white/10! hover:text-text-primary! data-[active=true]:bg-white/12! data-[active=true]:text-accent-primary!",
+    navbarButtonIcon: "text-current! opacity-90!",
+    navbarButtonText: "text-current!",
+    navbarMobileMenuRow:
+      "flex! items-center! rounded-lg! border! border-white/12! bg-white/8! px-2! py-2!",
+    navbarMobileMenuButton:
+      "text-text-primary! gap-2! hover:bg-white/10!",
+    navbarMobileMenuButtonIcon: "text-current!",
     headerTitle: "hidden!",
     headerSubtitle: "hidden!",
     profileSection:

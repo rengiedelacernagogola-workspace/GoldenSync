@@ -168,27 +168,27 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
       ) : (
         <div
           data-slot="gs-consent-gate"
-          className="bg-ambient flex min-h-dvh w-full items-center justify-center px-space-4 py-space-8"
+          className="bg-ambient flex min-h-dvh w-full items-center justify-center px-space-3 py-space-6"
         >
-          {/* WHAT: Formal auth-style card — same shell as sign-in resume. */}
-          <div className="gs-glass gs-glass-overlay flex w-full max-w-md flex-col gap-space-5 rounded-[24px] p-space-4 sm:p-space-6">
-            <div className="flex flex-col gap-space-2 text-center">
+          {/* WHAT: Compact floating capsule — all gate content in one pill shell. */}
+          <div className="gs-glass gs-glass-overlay flex w-full max-w-sm flex-col gap-space-3 rounded-[40px] px-space-5 py-space-5 shadow-[0_24px_64px_rgba(0,0,0,0.52)] sm:max-w-md sm:px-space-6 sm:py-space-5">
+            <div className="flex flex-col gap-1 text-center">
               {/* EDIT: Title + tagline — keep centered per product request. */}
-              <h1 className="text-heading-lg text-balance text-text-primary uppercase tracking-wide">
+              <h1 className="text-heading-md text-balance text-text-primary uppercase tracking-wide">
                 PRIVACY AND POLICY NOTICE
               </h1>
-              <p className="text-body-sm text-text-secondary">
+              <p className="text-caption text-text-secondary">
                 GoldenSync make your classes and grades organized.
               </p>
             </div>
 
-            <div className="rounded-md border border-border-subtle bg-bg-subtle px-space-4 py-space-3">
-              <p className="text-caption text-text-muted">
+            <div className="rounded-[20px] border border-border-subtle bg-bg-subtle px-space-3 py-space-2">
+              <p className="text-[11px] leading-snug text-text-muted sm:text-caption sm:leading-normal">
                 {INDEPENDENT_APP_DISCLAIMER}
               </p>
             </div>
 
-            <p className="text-center text-body-sm text-text-secondary">
+            <p className="text-center text-caption text-text-secondary">
               Full details:{" "}
               <Link
                 href="/privacy"
@@ -201,8 +201,8 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
             </p>
 
             {/* WHAT: Age required — red until chosen, gold when selected (gate-only). */}
-            <div className="flex flex-col gap-space-2">
-              <p className="text-caption uppercase tracking-wide text-text-muted">
+            <div className="flex flex-col gap-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
                 Age
               </p>
               <SegmentedControl
@@ -229,7 +229,7 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
             </div>
 
             {/* WHAT: Consent checkboxes — core required; optional stays unticked. */}
-            <div className="flex flex-col gap-space-3">
+            <div className="flex flex-col gap-space-2">
               {under18 ? (
                 <ConsentCheckRow
                   checked={guardianAttested}
@@ -263,7 +263,7 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
             </div>
 
             {error ? (
-              <p className="text-body-sm text-danger" role="alert">
+              <p className="text-caption text-danger" role="alert">
                 {error}
               </p>
             ) : null}
@@ -271,7 +271,7 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
             <Button
               variant="Primary"
               size="md"
-              className="w-full"
+              className="w-full rounded-full"
               disabled={submitting || !ageBand}
               onClick={() => void submit()}
             >
@@ -308,7 +308,7 @@ function ConsentCheckRow({
         aria-required={required || undefined}
         className="shrink-0"
       />
-      <p className="min-w-0 flex-1 pt-space-2 text-body-sm text-text-secondary">
+      <p className="min-w-0 flex-1 pt-0.5 text-caption leading-snug text-text-secondary">
         {children}
       </p>
     </div>

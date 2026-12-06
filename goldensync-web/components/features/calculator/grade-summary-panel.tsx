@@ -14,6 +14,17 @@ import * as React from "react";
 
 import { Banner, Card } from "@/components/core";
 import {
+  CALCULATOR_CARD_TITLE,
+  CALCULATOR_LOOKUP_CELL,
+  CALCULATOR_LOOKUP_HEAD,
+  CALCULATOR_LOOKUP_ROW,
+  CALCULATOR_LOOKUP_ROW_ACTIVE,
+  CALCULATOR_LOOKUP_SCROLL,
+  CALCULATOR_LOOKUP_STACK,
+  CALCULATOR_SECTION_LABEL,
+  CALCULATOR_TABLE_HEAD,
+} from "@/components/features/calculator/calculator-chrome";
+import {
   formatPct,
   NUMERICAL_GRADE_BANDS,
   type CalculatorSnapshot,
@@ -42,23 +53,31 @@ export function GradeSummaryPanel({ snapshot }: GradeSummaryPanelProps) {
       : -1;
 
   return (
-    <Card title="Overall Grade Summary" hasHeader className="w-full min-w-0">
+    <Card
+      title="Overall Grade Summary"
+      hasHeader
+      floating={false}
+      className={cn(
+        "gs-glass-float-force w-full min-w-0",
+        CALCULATOR_CARD_TITLE,
+      )}
+    >
       <div className="flex w-full min-w-0 flex-col gap-space-6">
         <div className="w-full min-w-0 overflow-x-auto">
           <table className="w-full min-w-[420px] table-fixed border-collapse text-left">
             <thead>
-              <tr className="border-b border-border-subtle bg-bg-subtle">
-                {(
-                  [
-                    "Course Outcome",
-                    "CO Average",
-                    "CO Weight",
-                    "Weighted Contribution",
-                  ] as const
-                ).map((h) => (
+              <tr className="border-b border-border-subtle bg-white/10">
+                  {(
+                    [
+                      "Course Outcome",
+                      "CO Average",
+                      "CO Weight",
+                      "Weighted Contribution",
+                    ] as const
+                  ).map((h) => (
                   <th
                     key={h}
-                    className="px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted"
+                    className={cn("px-space-2 py-space-2", CALCULATOR_TABLE_HEAD)}
                   >
                     {h}
                   </th>
@@ -85,7 +104,7 @@ export function GradeSummaryPanel({ snapshot }: GradeSummaryPanelProps) {
                   </td>
                 </tr>
               ))}
-              <tr className="bg-bg-subtle/80">
+              <tr className="bg-white/10">
                 <td className="px-space-2 py-space-2 text-[11px] font-semibold text-text-primary">
                   TOTAL
                 </td>
@@ -120,58 +139,76 @@ export function GradeSummaryPanel({ snapshot }: GradeSummaryPanelProps) {
           </p>
         ) : null}
 
-        <div className="flex w-full min-w-0 flex-col gap-space-2">
-          <p className="text-caption font-medium uppercase tracking-wide text-text-muted">
-            Numerical grade lookup
-          </p>
-          <div className="w-full min-w-0 overflow-x-auto">
-            <table className="w-full min-w-[520px] table-fixed border-collapse text-left">
-              <thead>
-                <tr className="border-b border-border-subtle bg-bg-subtle">
-                  {(
-                    ["Numerical", "% Range", "Letter", "Description"] as const
-                  ).map((h) => (
-                    <th
-                      key={h}
-                      className="px-space-2 py-space-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {NUMERICAL_GRADE_BANDS.map((band, i) => {
-                  const active = i === highlightIndex;
-                  const numerical = Number.isInteger(band.grade)
-                    ? band.grade.toFixed(1)
-                    : String(band.grade);
-                  return (
-                    <tr
-                      key={`${band.grade}-${band.letter}`}
+        <div className="flex w-full min-w-0 flex-col items-center gap-space-3">
+          <p className={CALCULATOR_SECTION_LABEL}>Numerical grade lookup</p>
+          {/* WHAT: Shared grid columns inside equal-width capsules — tabular, no jagged ends. */}
+          <div className={CALCULATOR_LOOKUP_SCROLL}>
+            <div
+              className={CALCULATOR_LOOKUP_STACK}
+              role="table"
+              aria-label="Numerical grade lookup"
+            >
+              <div className={CALCULATOR_LOOKUP_ROW} role="row">
+                {(
+                  ["Numerical", "% Range", "Letter", "Description"] as const
+                ).map((h) => (
+                  <div key={h} className={CALCULATOR_LOOKUP_HEAD} role="columnheader">
+                    {h}
+                  </div>
+                ))}
+              </div>
+              {NUMERICAL_GRADE_BANDS.map((band, i) => {
+                const active = i === highlightIndex;
+                const numerical = Number.isInteger(band.grade)
+                  ? band.grade.toFixed(1)
+                  : String(band.grade);
+                return (
+                  <div
+                    key={`${band.grade}-${band.letter}`}
+                    role="row"
+                    className={cn(
+                      CALCULATOR_LOOKUP_ROW,
+                      active && CALCULATOR_LOOKUP_ROW_ACTIVE,
+                    )}
+                  >
+                    <div
+                      role="cell"
                       className={cn(
-                        "border-b border-border-subtle last:border-b-0",
-                        active &&
-                          "bg-tint-accent-bg ring-1 ring-inset ring-tint-accent-border",
+                        "font-medium tabular-nums text-text-primary",
+                        CALCULATOR_LOOKUP_CELL,
                       )}
                     >
-                      <td className="px-space-2 py-space-2 text-[11px] font-medium tabular-nums text-text-primary">
-                        {numerical}
-                      </td>
-                      <td className="px-space-2 py-space-2 text-[11px] text-text-secondary">
-                        {band.percentLabel}
-                      </td>
-                      <td className="px-space-2 py-space-2 text-[11px] font-medium text-text-primary">
-                        {band.letter}
-                      </td>
-                      <td className="min-w-0 px-space-2 py-space-2 text-[11px] text-text-secondary">
-                        {band.description}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      {numerical}
+                    </div>
+                    <div
+                      role="cell"
+                      className={cn("text-text-secondary", CALCULATOR_LOOKUP_CELL)}
+                    >
+                      {band.percentLabel}
+                    </div>
+                    <div
+                      role="cell"
+                      className={cn(
+                        "font-medium text-text-primary",
+                        CALCULATOR_LOOKUP_CELL,
+                      )}
+                    >
+                      {band.letter}
+                    </div>
+                    <div
+                      role="cell"
+                      className={cn(
+                        "min-w-0 text-text-secondary",
+                        CALCULATOR_LOOKUP_CELL,
+                      )}
+                      title={band.description}
+                    >
+                      {band.description}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

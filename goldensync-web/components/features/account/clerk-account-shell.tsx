@@ -13,10 +13,9 @@ import {
   Database,
   Shield,
 } from "lucide-react";
-import * as React from "react";
 
-import { BirthdayField } from "@/components/features/account/birthday-field";
 import { gsClerkAccountAppearance } from "@/components/features/account/clerk-account-appearance";
+import { ClerkMobileNavClose } from "@/components/features/account/clerk-mobile-nav-close";
 import { DangerZoneSection } from "@/components/features/account/danger-zone-section";
 import { PrivacySection } from "@/components/features/account/privacy-section";
 import { YourDataSection } from "@/components/features/account/your-data-section";
@@ -40,29 +39,6 @@ export type ClerkAccountShellProps = {
   onDeleted?: () => void | Promise<void>;
 };
 
-/** True when Clerk hash route is the default Profile/account page. */
-function useOnAccountProfilePage() {
-  const [onProfile, setOnProfile] = React.useState(true);
-
-  React.useEffect(() => {
-    function read() {
-      const h = window.location.hash.toLowerCase();
-      // Empty / account / user hash → Profile. Custom urls: privacy|your-data|danger; security has its own segment.
-      const onCustom =
-        h.includes("/privacy") ||
-        h.includes("/your-data") ||
-        h.includes("/danger") ||
-        h.includes("/security");
-      setOnProfile(!onCustom);
-    }
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, []);
-
-  return onProfile;
-}
-
 /** Full Account settings chrome — glass UserProfile + GoldenSync pages. */
 export function ClerkAccountShell({
   onToast,
@@ -70,7 +46,6 @@ export function ClerkAccountShell({
   onDeleted,
 }: ClerkAccountShellProps) {
   const { isLoaded, isSignedIn, user } = useUser();
-  const onProfile = useOnAccountProfilePage();
 
   if (!isLoaded) {
     return <PageLoader label="Loading account…" className="min-h-[12rem]" />;
@@ -89,9 +64,7 @@ export function ClerkAccountShell({
       data-slot="gs-clerk-account-shell"
       className="flex w-full min-w-0 flex-col gap-space-4"
     >
-      {/* WHAT: Birthday above Clerk chrome only on Profile (account page has no child slot). */}
-      {onProfile ? <BirthdayField /> : null}
-
+      <ClerkMobileNavClose />
       <UserProfile routing="hash" appearance={gsClerkAccountAppearance}>
         <UserProfile.Page label="account" />
         <UserProfile.Page label="security" />

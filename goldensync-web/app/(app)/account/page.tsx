@@ -19,6 +19,7 @@ import {
   type ToastItem,
 } from "@/components/core";
 import { SyncStatusIndicator } from "@/components/core/sync-status-indicator";
+import { AccountInstallApp } from "@/components/features/account/account-install-app";
 import { ClerkAccountShell } from "@/components/features/account/clerk-account-shell";
 import { goldenSyncSeed } from "@/data/seed";
 import { useLiveData } from "@/hooks/use-live-data";
@@ -102,7 +103,7 @@ export default function AccountPage() {
         onToggleCollapse={() => setCollapsed((c) => !c)}
         onNav={handleNav}
         topBar={{
-          title: "Account",
+          title: "Settings",
           hideAddSubject: true,
           hideSemester: true,
         }}
@@ -119,18 +120,23 @@ export default function AccountPage() {
               "min-h-[min(100%,calc(100dvh-10rem))]",
             )}
           >
-            <header className="flex w-full flex-col gap-space-1 border-b border-border-subtle px-space-4 py-space-4 sm:px-space-6 sm:py-space-5">
-              <div className="flex items-start justify-between gap-space-3">
-                <h2 className="text-heading-lg text-text-primary">Account</h2>
-                {/* WHAT: Sync cloud moved here from the top bar. RISK: Low */}
-                <SyncStatusIndicator showLabel className="shrink-0" />
+            <header className="flex w-full flex-col gap-space-1 border-b border-border-subtle px-space-3 py-space-3 sm:px-space-6 sm:py-space-5">
+              {/* WHAT: One compact row — Settings + sync + Install. RISK: Low */}
+              <div className="flex min-w-0 items-center gap-space-2 sm:gap-space-3">
+                <h2 className="min-w-0 shrink truncate text-heading-md text-text-primary sm:text-heading-lg">
+                  Settings
+                </h2>
+                <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-space-2">
+                  <SyncStatusIndicator showLabel />
+                  <AccountInstallApp />
+                </div>
               </div>
-              <p className="text-body-sm text-text-muted">
+              <p className="hidden text-body-sm text-text-muted sm:block">
                 Manage your account info.
               </p>
             </header>
 
-            <div className="flex w-full min-w-0 flex-1 flex-col px-space-4 py-space-5 sm:px-space-6 sm:py-space-6">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-space-5 px-space-4 py-space-5 sm:px-space-6 sm:py-space-6">
               <ClerkAccountShell
                 onToast={(message, variant) =>
                   pushToast(message, variant === "Error" ? "Error" : "Success")

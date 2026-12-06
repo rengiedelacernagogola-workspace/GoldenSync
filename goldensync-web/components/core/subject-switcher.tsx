@@ -65,7 +65,7 @@ export const SubjectSwitcher = React.forwardRef<
         collapsed
           ? "size-11 shrink-0 justify-center gap-0"
           : /* Expanded: same full-width row + size-9 tile as NavItem */
-            "box-border h-auto min-h-11 w-full justify-start gap-space-2 px-space-2 py-space-2",
+            "box-border h-auto min-h-11 w-full justify-start gap-space-2 px-2.5 py-2",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
         disabled && "pointer-events-none opacity-40 shadow-none",
         className,

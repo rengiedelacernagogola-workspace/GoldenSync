@@ -29,6 +29,13 @@ export type OpenTaskRef = {
   maxScore: number;
   /** Max points this task can add to finalAverage when scored at 100%. */
   maxFinalContribution: number;
+  /** Max points this task can add to its CO average when scored at 100%. */
+  maxCoContribution: number;
+};
+
+export type PlanTargetGradeOptions = {
+  /** When set, only open tasks in this CO are planned (against that CO’s average). */
+  groupId?: string;
 };
 
 export type TargetPlannerSuggestion = {
@@ -89,9 +96,11 @@ export function resolveTargetMinAverage(target: TargetGradePick): number {
 export function listOpenTasks(
   template: GradingTemplateDoc,
   scores: ScoreMaps,
+  opts?: PlanTargetGradeOptions,
 ): OpenTaskRef[] {
   const out: OpenTaskRef[] = [];
   for (const group of template.coGroups) {
+    if (opts?.groupId && group.id !== opts.groupId) continue;
     const coWeight = parsePercent(group.weightPercent);
     for (const task of group.tasks) {
       const raw = scores.yourScores[task.id] ?? "";
@@ -107,6 +116,7 @@ export function listOpenTasks(
         taskLabel: task.task,
         maxScore,
         maxFinalContribution,
+        maxCoContribution: taskWeight,
       });
     }
   }
@@ -120,36 +130,65 @@ function formatScore(n: number): string {
 }
 
 /**
- * Evenly distribute needed final-% across open tasks (same fraction of each max).
+ * Evenly distribute needed % across open tasks (same fraction of each max).
  * Already-entered scores stay fixed. Blanks that stay blank contribute 0 today.
+ * HOW: With `groupId`, plans against that CO’s average using only its open tasks.
  */
 export function planTargetGrade(
   template: GradingTemplateDoc,
   scores: ScoreMaps,
   target: TargetGradePick,
+  opts?: PlanTargetGradeOptions,
 ): TargetPlannerResult {
   const requiredFinalAverage = resolveTargetMinAverage(target);
   const current = computeCalculatorSnapshot(template, scores);
-  const openTasks = listOpenTasks(template, scores);
+  const openTasks = listOpenTasks(template, scores, opts);
   const blockers: string[] = [];
+  const scopedCo = opts?.groupId
+    ? current.cos.find((c) => c.groupId === opts.groupId)
+    : null;
 
-  const sumCaps = openTasks.reduce((s, t) => s + t.maxFinalContribution, 0);
-  const maxPossibleFinalAverage = current.finalAverage + sumCaps;
-  const gapPercent = Math.max(0, requiredFinalAverage - current.finalAverage);
+  if (opts?.groupId && !scopedCo) {
+    blockers.push("Selected course outcome was not found on this template.");
+    return {
+      feasible: false,
+      target,
+      requiredFinalAverage,
+      currentFinalAverage: current.finalAverage,
+      maxPossibleFinalAverage: current.finalAverage,
+      gapPercent: requiredFinalAverage,
+      openTasks,
+      suggestions: [],
+      projectedSnapshot: null,
+      blockers,
+    };
+  }
+
+  /* CO scope → raise that CO average; otherwise raise subject final average. */
+  const currentAverage = scopedCo ? scopedCo.average : current.finalAverage;
+  const sumCaps = openTasks.reduce(
+    (s, t) => s + (scopedCo ? t.maxCoContribution : t.maxFinalContribution),
+    0,
+  );
+  const maxPossibleFinalAverage = currentAverage + sumCaps;
+  const gapPercent = Math.max(0, requiredFinalAverage - currentAverage);
+  const scopeLabel = scopedCo ? `${scopedCo.code} average` : "final average";
 
   if (openTasks.length === 0) {
-    const ok = current.finalAverage + 1e-9 >= requiredFinalAverage;
+    const ok = currentAverage + 1e-9 >= requiredFinalAverage;
     if (!ok) {
       blockers.push(
-        "No open activities left. Entered scores already fix your projected average.",
+        scopedCo
+          ? `No open activities left in ${scopedCo.code}. Entered scores already fix this CO’s average.`
+          : "No open activities left. Entered scores already fix your projected average.",
       );
     }
     return {
       feasible: ok,
       target,
       requiredFinalAverage,
-      currentFinalAverage: current.finalAverage,
-      maxPossibleFinalAverage: current.finalAverage,
+      currentFinalAverage: currentAverage,
+      maxPossibleFinalAverage: currentAverage,
       gapPercent,
       openTasks,
       suggestions: [],
@@ -160,13 +199,15 @@ export function planTargetGrade(
 
   if (sumCaps <= 0) {
     blockers.push(
-      "Open activities have zero weight — cannot raise the final average.",
+      scopedCo
+        ? `Open activities in ${scopedCo.code} have zero weight — cannot raise this CO’s average.`
+        : "Open activities have zero weight — cannot raise the final average.",
     );
     return {
       feasible: false,
       target,
       requiredFinalAverage,
-      currentFinalAverage: current.finalAverage,
+      currentFinalAverage: currentAverage,
       maxPossibleFinalAverage,
       gapPercent,
       openTasks,
@@ -178,13 +219,13 @@ export function planTargetGrade(
 
   if (maxPossibleFinalAverage + 1e-9 < requiredFinalAverage) {
     blockers.push(
-      `Even with 100% on every open activity, max average is ${maxPossibleFinalAverage.toFixed(2)}% (need ${requiredFinalAverage.toFixed(2)}%).`,
+      `Even with 100% on every open ${scopedCo ? scopedCo.code + " " : ""}activity, max ${scopeLabel} is ${maxPossibleFinalAverage.toFixed(2)}% (need ${requiredFinalAverage.toFixed(2)}%).`,
     );
     return {
       feasible: false,
       target,
       requiredFinalAverage,
-      currentFinalAverage: current.finalAverage,
+      currentFinalAverage: currentAverage,
       maxPossibleFinalAverage,
       gapPercent,
       openTasks,
@@ -200,7 +241,7 @@ export function planTargetGrade(
       feasible: true,
       target,
       requiredFinalAverage,
-      currentFinalAverage: current.finalAverage,
+      currentFinalAverage: currentAverage,
       maxPossibleFinalAverage,
       gapPercent: 0,
       openTasks,
@@ -225,7 +266,9 @@ export function planTargetGrade(
       maxScore: t.maxScore,
       suggestedYourScore: suggested,
       suggestedYourScoreRaw: formatScore(suggested),
-      rationale: `Even share of +${gapPercent.toFixed(2)} pts across open activities`,
+      rationale: scopedCo
+        ? `Even share of +${gapPercent.toFixed(2)} pts across open ${scopedCo.code} activities`
+        : `Even share of +${gapPercent.toFixed(2)} pts across open activities`,
     };
   });
 
@@ -233,14 +276,23 @@ export function planTargetGrade(
   for (const s of suggestions) {
     projectedYour[s.taskId] = s.suggestedYourScoreRaw;
   }
-  const projectedSnapshot = computeCalculatorSnapshot(template, {
+
+  function projectedMetric(snap: CalculatorSnapshot): number {
+    if (!opts?.groupId) return snap.finalAverage;
+    return (
+      snap.cos.find((c) => c.groupId === opts.groupId)?.average ??
+      snap.finalAverage
+    );
+  }
+
+  let projectedSnapshot = computeCalculatorSnapshot(template, {
     yourScores: projectedYour,
     maxScores: scores.maxScores,
   });
 
   /* Nudge if floating math still undershoots (rare). */
   if (
-    projectedSnapshot.finalAverage + 1e-6 < requiredFinalAverage &&
+    projectedMetric(projectedSnapshot) + 1e-6 < requiredFinalAverage &&
     suggestions.length > 0
   ) {
     const first = suggestions[0]!;
@@ -251,47 +303,46 @@ export function planTargetGrade(
     first.suggestedYourScore = bumped;
     first.suggestedYourScoreRaw = formatScore(bumped);
     projectedYour[first.taskId] = first.suggestedYourScoreRaw;
+    projectedSnapshot = computeCalculatorSnapshot(template, {
+      yourScores: projectedYour,
+      maxScores: scores.maxScores,
+    });
   }
 
-  const projected = computeCalculatorSnapshot(template, {
-    yourScores: projectedYour,
-    maxScores: scores.maxScores,
-  });
-
-  if (projected.finalAverage + 1e-6 < requiredFinalAverage) {
+  if (projectedMetric(projectedSnapshot) + 1e-6 < requiredFinalAverage) {
     blockers.push(
-      "Could not allocate scores within activity maxima to reach this target.",
+      scopedCo
+        ? `Could not allocate scores within ${scopedCo.code} activity maxima to reach this target.`
+        : "Could not allocate scores within activity maxima to reach this target.",
     );
     return {
       feasible: false,
       target,
       requiredFinalAverage,
-      currentFinalAverage: current.finalAverage,
+      currentFinalAverage: currentAverage,
       maxPossibleFinalAverage,
       gapPercent,
       openTasks,
       suggestions,
-      projectedSnapshot: projected,
+      projectedSnapshot,
       blockers,
     };
   }
 
-  /* Intervention caps: projected display grade may be forced below target. */
-  if (
-    target.kind === "numerical" &&
-    projected.status.forceNumerical
-  ) {
-    const forced = Number(projected.status.forceNumerical);
+  /* Intervention caps only apply to subject-level plans. */
+  if (!scopedCo && target.kind === "numerical" && projectedSnapshot.status.forceNumerical) {
+    const forced = Number(projectedSnapshot.status.forceNumerical);
     if (Number.isFinite(forced) && forced > target.grade + 1e-9) {
       /* Higher numerical = worse grade in CSU scale (5.0 worse than 3.0). */
       blockers.push(
-        `Projected status caps the recorded grade at ${projected.status.forceNumerical} (${projected.status.forceLetter ?? ""}) due to intervention rules — better than that may not appear even if the average hits the band.`,
+        `Projected status caps the recorded grade at ${projectedSnapshot.status.forceNumerical} (${projectedSnapshot.status.forceLetter ?? ""}) due to intervention rules — better than that may not appear even if the average hits the band.`,
       );
     }
   }
 
   if (
-    projected.status.kind === "FAILED" &&
+    !scopedCo &&
+    projectedSnapshot.status.kind === "FAILED" &&
     target.kind === "numerical" &&
     target.grade < 5
   ) {
@@ -306,12 +357,12 @@ export function planTargetGrade(
     feasible,
     target,
     requiredFinalAverage,
-    currentFinalAverage: current.finalAverage,
+    currentFinalAverage: currentAverage,
     maxPossibleFinalAverage,
     gapPercent,
     openTasks,
     suggestions,
-    projectedSnapshot: projected,
+    projectedSnapshot,
     blockers,
   };
 }

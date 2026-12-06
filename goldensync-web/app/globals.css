@@ -988,6 +988,9 @@
   --muted: rgba(255, 255, 255, 0.12);
   --accent-glass-bg: rgba(249, 220, 7, 0.16);
   --accent-glass-border: rgba(249, 220, 7, 0.45);
+  /* WHAT: Light green-50 tint washed out white glass text — use translucent gold instead. RISK: Low */
+  --tint-accent-bg: rgba(249, 220, 7, 0.18);
+  --tint-accent-border: rgba(249, 220, 7, 0.45);
   --sidebar-foreground: var(--glass-text);
   --sidebar-border: rgba(255, 255, 255, 0.18);
   --sidebar-accent: rgba(255, 255, 255, 0.1);
@@ -1400,6 +1403,25 @@
     border-color 180ms ease-out;
 }
 
+/* WHAT: Force float on calculator capsule cards (desktop only — phone float overlapped stacks).
+ * HOW: Same bob as .gs-glass-float; bypasses :has(form/input/table) opt-out; md+ only.
+ * SCREEN: Target grade planner · CO score cards · Overall grade summary. RISK: Low */
+@media (min-width: 768px) {
+  .gs-glass-float-force {
+    animation: gs-glass-float 6s ease-in-out infinite;
+    animation-delay: var(--gs-float-delay, 0s);
+    transition:
+      transform 220ms ease-out,
+      box-shadow 220ms ease-out,
+      border-color 180ms ease-out;
+  }
+  .gs-glass-float-force:hover {
+    animation-play-state: paused;
+    transform: translateY(-4px);
+    box-shadow: var(--glass-shadow-hover);
+  }
+}
+
 .gs-glass-float:nth-child(3n + 2) {
   --gs-float-delay: -1.5s;
 }
@@ -1422,6 +1444,8 @@
 @media (prefers-reduced-motion: reduce) {
   .gs-glass-float,
   .gs-glass-float:hover,
+  .gs-glass-float-force,
+  .gs-glass-float-force:hover,
   .gs-float-btn,
   .gs-float-btn:hover,
   .gs-choice-row,

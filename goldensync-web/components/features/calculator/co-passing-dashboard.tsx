@@ -12,6 +12,7 @@
 import * as React from "react";
 
 import { Card } from "@/components/core";
+import { CALCULATOR_CARD_TITLE } from "@/components/features/calculator/calculator-chrome";
 import {
   courseStatusSentence,
   formatPct,
@@ -30,7 +31,11 @@ export function CoPassingDashboard({ snapshot }: CoPassingDashboardProps) {
     total > 0 ? (snapshot.passedCount / total) * 100 : 0;
 
   return (
-    <Card title="CO Passing Rate" hasHeader className="w-full min-w-0">
+    <Card
+      title="CO Passing Rate"
+      hasHeader
+      className={cn("w-full min-w-0", CALCULATOR_CARD_TITLE)}
+    >
       <div className="flex w-full min-w-0 flex-col gap-space-4">
         <div className="flex flex-col gap-space-3">
           {snapshot.cos.map((co) => {
@@ -40,7 +45,7 @@ export function CoPassingDashboard({ snapshot }: CoPassingDashboardProps) {
             return (
               <div key={co.groupId} className="flex w-full flex-col gap-space-1">
                 <div className="flex flex-wrap items-center justify-between gap-space-2 text-[11px]">
-                  <span className="font-medium text-text-primary">
+                  <span className="font-bold text-[#dc2626] [text-shadow:none]">
                     {co.code} — {formatPct(co.average)}%
                   </span>
                   <span
@@ -78,7 +83,7 @@ export function CoPassingDashboard({ snapshot }: CoPassingDashboardProps) {
           })}
         </div>
 
-        <p className="rounded-md border border-border-subtle bg-bg-subtle px-space-3 py-space-2 text-[11px] font-medium text-text-secondary">
+        <p className="rounded-md border border-white/15 bg-white/10 px-space-3 py-space-2 text-[11px] font-medium text-text-secondary">
           {snapshot.passedCount} out of {total} COs Passed —{" "}
           <span className="text-text-primary">
             {formatPct(rate, 0)}% CO Passing Rate
