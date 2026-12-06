@@ -159,10 +159,13 @@ export function GradeCalculatorPanel({
   const maxScoresRef = React.useRef(maxScores);
   const savedYourScoresRef = React.useRef(savedYourScores);
   const savedMaxScoresRef = React.useRef(savedMaxScores);
-  yourScoresRef.current = yourScores;
-  maxScoresRef.current = maxScores;
-  savedYourScoresRef.current = savedYourScores;
-  savedMaxScoresRef.current = savedMaxScores;
+
+  React.useEffect(() => {
+    yourScoresRef.current = yourScores;
+    maxScoresRef.current = maxScores;
+    savedYourScoresRef.current = savedYourScores;
+    savedMaxScoresRef.current = savedMaxScores;
+  }, [yourScores, maxScores, savedYourScores, savedMaxScores]);
 
   React.useEffect(() => {
     const storageId = storageSubjectId(subjectId);
