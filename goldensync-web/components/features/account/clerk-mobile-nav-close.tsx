@@ -88,8 +88,11 @@ function cleanupOrphans(shell: Element) {
 /** Mount once under the Clerk account shell. */
 export function ClerkMobileNavClose() {
   React.useEffect(() => {
-    const shell = document.querySelector('[data-slot="gs-clerk-account-shell"]');
-    if (!shell) return;
+    const root = document.querySelector(
+      '[data-slot="gs-clerk-account-shell"]',
+    );
+    if (!(root instanceof HTMLElement)) return;
+    const shell: HTMLElement = root;
 
     function scan() {
       cleanupOrphans(shell);
@@ -105,9 +108,9 @@ export function ClerkMobileNavClose() {
     mo.observe(shell, { childList: true, subtree: true });
     return () => {
       mo.disconnect();
-      shell.querySelectorAll(`[${BACKDROP_ATTR}], [${CLOSE_ATTR}]`).forEach((n) =>
-        n.remove(),
-      );
+      shell
+        .querySelectorAll(`[${BACKDROP_ATTR}], [${CLOSE_ATTR}]`)
+        .forEach((n) => n.remove());
     };
   }, []);
 
