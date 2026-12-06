@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
 
 /** Shared outer capsule for grade + CO. */
 const SELECT_CAPSULE =
-  "flex h-11 min-h-11 min-w-0 flex-1 items-stretch overflow-hidden rounded-full border border-white/15 bg-white/[0.06] shadow-[0_6px_18px_rgba(0,0,0,0.22)]";
+  "flex h-11 min-h-11 min-w-0 flex-1 items-stretch overflow-hidden rounded-full border border-white/15 bg-white/[0.06] shadow-[0_6px_18px_rgba(0,0,0,0.22)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-border-focus";
 
 /** Borderless triggers inside the shared capsule. */
 const SELECT_TRIGGER_INNER =

@@ -353,7 +353,7 @@ export const SubjectCard = React.forwardRef<HTMLDivElement, SubjectCardProps>(
                 <DetailRow
                   label="Ongoing"
                   value={(latestTask ?? "").trim() || "—"}
-                  onValueClick={onOngoingClick}
+                  onValueClick={flipped ? undefined : onOngoingClick}
                 />
               </div>
 

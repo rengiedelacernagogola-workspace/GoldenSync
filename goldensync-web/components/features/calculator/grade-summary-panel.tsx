@@ -198,10 +198,9 @@ export function GradeSummaryPanel({ snapshot }: GradeSummaryPanelProps) {
                     <div
                       role="cell"
                       className={cn(
-                        "min-w-0 text-text-secondary",
-                        CALCULATOR_LOOKUP_CELL,
+                        "min-w-0 whitespace-normal break-words text-text-secondary",
+                        "text-[13px] leading-snug sm:text-[15px]",
                       )}
-                      title={band.description}
                     >
                       {band.description}
                     </div>

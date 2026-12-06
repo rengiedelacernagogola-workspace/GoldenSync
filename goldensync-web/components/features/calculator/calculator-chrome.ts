@@ -6,7 +6,7 @@
 
 /** Table column headers — Assessment Task, Max Score, Weight, etc. */
 export const CALCULATOR_TABLE_HEAD =
-  "text-[10px] font-bold uppercase tracking-wide text-[#dc2626] [text-shadow:none] [filter:none] sm:text-ui-sm";
+  "text-[10px] font-bold uppercase tracking-wide text-[#fca5a5] [text-shadow:none] [filter:none] sm:text-ui-sm";
 
 /**
  * Section labels inside a card — e.g. Numerical grade lookup.
@@ -17,7 +17,7 @@ export const CALCULATOR_SECTION_LABEL = [
   "rounded-full border border-white/15 bg-white/10 px-4 py-2",
   "shadow-[0_6px_18px_rgba(0,0,0,0.28)]",
   "text-center text-caption font-bold uppercase tracking-wide",
-  "text-[#dc2626] [text-shadow:none] [filter:none]",
+  "text-[#fca5a5] [text-shadow:none] [filter:none]",
 ].join(" ");
 
 /**
@@ -46,7 +46,7 @@ export const CALCULATOR_LOOKUP_ROW_ACTIVE =
 
 /** Lookup column headers — strong hard red, bold, no glow. */
 export const CALCULATOR_LOOKUP_HEAD =
-  "truncate text-[12px] font-extrabold uppercase tracking-wide text-[#ef4444] [text-shadow:none] [filter:none] sm:text-[16px]";
+  "truncate text-[12px] font-extrabold uppercase tracking-wide text-[#fca5a5] [text-shadow:none] [filter:none] sm:text-[16px]";
 
 /** Lookup body cell type — +2px vs prior 11px; single line keeps row height locked. */
 export const CALCULATOR_LOOKUP_CELL =
@@ -67,7 +67,7 @@ export const CALCULATOR_CARD_TITLE = [
   "[&_[data-slot=gs-card-header]_h3]:bg-white/10 [&_[data-slot=gs-card-header]_h3]:px-4 [&_[data-slot=gs-card-header]_h3]:py-2",
   "[&_[data-slot=gs-card-header]_h3]:text-center [&_[data-slot=gs-card-header]_h3]:text-heading-sm",
   "[&_[data-slot=gs-card-header]_h3]:font-bold [&_[data-slot=gs-card-header]_h3]:leading-snug",
-  "[&_[data-slot=gs-card-header]_h3]:text-[#dc2626]",
+  "[&_[data-slot=gs-card-header]_h3]:text-[#fca5a5]",
   "[&_[data-slot=gs-card-header]_h3]:[text-shadow:none] [&_[data-slot=gs-card-header]_h3]:[filter:none]",
   "[&_[data-slot=gs-card-header]_h3]:shadow-[0_6px_18px_rgba(0,0,0,0.28)]",
 ].join(" ");
@@ -87,7 +87,7 @@ export const GRADING_CARD_TITLE = [
   "[&_[data-slot=gs-card-header]_h3]:text-center [&_[data-slot=gs-card-header]_h3]:font-extrabold",
   "[&_[data-slot=gs-card-header]_h3]:whitespace-nowrap [&_[data-slot=gs-card-header]_h3]:leading-none",
   "[&_[data-slot=gs-card-header]_h3]:text-[clamp(8px,2.35vw,1.125rem)]",
-  "[&_[data-slot=gs-card-header]_h3]:text-[#ef4444]",
+  "[&_[data-slot=gs-card-header]_h3]:text-[#fca5a5]",
   "[&_[data-slot=gs-card-header]_h3]:[text-shadow:none] [&_[data-slot=gs-card-header]_h3]:[filter:none]",
   "[&_[data-slot=gs-card-header]_h3]:shadow-[0_6px_18px_rgba(0,0,0,0.28)]",
 ].join(" ");
@@ -99,7 +99,7 @@ export const GRADING_SECTION_LABEL = [
   "shadow-[0_6px_18px_rgba(0,0,0,0.28)]",
   "whitespace-nowrap text-center font-extrabold leading-none tracking-wide",
   "text-[clamp(8px,2.35vw,0.875rem)] uppercase",
-  "text-[#ef4444] [text-shadow:none] [filter:none]",
+  "text-[#fca5a5] [text-shadow:none] [filter:none]",
 ].join(" ");
 
 /**
@@ -120,7 +120,7 @@ export const CALCULATOR_CO_HEADER_ACTIONS = [
   "[&_[data-slot=gs-card-header]_h3]:!px-3 [&_[data-slot=gs-card-header]_h3]:!py-0",
   "[&_[data-slot=gs-card-header]_h3]:!text-center [&_[data-slot=gs-card-header]_h3]:!text-[12px]",
   "[&_[data-slot=gs-card-header]_h3]:!font-extrabold [&_[data-slot=gs-card-header]_h3]:!leading-none",
-  "[&_[data-slot=gs-card-header]_h3]:!text-[#ef4444]",
+  "[&_[data-slot=gs-card-header]_h3]:!text-[#fca5a5]",
   "[&_[data-slot=gs-card-header]_h3]:![text-shadow:none] [&_[data-slot=gs-card-header]_h3]:![filter:none]",
   "[&_[data-slot=gs-card-header]_h3]:sm:!h-11 [&_[data-slot=gs-card-header]_h3]:sm:!min-h-11 [&_[data-slot=gs-card-header]_h3]:sm:!max-h-11",
   "[&_[data-slot=gs-card-header]_h3]:sm:!px-4 [&_[data-slot=gs-card-header]_h3]:sm:!text-sm",

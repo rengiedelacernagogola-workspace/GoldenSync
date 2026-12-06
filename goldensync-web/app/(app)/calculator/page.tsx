@@ -118,9 +118,9 @@ function CalculatorBody() {
           />
         ) : (
           <div className="relative flex w-full min-w-0 flex-col gap-space-6">
-            {/* WHAT: Phone keeps one-line capsule (no wrap/cut); sm+ uses normal overline. */}
-            <div className="gs-glass w-full max-w-full overflow-hidden rounded-full px-3 py-2 sm:px-space-6 sm:py-space-3">
-              <p className="whitespace-nowrap text-center text-[9px] font-semibold uppercase leading-none tracking-wide text-text-primary sm:text-overline sm:leading-[var(--text-overline--line-height)] sm:tracking-[var(--text-overline--letter-spacing)] sm:text-text-muted">
+            {/* WHAT: Phone wraps context line at ≥12px; sm+ uses overline. */}
+            <div className="gs-glass w-full max-w-full rounded-full px-3 py-2 sm:px-space-6 sm:py-space-3">
+              <p className="text-balance text-center text-xs font-semibold uppercase leading-snug tracking-wide text-text-primary sm:text-overline sm:leading-[var(--text-overline--line-height)] sm:tracking-[var(--text-overline--letter-spacing)] sm:text-text-muted">
                 {active.code} ·{" "}
                 {(() => {
                   const s = live.semesters.find(

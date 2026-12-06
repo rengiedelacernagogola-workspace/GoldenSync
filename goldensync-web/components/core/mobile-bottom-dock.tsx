@@ -11,6 +11,7 @@ import {
   CalendarClock,
   Calculator,
   LayoutDashboard,
+  LogOut,
   Settings,
   SquareCheck,
   StickyNote,
@@ -226,6 +227,13 @@ export function MobileBottomDock({
             icon={<Settings />}
             active={activeId === "account"}
             onClick={() => handleNav("account")}
+          />
+
+          <DockButton
+            label="Log out"
+            icon={<LogOut />}
+            active={activeId === "logout"}
+            onClick={() => handleNav("logout")}
           />
         </div>
       </div>

@@ -171,7 +171,7 @@ function ConsentGateInner({ children }: { children: React.ReactNode }) {
           className="bg-ambient flex min-h-dvh w-full items-center justify-center px-space-3 py-space-6"
         >
           {/* WHAT: Compact floating capsule — all gate content in one pill shell. */}
-          <div className="gs-glass gs-glass-overlay flex w-full max-w-sm flex-col gap-space-3 rounded-[40px] px-space-5 py-space-5 shadow-[0_24px_64px_rgba(0,0,0,0.52)] sm:max-w-md sm:px-space-6 sm:py-space-5">
+          <div className="gs-glass gs-glass-overlay flex w-full max-w-sm flex-col gap-space-3 rounded-[40px]! px-space-5 py-space-5 shadow-[0_24px_64px_rgba(0,0,0,0.52)] sm:max-w-md sm:px-space-6 sm:py-space-5">
             <div className="flex flex-col gap-1 text-center">
               {/* EDIT: Title + tagline — keep centered per product request. */}
               <h1 className="text-heading-md text-balance text-text-primary uppercase tracking-wide">

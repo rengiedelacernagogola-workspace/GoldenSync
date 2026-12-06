@@ -133,6 +133,46 @@ describe("planTargetGrade", () => {
     assert.equal(result.suggestions.length, 0);
   });
 
+  it("is feasible when already at target despite zero-weight open tasks", () => {
+    const zeroWeightOpen: GradingTemplateDoc = {
+      version: 1,
+      statusRows: [],
+      equivalentRows: [],
+      domainNote: "",
+      coGroups: [
+        {
+          id: "g1",
+          code: "CO1",
+          weightPercent: "100%",
+          tasks: [
+            {
+              id: "t1",
+              task: "Final",
+              weight: "100%",
+              finalWeight: "100%",
+              domain: "C",
+            },
+            {
+              id: "t2",
+              task: "Bonus (unweighted)",
+              weight: "0%",
+              finalWeight: "0%",
+              domain: "C",
+            },
+          ],
+        },
+      ],
+    };
+    const result = planTargetGrade(
+      zeroWeightOpen,
+      { yourScores: { t1: "85", t2: "" }, maxScores: { t1: "100", t2: "100" } },
+      { kind: "numerical", grade: 3.0 },
+    );
+    assert.equal(result.feasible, true);
+    assert.equal(result.suggestions.length, 0);
+    assert.equal(result.blockers.length, 0);
+  });
+
   it("returns no suggestions when already meeting target", () => {
     const result = planTargetGrade(
       tinyTemplate,

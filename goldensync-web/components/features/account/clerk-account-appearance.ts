@@ -30,7 +30,7 @@ export const gsClerkAccountAppearance = {
     page: "w-full! gap-space-4!",
     /* WHAT: Tinted nav rail / mobile drawer — readable over profile content. RISK: Low */
     navbar:
-      "relative! border! border-white/15! bg-[var(--glass-bg-fallback)]! shadow-[0_12px_40px_rgba(0,0,0,0.45)]!",
+      "border! border-white/15! bg-[var(--glass-bg-fallback)]! shadow-[0_12px_40px_rgba(0,0,0,0.45)]!",
     navbarButtons: "flex! flex-col! gap-1! mt-space-3!",
     navbarButton:
       "w-full! justify-start! rounded-lg! px-3! py-2.5! text-text-secondary! hover:bg-white/10! hover:text-text-primary! data-[active=true]:bg-white/12! data-[active=true]:text-accent-primary!",

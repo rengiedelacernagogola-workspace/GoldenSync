@@ -56,6 +56,8 @@ export type CoScoreCardProps = {
   /** Restore this CO’s fields from last saved when leaving edit without save. */
   onCancelEditCo?: () => void;
   actionsDisabled?: boolean;
+  /** True while another CO card is saving — blocks Save only. */
+  saveDisabled?: boolean;
 };
 
 /** Editable CO assessment score card. */
@@ -69,6 +71,7 @@ export function CoScoreCard({
   onSaveCo,
   onCancelEditCo,
   actionsDisabled = false,
+  saveDisabled = false,
 }: CoScoreCardProps) {
   const passed = result.status === "PASSED";
   const avgPct = Math.min(100, Math.max(0, result.average));
@@ -91,9 +94,13 @@ export function CoScoreCard({
   }
 
   async function handleSave() {
-    if (!onSaveCo || actionsDisabled) return;
-    await onSaveCo();
-    setEditing(false);
+    if (!onSaveCo || actionsDisabled || saveDisabled) return;
+    try {
+      await onSaveCo();
+      setEditing(false);
+    } catch {
+      /* Stay in edit when save is rejected so the user can retry. */
+    }
   }
 
   return (
@@ -122,7 +129,7 @@ export function CoScoreCard({
               type="button"
               variant="IconOnly"
               size="md"
-              disabled={actionsDisabled || !editing}
+              disabled={actionsDisabled || saveDisabled || !editing}
               aria-label={saveLabel}
               title={
                 editing
@@ -212,7 +219,7 @@ export function CoScoreCard({
                     savedYourScores[result.tasks[index - 1]?.taskId],
                   );
                 const unlocked = prevSettled;
-                const canEdit = editing && unlocked;
+                const canEdit = editing && unlocked && !actionsDisabled;
                 const lockReason = !editing
                   ? "Click Edit to change scores"
                   : !unlocked

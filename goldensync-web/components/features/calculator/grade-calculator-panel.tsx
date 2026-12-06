@@ -62,6 +62,35 @@ function storageSubjectId(subjectId: string | null): string {
   return "seed";
 }
 
+/** Keep in-progress edits when server/query hydrates after another CO save. */
+function preserveDirtyYourScores(
+  prevYour: Record<string, string>,
+  prevSavedYour: Record<string, string>,
+  serverYour: Record<string, string>,
+): Record<string, string> {
+  const next = { ...serverYour };
+  for (const id of Object.keys(prevYour)) {
+    if ((prevYour[id] ?? "") !== (prevSavedYour[id] ?? "")) {
+      next[id] = prevYour[id] ?? "";
+    }
+  }
+  return next;
+}
+
+function preserveDirtyMaxScores(
+  prevMax: Record<string, string>,
+  prevSavedMax: Record<string, string>,
+  serverMax: Record<string, string>,
+): Record<string, string> {
+  const next = { ...serverMax };
+  for (const id of Object.keys(prevMax)) {
+    if ((prevMax[id] ?? "") !== (prevSavedMax[id] ?? "")) {
+      next[id] = prevMax[id] ?? "";
+    }
+  }
+  return next;
+}
+
 function applyTemplateScores(
   next: GradingTemplateDoc,
   storageId: string,
@@ -126,6 +155,14 @@ export function GradeCalculatorPanel({
   const detailQuery = useSubjectDetail(subjectId, live && Boolean(subjectId));
   const patchGrading = usePatchSubjectGrading(subjectId);
   const loading = live && Boolean(subjectId) && detailQuery.isLoading;
+  const yourScoresRef = React.useRef(yourScores);
+  const maxScoresRef = React.useRef(maxScores);
+  const savedYourScoresRef = React.useRef(savedYourScores);
+  const savedMaxScoresRef = React.useRef(savedMaxScores);
+  yourScoresRef.current = yourScores;
+  maxScoresRef.current = maxScores;
+  savedYourScoresRef.current = savedYourScores;
+  savedMaxScoresRef.current = savedMaxScores;
 
   React.useEffect(() => {
     const storageId = storageSubjectId(subjectId);
@@ -173,8 +210,20 @@ export function GradeCalculatorPanel({
           if (cancelled) return;
           setTemplate(next);
           const merged = applyTemplateScores(next, storageId, detail.grading);
-          setYourScores(merged.yourScores);
-          setMaxScores(merged.maxScores);
+          setYourScores(
+            preserveDirtyYourScores(
+              yourScoresRef.current,
+              savedYourScoresRef.current,
+              merged.yourScores,
+            ),
+          );
+          setMaxScores(
+            preserveDirtyMaxScores(
+              maxScoresRef.current,
+              savedMaxScoresRef.current,
+              merged.maxScores,
+            ),
+          );
           setSavedYourScores(merged.yourScores);
           setSavedMaxScores(merged.maxScores);
           setError(null);
@@ -400,6 +449,9 @@ export function GradeCalculatorPanel({
                   })
                 }
                 actionsDisabled={busyGroupId === co.groupId}
+                saveDisabled={
+                  busyGroupId != null && busyGroupId !== co.groupId
+                }
               />
             );
           })}

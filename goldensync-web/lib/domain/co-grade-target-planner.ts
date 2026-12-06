@@ -197,6 +197,22 @@ export function planTargetGrade(
     };
   }
 
+  /* Already at/above target — check before zero-weight open tasks reject. */
+  if (gapPercent <= 1e-9) {
+    return {
+      feasible: true,
+      target,
+      requiredFinalAverage,
+      currentFinalAverage: currentAverage,
+      maxPossibleFinalAverage,
+      gapPercent: 0,
+      openTasks,
+      suggestions: [],
+      projectedSnapshot: current,
+      blockers: [],
+    };
+  }
+
   if (sumCaps <= 0) {
     blockers.push(
       scopedCo
@@ -232,22 +248,6 @@ export function planTargetGrade(
       suggestions: [],
       projectedSnapshot: null,
       blockers,
-    };
-  }
-
-  /* Already at/above target with blanks as 0 — nothing to fill. */
-  if (gapPercent <= 1e-9) {
-    return {
-      feasible: true,
-      target,
-      requiredFinalAverage,
-      currentFinalAverage: currentAverage,
-      maxPossibleFinalAverage,
-      gapPercent: 0,
-      openTasks,
-      suggestions: [],
-      projectedSnapshot: current,
-      blockers: [],
     };
   }
 

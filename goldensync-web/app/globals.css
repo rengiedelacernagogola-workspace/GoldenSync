@@ -991,6 +991,10 @@
   /* WHAT: Light green-50 tint washed out white glass text — use translucent gold instead. RISK: Low */
   --tint-accent-bg: rgba(249, 220, 7, 0.18);
   --tint-accent-border: rgba(249, 220, 7, 0.45);
+  /* WHAT: Accent text on gold glass tint — brand-green-700 fails AA; use bright gold. RISK: Low */
+  --accent-primary: var(--brand-gold);
+  --accent-primary-hover: #ffe566;
+  --accent-primary-pressed: #e6c606;
   --sidebar-foreground: var(--glass-text);
   --sidebar-border: rgba(255, 255, 255, 0.18);
   --sidebar-accent: rgba(255, 255, 255, 0.1);
@@ -1416,8 +1420,7 @@
       border-color 180ms ease-out;
   }
   .gs-glass-float-force:hover {
-    animation-play-state: paused;
-    transform: translateY(-4px);
+    translate: 0 -4px;
     box-shadow: var(--glass-shadow-hover);
   }
 }
@@ -1454,6 +1457,7 @@
   .gs-sidebar-action:hover {
     animation: none !important;
     transform: none !important;
+    translate: none !important;
     transition: none !important;
   }
 }
