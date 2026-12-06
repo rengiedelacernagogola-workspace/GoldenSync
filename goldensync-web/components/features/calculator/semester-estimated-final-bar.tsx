@@ -12,6 +12,7 @@
 import * as React from "react";
 
 import { Card } from "@/components/core";
+import { CALCULATOR_CARD_TITLE } from "@/components/features/calculator/calculator-chrome";
 import {
   formatPct,
   type CalculatorSnapshot,
@@ -45,7 +46,7 @@ export function SemesterEstimatedFinalBar({
     <Card
       title="Semester Estimated Final grade"
       hasHeader
-      className="w-full min-w-0"
+      className={cn("w-full min-w-0", CALCULATOR_CARD_TITLE)}
     >
       <div className="flex w-full min-w-0 flex-col gap-space-4">
         <p className="text-body-sm text-text-secondary">

@@ -14,11 +14,13 @@
 import * as React from "react";
 
 import { Button } from "@/components/core";
-import { toast } from "@/components/ui/toast";
+import { GRADING_SECTION_LABEL } from "@/components/features/calculator/calculator-chrome";
 import { CoAssessmentTable } from "@/components/features/calculator/co-assessment-table";
 import { GradeEquivalentTable } from "@/components/features/calculator/grade-equivalent-table";
 import { GradeStatusTable } from "@/components/features/calculator/grade-status-table";
 import { PageLoader } from "@/components/ui/peg-top-loader";
+import { toast } from "@/components/ui/toast";
+import { cn } from "@/lib/utils";
 import { postActivity } from "@/lib/api/activity";
 import { ApiClientError } from "@/lib/api/client";
 import {
@@ -195,23 +197,23 @@ export function GradingTemplatePanel({
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-space-6">
-      {/* WHAT: Floating tinted glass header for Grading System Breakdown title, subtitle, and actions. RISK: Low */}
-      <div className="gs-glass flex flex-col gap-space-3 rounded-[24px] p-space-4 sm:flex-row sm:items-center sm:justify-between sm:p-space-6">
-        <div>
-          <p className="text-body-sm text-text-secondary">
-            Grading System Breakdown
-          </p>
-          <p className="text-caption text-text-muted">
-            {!live
-              ? "Demo defaults — sign in and open a saved subject to persist"
-              : dirty
-                ? "Unsaved changes"
-                : saved
-                  ? "Saved"
-                  : "Inline-edit tables, then save"}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-space-2">
+      {/* WHAT: Glass float header — hard-red title capsule + actions. RISK: Low */}
+      <div
+        className={cn(
+          "gs-glass gs-glass-float-force flex w-full min-w-0 flex-col items-center gap-space-3 rounded-[24px] p-space-4 sm:p-space-6",
+        )}
+      >
+        <p className={GRADING_SECTION_LABEL}>Grading System Breakdown</p>
+        <p className="text-center text-caption text-text-muted">
+          {!live
+            ? "Demo defaults — sign in and open a saved subject to persist"
+            : dirty
+              ? "Unsaved changes"
+              : saved
+                ? "Saved"
+                : "Inline-edit tables, then save"}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-space-2">
           {live && !loading ? (
             <Button
               variant="Secondary"

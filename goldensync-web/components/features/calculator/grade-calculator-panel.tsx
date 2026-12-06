@@ -8,15 +8,13 @@
 
 /**
  * Live Grade Calculator — CO score cards + summary + passing dashboard.
- * FLOW: load/ensure grading template → hydrate server/cache scores → Save / Reset.
+ * FLOW: load template → Edit CO → fill activities in order → Save settles & unlocks next.
  */
 
-import { RotateCcw, Save } from "lucide-react";
 import * as React from "react";
 
 import { toast } from "@/components/ui/toast";
 
-import { Button } from "@/components/core";
 import { CoPassingDashboard } from "@/components/features/calculator/co-passing-dashboard";
 import { CoScoreCard } from "@/components/features/calculator/co-score-card";
 import { GradeSummaryPanel } from "@/components/features/calculator/grade-summary-panel";
@@ -31,7 +29,6 @@ import { postActivity } from "@/lib/api/activity";
 import { ApiClientError } from "@/lib/api/client";
 import { ensureSubjectGradingTemplate } from "@/lib/api/subjects";
 import {
-  clearCalculatorScores,
   mergeCalculatorScoresIntoGrading,
   mergeScoresOntoTemplate,
   resolveCalculatorScores,
@@ -63,6 +60,35 @@ export type GradeCalculatorPanelProps = {
 function storageSubjectId(subjectId: string | null): string {
   if (subjectId?.trim()) return subjectId.trim();
   return "seed";
+}
+
+/** Keep in-progress edits when server/query hydrates after another CO save. */
+function preserveDirtyYourScores(
+  prevYour: Record<string, string>,
+  prevSavedYour: Record<string, string>,
+  serverYour: Record<string, string>,
+): Record<string, string> {
+  const next = { ...serverYour };
+  for (const id of Object.keys(prevYour)) {
+    if ((prevYour[id] ?? "") !== (prevSavedYour[id] ?? "")) {
+      next[id] = prevYour[id] ?? "";
+    }
+  }
+  return next;
+}
+
+function preserveDirtyMaxScores(
+  prevMax: Record<string, string>,
+  prevSavedMax: Record<string, string>,
+  serverMax: Record<string, string>,
+): Record<string, string> {
+  const next = { ...serverMax };
+  for (const id of Object.keys(prevMax)) {
+    if ((prevMax[id] ?? "") !== (prevSavedMax[id] ?? "")) {
+      next[id] = prevMax[id] ?? "";
+    }
+  }
+  return next;
 }
 
 function applyTemplateScores(
@@ -111,23 +137,35 @@ export function GradeCalculatorPanel({
         ).maxScores,
   );
   const [error, setError] = React.useState<string | null>(null);
-  const [saveLabel, setSaveLabel] = React.useState("Save Scores");
-  /** Latest Subject.grading JSON so Save/Reset can merge calculatorScores. */
+  /** Latest Subject.grading JSON so Save can merge calculatorScores. */
   const [gradingRaw, setGradingRaw] = React.useState<unknown>(null);
-  const saveResetTimer = React.useRef<number | null>(null);
+  /** Which CO card is currently saving (disables that card’s icons). */
+  const [busyGroupId, setBusyGroupId] = React.useState<string | null>(null);
+  /**
+   * Last saved scores — sequential unlock inside each CO uses these
+   * (activity N opens only after activity N-1 was saved with a score).
+   */
+  const [savedYourScores, setSavedYourScores] = React.useState<
+    Record<string, string>
+  >({});
+  const [savedMaxScores, setSavedMaxScores] = React.useState<
+    Record<string, string>
+  >({});
 
   const detailQuery = useSubjectDetail(subjectId, live && Boolean(subjectId));
   const patchGrading = usePatchSubjectGrading(subjectId);
-  const saving = patchGrading.isPending;
   const loading = live && Boolean(subjectId) && detailQuery.isLoading;
+  const yourScoresRef = React.useRef(yourScores);
+  const maxScoresRef = React.useRef(maxScores);
+  const savedYourScoresRef = React.useRef(savedYourScores);
+  const savedMaxScoresRef = React.useRef(savedMaxScores);
 
   React.useEffect(() => {
-    return () => {
-      if (saveResetTimer.current != null) {
-        window.clearTimeout(saveResetTimer.current);
-      }
-    };
-  }, []);
+    yourScoresRef.current = yourScores;
+    maxScoresRef.current = maxScores;
+    savedYourScoresRef.current = savedYourScores;
+    savedMaxScoresRef.current = savedMaxScores;
+  }, [yourScores, maxScores, savedYourScores, savedMaxScores]);
 
   React.useEffect(() => {
     const storageId = storageSubjectId(subjectId);
@@ -139,6 +177,8 @@ export function GradeCalculatorPanel({
         const merged = applyTemplateScores(defaults, storageId);
         setYourScores(merged.yourScores);
         setMaxScores(merged.maxScores);
+        setSavedYourScores(merged.yourScores);
+        setSavedMaxScores(merged.maxScores);
         setError(null);
       }, 0);
       return () => window.clearTimeout(handle);
@@ -153,6 +193,8 @@ export function GradeCalculatorPanel({
       setTemplate(null);
       setYourScores({});
       setMaxScores({});
+      setSavedYourScores({});
+      setSavedMaxScores({});
       return;
     }
 
@@ -171,8 +213,22 @@ export function GradeCalculatorPanel({
           if (cancelled) return;
           setTemplate(next);
           const merged = applyTemplateScores(next, storageId, detail.grading);
-          setYourScores(merged.yourScores);
-          setMaxScores(merged.maxScores);
+          setYourScores(
+            preserveDirtyYourScores(
+              yourScoresRef.current,
+              savedYourScoresRef.current,
+              merged.yourScores,
+            ),
+          );
+          setMaxScores(
+            preserveDirtyMaxScores(
+              maxScoresRef.current,
+              savedMaxScoresRef.current,
+              merged.maxScores,
+            ),
+          );
+          setSavedYourScores(merged.yourScores);
+          setSavedMaxScores(merged.maxScores);
           setError(null);
         } catch (err) {
           if (cancelled) return;
@@ -184,6 +240,8 @@ export function GradeCalculatorPanel({
           setTemplate(null);
           setYourScores({});
           setMaxScores({});
+          setSavedYourScores({});
+          setSavedMaxScores({});
         }
       })();
     }, 0);
@@ -203,157 +261,138 @@ export function GradeCalculatorPanel({
     [template, yourScores, maxScores],
   );
 
-  function resetAll() {
-    if (!template || saving) return;
+  /**
+   * WHAT: Build stored score maps with only the given CO task ids updated.
+   * HOW: Start from last saved payload so other COs stay untouched.
+   */
+  function mergeCoIntoStoredScores(
+    taskIds: string[],
+    maps: {
+      yourScores: Record<string, string>;
+      maxScores: Record<string, string>;
+    },
+  ): {
+    yourScores: Record<string, string>;
+    maxScores: Record<string, string>;
+  } {
     const storageId = storageSubjectId(subjectId);
-    clearCalculatorScores(storageId);
-    setYourScores(emptyYourScores(template));
-    setMaxScores(defaultMaxScores(template));
-    setSaveLabel("Save Scores");
-
-    if (live && subjectId) {
-      void (async () => {
-        try {
-          const base =
-            gradingRaw != null &&
-            typeof gradingRaw === "object" &&
-            !Array.isArray(gradingRaw)
-              ? gradingRaw
-              : serializeGradingTemplate(template);
-          const nextGrading = mergeCalculatorScoresIntoGrading(base, null);
-          await patchGrading.mutateAsync(nextGrading);
-          setGradingRaw(nextGrading);
-          toast.add({
-            title: "Scores reset",
-            description: "Calculator scores were cleared in your account.",
-            type: "info",
-          });
-        } catch (err) {
-          toast.add({
-            title: "Could not reset scores",
-            description:
-              err instanceof ApiClientError
-                ? err.message
-                : "Try again when you are online.",
-            type: "error",
-          });
-        }
-      })();
-      return;
+    const existing =
+      resolveCalculatorScores(storageId, gradingRaw) ?? {
+        yourScores: {},
+        maxScores: {},
+        savedAt: new Date().toISOString(),
+      };
+    const nextYour = { ...existing.yourScores };
+    const nextMax = { ...existing.maxScores };
+    for (const id of taskIds) {
+      nextYour[id] = maps.yourScores[id] ?? "";
+      nextMax[id] = maps.maxScores[id] ?? "100";
     }
+    return { yourScores: nextYour, maxScores: nextMax };
+  }
 
-    toast.add({
-      title: "Scores reset",
-      description: "All calculator scores on this device were cleared.",
-      type: "info",
+  /** Leave edit without saving — restore this CO’s fields from last saved. */
+  function cancelEditCoScores(taskIds: string[]) {
+    setYourScores((prev) => {
+      const next = { ...prev };
+      for (const id of taskIds) next[id] = savedYourScores[id] ?? "";
+      return next;
+    });
+    setMaxScores((prev) => {
+      const next = { ...prev };
+      for (const id of taskIds) next[id] = savedMaxScores[id] ?? "100";
+      return next;
     });
   }
 
-  function handleSaveScores() {
-    if (!template || saving) return;
+  /** Mark this CO’s current scores as settled (unlocks the next activity). */
+  function markCoScoresSaved(taskIds: string[]) {
+    setSavedYourScores((prev) => {
+      const next = { ...prev };
+      for (const id of taskIds) next[id] = yourScores[id] ?? "";
+      return next;
+    });
+    setSavedMaxScores((prev) => {
+      const next = { ...prev };
+      for (const id of taskIds) next[id] = maxScores[id] ?? "100";
+      return next;
+    });
+  }
+
+  /** Save current scores for one CO only; other COs keep their last saved values. */
+  async function saveCoScores(co: {
+    groupId: string;
+    code: string;
+    taskIds: string[];
+  }) {
+    if (!template || busyGroupId) return;
+    const { taskIds, code, groupId } = co;
+    const merged = mergeCoIntoStoredScores(taskIds, { yourScores, maxScores });
     const storageId = storageSubjectId(subjectId);
-    // Cache locally so dashboard/offline still see last save immediately.
-    saveCalculatorScores(storageId, { yourScores, maxScores });
+    saveCalculatorScores(storageId, merged);
 
     if (!live || !subjectId) {
-      setSaveLabel("Saved");
+      markCoScoresSaved(taskIds);
       toast.add({
-        title: "Scores saved",
-        description: "Demo scores are saved on this device only.",
+        title: `${code} saved`,
+        description: `Scores for ${code} are saved. The next activity unlocks when the previous one has a saved score.`,
         type: "success",
       });
-      if (saveResetTimer.current != null) {
-        window.clearTimeout(saveResetTimer.current);
-      }
-      saveResetTimer.current = window.setTimeout(() => {
-        setSaveLabel("Save Scores");
-        saveResetTimer.current = null;
-      }, 2000);
       return;
     }
 
-    void (async () => {
-      try {
-        const base =
-          gradingRaw != null &&
-          typeof gradingRaw === "object" &&
-          !Array.isArray(gradingRaw)
-            ? gradingRaw
-            : serializeGradingTemplate(template);
-        const nextGrading = mergeCalculatorScoresIntoGrading(base, {
-          yourScores,
-          maxScores,
-        });
-        await patchGrading.mutateAsync(nextGrading);
-        setGradingRaw(nextGrading);
-        setSaveLabel("Saved");
-        toast.add({
-          title: "Scores saved",
-          description: "Your calculator scores are saved to your account.",
-          type: "success",
-        });
-        void postActivity({
-          kind: "system",
-          title: "Grade calculator used",
-          detail: "Scores saved",
-          entity: "Subject",
-          entityId: subjectId,
-        }).catch(() => {});
-      } catch (err) {
-        setSaveLabel("Save failed");
-        toast.add({
-          title: "Could not save scores",
-          description:
-            err instanceof ApiClientError
-              ? err.message
-              : "Check your connection and try again.",
-          type: "error",
-        });
-      } finally {
-        if (saveResetTimer.current != null) {
-          window.clearTimeout(saveResetTimer.current);
-        }
-        saveResetTimer.current = window.setTimeout(() => {
-          setSaveLabel("Save Scores");
-          saveResetTimer.current = null;
-        }, 2000);
-      }
-    })();
+    setBusyGroupId(groupId);
+    try {
+      const base =
+        gradingRaw != null &&
+        typeof gradingRaw === "object" &&
+        !Array.isArray(gradingRaw)
+          ? gradingRaw
+          : serializeGradingTemplate(template);
+      const nextGrading = mergeCalculatorScoresIntoGrading(base, merged);
+      await patchGrading.mutateAsync(nextGrading);
+      setGradingRaw(nextGrading);
+      markCoScoresSaved(taskIds);
+      toast.add({
+        title: `${code} saved`,
+        description: `Scores for ${code} are saved. The next activity unlocks when the previous one has a saved score.`,
+        type: "success",
+      });
+      void postActivity({
+        kind: "system",
+        title: "Grade calculator used",
+        detail: `${code} scores saved`,
+        entity: "Subject",
+        entityId: subjectId,
+      }).catch(() => {});
+    } catch (err) {
+      toast.add({
+        title: `Could not save ${code}`,
+        description:
+          err instanceof ApiClientError
+            ? err.message
+            : "Check your connection and try again.",
+        type: "error",
+      });
+      throw err;
+    } finally {
+      setBusyGroupId(null);
+    }
   }
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-space-6 print:gap-space-4">
-      {/* WHAT: Floating tinted glass header for Grade Calculator title, subtitle, and action buttons. RISK: Low */}
-      <div className="gs-glass flex flex-col gap-space-3 rounded-[24px] p-space-4 sm:flex-row sm:items-center sm:justify-between sm:p-space-6">
-        <div>
-          <p className="text-body-sm text-text-secondary">Grade Calculator</p>
-          <p className="text-caption text-text-muted">
+      {/* WHAT: Centered glass capsule header; phone keeps tagline on one line. RISK: Low */}
+      <div className="gs-glass w-full max-w-full overflow-hidden rounded-full px-3 py-2.5 sm:px-space-6 sm:py-space-3">
+        <div className="flex w-full min-w-0 flex-col items-center gap-1 text-center">
+          <p className="w-full text-center text-body-sm font-semibold text-text-primary">
+            Grade Calculator
+          </p>
+          <p className="w-full whitespace-nowrap text-center text-[9px] font-medium leading-none tracking-wide text-text-muted sm:text-caption sm:leading-snug sm:tracking-normal">
             {template
-              ? live
-                ? "Live results from your CO assessment weights — Save Scores syncs to your account"
-                : "Live results from your CO assessment weights — Save Scores keeps them on this device"
+              ? "Record Score ~ Calculate Grade ~ Passed Subjects"
               : "Save a Grading System template first to run the calculator"}
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-space-2">
-          <Button
-            variant="Ghost"
-            size="md"
-            disabled={!template || saving}
-            onClick={resetAll}
-          >
-            <RotateCcw className="size-3.5" aria-hidden />
-            Reset All
-          </Button>
-          <Button
-            variant="Secondary"
-            size="md"
-            disabled={!template || saving}
-            onClick={handleSaveScores}
-          >
-            <Save className="size-3.5" aria-hidden />
-            {saveLabel}
-          </Button>
         </div>
       </div>
 
@@ -377,11 +416,18 @@ export function GradeCalculatorPanel({
             yourScores={yourScores}
             maxScores={maxScores}
             snapshot={snapshot}
-            onApplySuggestions={(fills) => {
-              setYourScores((prev) => {
-                const next = { ...prev };
-                for (const [taskId, value] of Object.entries(fills)) {
-                  if ((prev[taskId] ?? "").trim() !== "") continue;
+          />
+
+          {snapshot.cos.map((co) => {
+            const taskIds = co.tasks.map((t) => t.taskId);
+            return (
+              <CoScoreCard
+                key={co.groupId}
+                result={co}
+                yourScores={yourScores}
+                maxScores={maxScores}
+                savedYourScores={savedYourScores}
+                onYourScoreChange={(taskId, value) => {
                   const maxRaw = maxScores[taskId] ?? "100";
                   const maxN = Number(maxRaw);
                   if (
@@ -390,39 +436,28 @@ export function GradeCalculatorPanel({
                       Number.isFinite(maxN) ? maxN : 100,
                     )
                   ) {
-                    continue;
+                    return;
                   }
-                  next[taskId] = value;
+                  setYourScores((prev) => ({ ...prev, [taskId]: value }));
+                }}
+                onMaxScoreChange={(taskId, value) =>
+                  setMaxScores((prev) => ({ ...prev, [taskId]: value }))
                 }
-                return next;
-              });
-            }}
-          />
-
-          {snapshot.cos.map((co) => (
-            <CoScoreCard
-              key={co.groupId}
-              result={co}
-              yourScores={yourScores}
-              maxScores={maxScores}
-              onYourScoreChange={(taskId, value) => {
-                const maxRaw = maxScores[taskId] ?? "100";
-                const maxN = Number(maxRaw);
-                if (
-                  !isAcceptableYourScoreInput(
-                    value,
-                    Number.isFinite(maxN) ? maxN : 100,
-                  )
-                ) {
-                  return;
+                onCancelEditCo={() => cancelEditCoScores(taskIds)}
+                onSaveCo={() =>
+                  saveCoScores({
+                    groupId: co.groupId,
+                    code: co.code,
+                    taskIds,
+                  })
                 }
-                setYourScores((prev) => ({ ...prev, [taskId]: value }));
-              }}
-              onMaxScoreChange={(taskId, value) =>
-                setMaxScores((prev) => ({ ...prev, [taskId]: value }))
-              }
-            />
-          ))}
+                actionsDisabled={busyGroupId === co.groupId}
+                saveDisabled={
+                  busyGroupId != null && busyGroupId !== co.groupId
+                }
+              />
+            );
+          })}
 
           <GradeSummaryPanel snapshot={snapshot} />
           <CoPassingDashboard snapshot={snapshot} />
