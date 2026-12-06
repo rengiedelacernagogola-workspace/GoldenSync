@@ -4,12 +4,12 @@
   "private": true,
   "scripts": {
     "predev": "node scripts/ensure-deps.mjs",
-    "dev": "next dev --webpack",
-    "dev:turbo": "next dev",
-    "dev:webpack": "next dev --webpack",
+    "dev": "node ./node_modules/next/dist/bin/next dev --webpack",
+    "dev:turbo": "node ./node_modules/next/dist/bin/next dev",
+    "dev:webpack": "node ./node_modules/next/dist/bin/next dev --webpack",
     "prebuild": "node scripts/ensure-deps.mjs",
-    "build": "next build",
-    "start": "next start",
+    "build": "node ./node_modules/next/dist/bin/next build --webpack",
+    "start": "node ./node_modules/next/dist/bin/next start",
     "lint": "eslint",
     "test:unit": "node --experimental-strip-types --test tests/unit/**/*.test.ts",
     "audit:prod": "npm audit --omit=dev --audit-level=high",
@@ -29,6 +29,8 @@
     "@hookform/resolvers": "^7.0.5",
     "@napi-rs/canvas": "^0.1.100",
     "@prisma/orm-postgres": "^8.0.0-rc.24",
+    "@serwist/next": "^9.6.0",
+    "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-table": "^9.3.1",
     "@trigger.dev/sdk": "^4.8.8",
     "@upstash/redis": "^1.41.1",
@@ -39,6 +41,7 @@
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
+    "dexie": "^4.4.7",
     "dotenv": "^17.4.2",
     "lucide-react": "^1.71.0",
     "motion": "^14.12.0",
@@ -59,7 +62,8 @@
     "zustand": "^5.1.0"
   },
   "overrides": {
-    "zod": "^4.6.7"
+    "ws": "8.23.1",
+    "zod": "$zod"
   },
   "devDependencies": {
     "@lhci/cli": "^0.16.0",
@@ -75,12 +79,9 @@
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "^8.0.0-rc.33",
+    "serwist": "^9.6.0",
     "tailwindcss": "4.3.3",
     "trigger.dev": "^4.8.8",
     "typescript": "^5"
-  },
-  "overrides": {
-    "ws": "8.23.1",
-    "zod": "$zod"
   }
 }

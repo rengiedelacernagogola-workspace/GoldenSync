@@ -60,18 +60,12 @@ export const SubjectSwitcher = React.forwardRef<
       aria-haspopup="listbox"
       aria-label={SUBJECT_SWITCHER_NAME}
       className={cn(
-        "gs-float-btn relative flex items-center rounded-[14px] border border-sidebar-border bg-white/10",
-        "outline-none",
+        "gs-float-btn gs-sidebar-action relative flex items-center rounded-[14px] border border-white/12 bg-white/8",
+        "outline-none text-sidebar-foreground/90",
         collapsed
           ? "size-11 shrink-0 justify-center gap-0"
           : /* Expanded: same full-width row + size-9 tile as NavItem */
-            "box-border h-auto min-h-11 w-full justify-start gap-space-2 px-space-2 py-space-2",
-        !open &&
-          !disabled &&
-          "hover:border-sidebar-ring hover:bg-white/16",
-        open &&
-          !disabled &&
-          "border-sidebar-ring bg-white/16 text-sidebar-foreground",
+            "box-border h-auto min-h-11 w-full justify-start gap-space-2 px-2.5 py-2",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
         disabled && "pointer-events-none opacity-40 shadow-none",
         className,
@@ -81,22 +75,22 @@ export const SubjectSwitcher = React.forwardRef<
       {/* Icon tile size-9 matches NavItem squircle */}
       <span
         className={cn(
-          "relative flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sidebar-accent [&_svg]:size-5",
+          "relative flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-black/20 [&_svg]:size-5",
         )}
       >
         <BookMarked
-          className="size-5 text-sidebar-foreground"
+          className="size-5 text-inherit"
           aria-hidden
           strokeWidth={2}
         />
       </span>
       {!collapsed ? (
         <span className="flex min-w-0 flex-1 flex-col items-start gap-0 text-left">
-          <span className="text-ui font-semibold antialiased whitespace-nowrap text-sidebar-foreground">
+          <span className="text-ui font-semibold antialiased whitespace-nowrap text-inherit">
             {code}
           </span>
           {showTitle ? (
-            <span className="w-full truncate text-ui-sm antialiased text-sidebar-foreground/70">
+            <span className="w-full truncate text-ui-sm antialiased text-inherit opacity-80">
               {title}
             </span>
           ) : null}
@@ -104,7 +98,7 @@ export const SubjectSwitcher = React.forwardRef<
       ) : null}
       {!collapsed ? (
         <ChevronsUpDown
-          className="size-4 shrink-0 text-sidebar-foreground/80"
+          className="size-4 shrink-0 text-inherit opacity-80"
           aria-hidden
           strokeWidth={2}
         />

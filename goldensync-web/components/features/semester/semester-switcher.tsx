@@ -9,7 +9,7 @@
  * New semester opens an anchored create panel under the trigger.
  */
 
-import { Check, Plus, Trash2 } from "lucide-react";
+import { Archive, Check, Plus } from "lucide-react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
@@ -27,7 +27,6 @@ import {
   clearActiveSemesterStorage,
   formatSemesterDisplayLabel,
   isSemesterPast,
-  yearLevelName,
 } from "@/lib/domain/semester-year";
 import { cn } from "@/lib/utils";
 
@@ -186,6 +185,15 @@ export function SemesterSwitcher({
         '[data-slot="gs-semester-list"]',
       );
       if (listEl?.contains(target)) return;
+      /* WHAT: Year-level Select portals outside the create panel — ignore those clicks. RISK: Low */
+      const el = e.target instanceof Element ? e.target : null;
+      if (
+        el?.closest(
+          '[data-slot="select-content"], [data-slot="select-trigger"], [role="listbox"]',
+        )
+      ) {
+        return;
+      }
       setListOpen(false);
       setCreateOpen(false);
     }
@@ -225,10 +233,10 @@ export function SemesterSwitcher({
     label: string;
   } | null>(null);
 
-  // WHAT: Deletes semester + all its academic data after floating glass AlertDialog confirmation.
-  // HOW: Clears local calculator scores / active-semester key, then API delete.
-  // RISK: High — irreversible; FK cascade wipes subjects and children.
-  async function handleDelete(id: string, semesterLabel: string) {
+  // WHAT: Soft-archives semester into Account → Recently deleted (view-only).
+  // HOW: Clears local calculator scores / active-semester key, then DELETE soft-archive API.
+  // RISK: Medium — semester leaves the active picker until purge window (view-only in Account).
+  async function handleArchive(id: string, semesterLabel: string) {
     setDeletingId(id);
     setError(null);
     const wasActive = live.activeSemesterId === id;
@@ -246,18 +254,25 @@ export function SemesterSwitcher({
       }
       void pushActivity({
         kind: "semester",
-        title: "Semester deleted",
+        title: "Semester archived",
         detail: semesterLabel,
       });
       onActivity?.();
       live.refresh();
       setListOpen(false);
+      setPendingDelete(null);
+      toast.add({
+        title: "Semester archived",
+        description: `${semesterLabel} is in Account → Recently deleted (view-only).`,
+        type: "success",
+      });
     } catch (err) {
-      setError(
+      const message =
         err instanceof ApiClientError
           ? err.message
-          : "Could not delete semester.",
-      );
+          : "Could not archive semester.";
+      setError(message);
+      throw err instanceof Error ? err : new Error(message);
     } finally {
       setDeletingId(null);
     }
@@ -278,11 +293,12 @@ export function SemesterSwitcher({
               zIndex: 80,
             }}
             className={cn(
-              "gs-glass gs-glass-overlay flex max-h-[9.5rem] flex-col overflow-hidden",
-              "rounded-[24px] p-space-3 sm:p-space-4",
+              "gs-glass gs-glass-overlay flex w-full flex-col overflow-hidden",
+              "rounded-[18px] ring-1 ring-white/15",
+              "bg-[color-mix(in_srgb,var(--bg-overlay)_78%,transparent)] ![backdrop-filter:blur(18px)_saturate(140%)] ![-webkit-backdrop-filter:blur(18px)_saturate(140%)] !shadow-none",
             )}
           >
-            <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto py-space-1">
+            <ul className="gs-choice-wheel gs-choice-wheel-list w-full rounded-none border-0 !shadow-none">
               {live.semesters.map((s) => {
                 const past = isSemesterPast(s.endDate);
                 const selected = s.id === live.activeSemesterId;
@@ -293,49 +309,52 @@ export function SemesterSwitcher({
                 return (
                   <li
                     key={s.id}
-                    className={cn(
-                      "gs-float-btn flex items-stretch gap-0 rounded-[12px] bg-white/[0.06]",
-                      selected && "!border-brand-gold/55 bg-accent-glass-bg",
-                    )}
+                    className="gs-choice-row flex min-h-9 items-center gap-1 rounded-[12px] pl-2 pr-1.5"
+                    data-selected={selected ? "true" : undefined}
                   >
                     <button
                       type="button"
                       role="option"
                       aria-selected={selected}
-                      className="flex min-w-0 flex-1 items-start gap-space-2 px-space-3 py-space-2 text-left"
+                      className="flex min-w-0 flex-1 items-center justify-center gap-space-2 px-2 py-space-2 text-center"
                       onClick={() => void handleSelect(s.id)}
                     >
-                      <span className="min-w-0 flex-1">
-                        <span className="block w-full truncate text-body-sm font-medium text-text-primary">
-                          {display}
-                        </span>
-                        <span className="flex flex-wrap items-center gap-space-2 text-[11px] text-text-muted">
-                          <span>{yearLevelName(s.yearLevel)}</span>
-                          {past ? (
-                            <span className="rounded-full border border-border-default px-space-2 py-0.5 text-[10px] text-text-secondary">
-                              Past
-                            </span>
-                          ) : null}
-                        </span>
+                      <span className="min-w-0 truncate text-body-sm font-medium text-text-primary">
+                        {display}
                       </span>
-                      {selected ? (
-                        <span className="pt-0.5 text-status-success">
-                          <Check className="size-4" aria-hidden />
+                      {past ? (
+                        <span className="shrink-0 rounded-full border border-border-default px-space-2 py-0.5 text-[10px] text-text-secondary">
+                          Past
                         </span>
                       ) : null}
                     </button>
-                    <button
-                      type="button"
-                      aria-label={`Delete ${display}`}
-                      disabled={deletingId === s.id}
-                      className="shrink-0 px-space-2 text-text-muted hover:text-status-error"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setPendingDelete({ id: s.id, label: display });
-                      }}
-                    >
-                      <Trash2 className="size-3.5 text-status-error" aria-hidden />
-                    </button>
+                    {/* WHAT: Check + Archive sit in one row — never overlap. */}
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span
+                        className="flex size-4 items-center justify-center"
+                        aria-hidden={!selected}
+                      >
+                        {selected ? (
+                          <Check
+                            className="size-4 text-status-success"
+                            strokeWidth={3}
+                            aria-hidden
+                          />
+                        ) : null}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Archive ${display}`}
+                        disabled={deletingId === s.id}
+                        className="flex size-8 items-center justify-center rounded-[10px] text-text-muted hover:bg-white/10 hover:text-text-primary disabled:opacity-40"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPendingDelete({ id: s.id, label: display });
+                        }}
+                      >
+                        <Archive className="size-3.5" aria-hidden />
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -431,17 +450,18 @@ export function SemesterSwitcher({
         onOpenChange={(next) => {
           if (!next) setPendingDelete(null);
         }}
-        title="Delete semester?"
+        title="Archive semester?"
         description={
           pendingDelete
-            ? `Delete semester “${pendingDelete.label}” and all of its subjects, plans, notes, grades, and checklists? This cannot be undone.`
+            ? `Archive semester “${pendingDelete.label}”? It moves to Account → Recently deleted as view-only (semester and year level). You cannot restore or delete it from there.`
             : "This action cannot be undone."
         }
-        confirmLabel="Delete semester"
+        confirmLabel="Archive"
+        busyLabel="Archiving…"
         busy={pendingDelete !== null && deletingId === pendingDelete.id}
         onConfirm={async () => {
           if (!pendingDelete) return;
-          await handleDelete(pendingDelete.id, pendingDelete.label);
+          await handleArchive(pendingDelete.id, pendingDelete.label);
         }}
       />
     </div>

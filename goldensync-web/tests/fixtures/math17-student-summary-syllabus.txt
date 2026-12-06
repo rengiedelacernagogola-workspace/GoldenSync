@@ -1,0 +1,103 @@
+Math 17– Calculus 1 (Differential Calculus)
+Course Syllabus
+Credit Units: 3 units Lecture
+Course Outcomes (COs):
+CO1. Analyze and evaluate limits, continuity, and derivatives of functions by correctly determining limits, classifying
+continuity, and computing derivatives using appropriate limit theorems and differentiation rules.
+CO2. Apply differentiation techniques to solve optimization, curve sketching and applied problems by formulating mathematical
+models, identifying critical points, and interpreting results in real-world and theoretical contexts.
+CO3. Solve and differentiate parametric equations and functions of two variables, including eliminating parameters, computing
+derivatives of parametric curves, and determining equations of tangent and normal lines, as well as finding partial
+derivatives of two variables.
+Topic Outline:
+Week 1-4. Functions, Limits and Continuity
+• Review of Functions
+• Linear, Quadratic, Exponential, Logarithmic,
+Trigonometric, and Inverse Trigonometric
+Functions
+• Intuitive Idea of Limits, Limit Theorems
+• One-Sided Limits,
+• Infinite Limits
+• Limits at Infinity
+• Limits Involving Sine and Cosine Functions
+• Continuity of a Function
+Week 5-12. Differentiation
+• The derivative of a function and its
+geometric interpretation
+• Formulas for differentiation of Algebraic
+and Transcendental Functions
+• The Chain Rule
+• Implicit Differentiation
+• Higher-order Derivatives
+• Indeterminate forms and L’Hopital’s Rule
+• The Mean Value Theorem
+• Increasing and decreasing functions and the 1st
+Derivative Test
+• Concavity and the 2nd Derivative Test
+• Curve Sketching
+• Absolute Extrema
+• Optimization
+• Related Rates
+Week 13-15. Parametric Equations
+• Definition of Parametric Equations
+• Eliminating Parameters
+• Derivative of Parametric Equations
+• Tangent Lines to parametric curves
+• , Normal Line to parametric curves
+Week 16-17. Partial Differentiation
+• Functions of two variables
+• Partial derivatives of functions of two variables
+Grading System:
+A. Assessment
+Assessment
+Type
+Weight
+(%)
+CO1 CO2 CO3
+Problem
+Sets 10% 4% 3% 3%
+Chapter
+Quizzes 30% 10% 10% 10%
+Major
+Exams 60% 20% 20% 20%
+Total 100% 34% 33% 33%
+
+-- 1 of 2 --
+
+B. Grade status and disposition
+Grade Status Disposition
+Grade in all course outcomes is greater than 50% Pass. Refer to the grading table for the equivalent
+numerical grade
+Average is greater than 50% but at least 1 of the
+course outcomes are with grade less than 50%
+Implement intervention/ conduct removal exam/ require
+additional assessment. The final grade is based on the
+original average.
+Average is lesser than 50% but 45% or more of the
+outcomes are attained.
+Implement intervention/ conduct removal exam/ require
+additional assessment. The highest grade obtained after
+passing the outcome is 3.0
+Average is lesser than 50% and more than 45% of the
+number of Course Outcomes did not attain > 50%
+Failed. 5.0
+C. Numerical Grade Equivalent and descriptive interpretation
+Numerical Value % Equivalent Letter Equivalent
+1.00 90 – 100 A
+1.25 85 – 89 A-
+1.50 80 – 84 B+
+1.75 75 – 79 B
+2.00 70 – 74 B-
+2.25 65 – 69 C+
+2.5 60 – 64 C
+2.75 55 – 59 C-
+3.00 50 – 54 D
+5.00 Below 50 E
+INC
+DRP
+W
+Prepared by:
+Department of Mathematics
+Caraga State University
+
+-- 2 of 2 --

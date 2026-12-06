@@ -95,6 +95,7 @@ export async function listManualChecklist(
     subjectId,
   }).all();
   return rows
+    .filter((row) => row.deletedAt == null)
     .map(mapItem)
     .sort((a, b) =>
       a.position !== b.position
@@ -103,16 +104,45 @@ export async function listManualChecklist(
     );
 }
 
-/** Add a manual checklist item. */
+/** Add a manual checklist item (optional client id for offline/idempotent replay). */
 export async function createManualChecklistItem(
   userId: string,
   subjectId: string,
   input: CreateManualChecklistInput,
 ): Promise<ManualChecklistItemDto> {
   await requireEditableSubject(userId, subjectId);
-  const existing = await db.orm.public.ManualChecklistItem.where({
-    subjectId,
-  }).all();
+
+  // Revive or return existing row when client id was queued offline.
+  if (input.id) {
+    const byId = await db.orm.public.ManualChecklistItem.where({
+      id: input.id,
+    }).first();
+    if (byId) {
+      if (byId.subjectId !== subjectId) throw notFound();
+      if (byId.deletedAt == null) return mapItem(byId);
+      const dueDate = normalizeDueDateInput(input.dueDate);
+      const dueAt =
+        dueDate != null ? dueDateISOToUtcNoon(dueDate) : null;
+      await db.orm.public.ManualChecklistItem.where({ id: input.id }).update({
+        title: input.title,
+        detail: input.detail ?? "",
+        done: false,
+        deletedAt: null,
+        ...(dueAt !== undefined ? { dueAt } : {}),
+      });
+      const revived = await db.orm.public.ManualChecklistItem.where({
+        id: input.id,
+      }).first();
+      if (!revived || revived.deletedAt != null) throw notFound();
+      return mapItem(revived);
+    }
+  }
+
+  const existing = (
+    await db.orm.public.ManualChecklistItem.where({
+      subjectId,
+    }).all()
+  ).filter((row) => row.deletedAt == null);
   const position =
     existing.length === 0
       ? 0
@@ -122,6 +152,7 @@ export async function createManualChecklistItem(
   const dueAt =
     dueDate != null ? dueDateISOToUtcNoon(dueDate) : null;
   const created = await db.orm.public.ManualChecklistItem.create({
+    ...(input.id ? { id: input.id } : {}),
     subjectId,
     title: input.title,
     detail: input.detail ?? "",
@@ -144,7 +175,7 @@ export async function updateManualChecklistItem(
     id: itemId,
     subjectId,
   }).first();
-  if (!existing) throw notFound();
+  if (!existing || existing.deletedAt != null) throw notFound();
 
   const patch: Record<string, unknown> = {};
   if (input.title !== undefined) patch.title = input.title;
@@ -161,11 +192,11 @@ export async function updateManualChecklistItem(
   const updated = await db.orm.public.ManualChecklistItem.where({
     id: itemId,
   }).first();
-  if (!updated) throw notFound();
+  if (!updated || updated.deletedAt != null) throw notFound();
   return mapItem(updated);
 }
 
-/** Delete a manual checklist item. */
+/** Soft-delete a manual checklist item (idempotent if already deleted — offline replay safe). */
 export async function deleteManualChecklistItem(
   userId: string,
   subjectId: string,
@@ -177,5 +208,8 @@ export async function deleteManualChecklistItem(
     subjectId,
   }).first();
   if (!existing) throw notFound();
-  await db.orm.public.ManualChecklistItem.where({ id: itemId }).delete();
+  if (existing.deletedAt != null) return;
+  await db.orm.public.ManualChecklistItem.where({ id: itemId }).update({
+    deletedAt: new Date(),
+  });
 }

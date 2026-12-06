@@ -53,10 +53,15 @@ export interface WeekTableHeaderProps
 
 const cellLabel =
   "text-ui antialiased";
+/* WHAT: Info titles (Topic/Outcome/…) — old Week size. Week header is larger below. RISK: Low */
 const headLabel =
-  "text-ui-sm font-semibold antialiased uppercase text-text-muted";
+  "text-ui-sm font-bold antialiased uppercase text-[#dc2626]";
+const weekHeadLabel =
+  "text-sm font-bold antialiased uppercase tracking-wide text-[#dc2626] sm:text-base";
 const mobileFieldLabel =
-  "text-ui-sm font-semibold uppercase tracking-wide text-text-muted";
+  "text-[10px] font-bold uppercase tracking-wide text-[#dc2626]";
+const mobileWeekLabel =
+  "text-sm font-bold uppercase tracking-wide text-[#dc2626]";
 
 /** Shared balanced tracks — Week · Topic · Outcome · Activities · (Done) · Status.
  * Callers add `grid` / `md:grid` so `hidden` is not overridden on phone. */
@@ -146,7 +151,7 @@ export function WeekTableHeader({
       {...props}
     >
       <div className={cn(colPad, "flex items-center")}>
-        <span className={headLabel}>Week</span>
+        <span className={weekHeadLabel}>Week</span>
       </div>
       <div className={cn(colPad, "flex items-center")}>
         <span className={headLabel}>Topic</span>
@@ -215,12 +220,7 @@ export function WeekRow({
       {/* Phone stack */}
       <div className="flex w-full flex-col gap-space-2 px-space-3 py-space-3 md:hidden">
         <div className="flex w-full items-center justify-between gap-space-2">
-          <span
-            className={cn(
-              cellLabel,
-              "font-mono tabular-nums text-text-secondary",
-            )}
-          >
+          <span className={cn(mobileWeekLabel, "font-mono tabular-nums")}>
             Week {week}
           </span>
           <div className="flex shrink-0 items-center gap-space-2">

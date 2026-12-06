@@ -9,8 +9,45 @@
 // KEEP: Cell sizing (square, 3px gap) and data-l selectors match contribution-graph.css.
 // RISK: Low — read-only visualization with keyboard + touch accessibility.
 
+import { SlidersHorizontal, X } from "lucide-react";
 import * as React from "react";
+import { createPortal } from "react-dom";
+
+import { fetchContributionHistory } from "@/lib/api/contributions";
+import type { ActivityDto } from "@/lib/api/activity";
+import { formatActivityTime } from "@/lib/activity/activity-log";
+import { cn } from "@/lib/utils";
+
 import "./contribution-graph.css";
+
+const HOW_WE_COUNT_ITEMS = [
+  "Adding a subject",
+  "Finishing topics or checklist items",
+  "Editing system data (syllabus, notes, schedule, semester, and similar)",
+  "Using the grade calculator",
+  "Any other GoldenSync action that updates your study data",
+] as const;
+
+type InfoRangeMode = "15" | "30" | "day";
+
+function shiftLocalIso(iso: string, deltaDays: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(y, (m ?? 1) - 1, d ?? 1);
+  dt.setDate(dt.getDate() + deltaDays);
+  return toIsoLocal(dt);
+}
+
+function formatInfoWhen(iso: string): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return "";
+  const absolute = new Date(ms).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `${formatActivityTime(ms)} · ${absolute}`;
+}
 
 const SHORT_MONTHS = [
   "Jan",
@@ -49,7 +86,6 @@ export interface ContributionGraphProps {
   currentSemesterLabel?: string | null;
   /** School year (year-level name, e.g. "First Year") shown centered in the card header. */
   schoolYearLabel?: string | null;
-  footerLinkHref?: string;
   footerLinkText?: string;
   onCellClick?: (date: string, count: number) => void;
 }
@@ -171,13 +207,28 @@ export const ContributionGraph = React.forwardRef<
     enabled = true,
     currentSemesterLabel = null,
     schoolYearLabel = null,
-    footerLinkHref = "#how-we-count-contributions",
     footerLinkText = "Learn how we count contributions",
     onCellClick,
   },
   ref,
 ) {
   const calendar = React.useMemo(() => buildCalendarGrid(), []);
+  const [howOpen, setHowOpen] = React.useState(false);
+  const [infoOpen, setInfoOpen] = React.useState(false);
+  const [infoMode, setInfoMode] = React.useState<InfoRangeMode>("15");
+  const [infoDay, setInfoDay] = React.useState(calendar.todayIso);
+  const [infoItems, setInfoItems] = React.useState<ActivityDto[]>([]);
+  const [infoStatus, setInfoStatus] = React.useState<
+    "idle" | "loading" | "loaded" | "error"
+  >("idle");
+  const [infoFilterOpen, setInfoFilterOpen] = React.useState(false);
+  const infoFilterRef = React.useRef<HTMLDivElement | null>(null);
+
+  const infoFilterLabel = React.useMemo(() => {
+    if (infoMode === "day") return "Day";
+    if (infoMode === "30") return "30 days";
+    return "15 days";
+  }, [infoMode]);
   // WHAT: Today's month and day (e.g. "December 4") for the centered header.
   const todayMonthDay = React.useMemo(
     () =>
@@ -425,6 +476,78 @@ export const ContributionGraph = React.forwardRef<
     return () => document.removeEventListener("touchstart", onOutsideTouch);
   }, [hideTooltip]);
 
+  // WHAT: Escape closes filter menu first, then Learn-how / contribution-info cards.
+  React.useEffect(() => {
+    if (!howOpen && !infoOpen && !infoFilterOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (infoFilterOpen) {
+        setInfoFilterOpen(false);
+        return;
+      }
+      if (infoOpen) setInfoOpen(false);
+      else setHowOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [howOpen, infoOpen, infoFilterOpen]);
+
+  // WHAT: Click outside the Filter menu closes it (keeps the info dialog open).
+  React.useEffect(() => {
+    if (!infoFilterOpen) return;
+    const onPointer = (e: MouseEvent | TouchEvent) => {
+      const node = infoFilterRef.current;
+      if (node && !node.contains(e.target as Node)) {
+        setInfoFilterOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("touchstart", onPointer, { passive: true });
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("touchstart", onPointer);
+    };
+  }, [infoFilterOpen]);
+
+  React.useEffect(() => {
+    if (!infoOpen) setInfoFilterOpen(false);
+  }, [infoOpen]);
+
+  const infoRange = React.useMemo(() => {
+    const today = calendar.todayIso;
+    if (infoMode === "day") {
+      const day = infoDay || today;
+      return { from: day, to: day };
+    }
+    const days = infoMode === "30" ? 29 : 14;
+    return { from: shiftLocalIso(today, -days), to: today };
+  }, [calendar.todayIso, infoDay, infoMode]);
+
+  // WHAT: Load contribution activity rows when the info dialog opens or filters change.
+  React.useEffect(() => {
+    if (!infoOpen || !enabled) return;
+    let cancelled = false;
+    setInfoStatus("loading");
+    void fetchContributionHistory({
+      from: infoRange.from,
+      to: infoRange.to,
+      timezone: resolvedTz,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        setInfoItems(res.data ?? []);
+        setInfoStatus("loaded");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setInfoItems([]);
+        setInfoStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, infoOpen, infoRange.from, infoRange.to, resolvedTz]);
+
   // WHAT: Arrow-key navigation (up/down = day, left/right = week), Enter/Space popup, Escape close.
   function handleCellKeyDown(
     e: React.KeyboardEvent<HTMLDivElement>,
@@ -591,16 +714,30 @@ export const ContributionGraph = React.forwardRef<
         )}
 
         <figcaption className="cg-footer">
-          <a
-            href={footerLinkHref}
-            className="cg-footer-link"
-            onClick={(e) => {
-              if (footerLinkHref.startsWith("#")) e.preventDefault();
-            }}
-          >
-            {footerLinkText}
-          </a>
-
+          <div className="cg-footer-links">
+            <button
+              type="button"
+              className="cg-footer-link"
+              aria-haspopup="dialog"
+              aria-expanded={howOpen}
+              onClick={() => setHowOpen(true)}
+            >
+              {footerLinkText}
+            </button>
+            <button
+              type="button"
+              className="cg-footer-link"
+              aria-haspopup="dialog"
+              aria-expanded={infoOpen}
+              onClick={() => {
+                setInfoMode("15");
+                setInfoDay(calendar.todayIso);
+                setInfoOpen(true);
+              }}
+            >
+              See Contribution Information..
+            </button>
+          </div>
           <div className="cg-legend" aria-label="Contribution color legend">
             <span>Less</span>
             <span className="cg-lcell" data-l="0" aria-hidden="true" />
@@ -617,6 +754,221 @@ export const ContributionGraph = React.forwardRef<
       <div className="cg-sr-only" aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
       </div>
+
+      {howOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="gs-overlay-backdrop fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto p-space-4"
+              role="presentation"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setHowOpen(false);
+              }}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="cg-how-title"
+                className="gs-glass gs-glass-overlay cg-how-card relative flex w-full max-w-[min(420px,calc(100%-2rem))] flex-col gap-space-3 rounded-[24px] p-space-4 text-white sm:p-space-5"
+              >
+                <div className="flex items-start justify-between gap-space-3">
+                  <h2
+                    id="cg-how-title"
+                    className="text-heading-md font-semibold text-white"
+                  >
+                    How we count contributions
+                  </h2>
+                  <button
+                    type="button"
+                    className="gs-float-btn inline-flex size-9 shrink-0 items-center justify-center rounded-[14px] border border-white/20 bg-white/10 text-white"
+                    aria-label="Close"
+                    onClick={() => setHowOpen(false)}
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </div>
+                <p className="text-body-sm text-white/85">
+                  Each square is one day. Darker green means more GoldenSync
+                  activity that day. These actions each count as one
+                  contribution:
+                </p>
+                <ul className="cg-how-list flex list-disc flex-col gap-1.5 pl-5 text-body-sm text-white/90">
+                  {HOW_WE_COUNT_ITEMS.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {infoOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="gs-overlay-backdrop fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto p-3 sm:p-space-4"
+              role="presentation"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setInfoOpen(false);
+              }}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="cg-info-title"
+                className="gs-glass gs-glass-overlay cg-how-card cg-info-card relative my-auto flex max-h-[min(88dvh,640px)] w-full max-w-[min(520px,100%)] flex-col gap-space-3 overflow-hidden rounded-[24px] p-3 text-center text-white sm:p-space-5"
+              >
+                {/* WHAT: Phone-safe header — actions top-right on their own row; title never overlaps. */}
+                <div
+                  ref={infoFilterRef}
+                  className="relative flex shrink-0 flex-col gap-2"
+                >
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={infoFilterOpen}
+                      aria-label={`Filter contributions, ${infoFilterLabel}`}
+                      title={`Filter · ${infoFilterLabel}`}
+                      onClick={() => setInfoFilterOpen((open) => !open)}
+                      className={cn(
+                        "gs-float-btn inline-flex size-9 shrink-0 items-center justify-center rounded-[14px] border border-white/20 bg-white/10 text-white transition-colors",
+                        infoFilterOpen || infoMode !== "15"
+                          ? "!border-brand-gold/55 bg-accent-glass-bg text-brand-gold"
+                          : "hover:border-white/35",
+                      )}
+                    >
+                      <SlidersHorizontal className="size-4" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      className="gs-float-btn inline-flex size-9 shrink-0 items-center justify-center rounded-[14px] border border-white/20 bg-white/10 text-white"
+                      aria-label="Close"
+                      onClick={() => setInfoOpen(false)}
+                    >
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  </div>
+
+                  <div className="min-w-0 flex flex-col items-center gap-1 px-1">
+                    <h2
+                      id="cg-info-title"
+                      className="text-heading-sm font-semibold text-white sm:text-heading-md"
+                    >
+                      Contribution information
+                    </h2>
+                    <p className="max-w-full break-words text-caption text-white/70">
+                      {infoMode === "day"
+                        ? `Activity on ${infoRange.from}`
+                        : infoMode === "30"
+                          ? "Last 30 days"
+                          : "Last 15 days"}
+                      {infoStatus === "loaded"
+                        ? ` · ${infoItems.length} contribution${infoItems.length === 1 ? "" : "s"}`
+                        : null}
+                    </p>
+                  </div>
+
+                  {infoFilterOpen ? (
+                    <div
+                      role="menu"
+                      aria-label="Contribution range"
+                      className="gs-filter-menu absolute top-10 right-0 z-30 text-left"
+                    >
+                      {(
+                        [
+                          { id: "15", label: "15 days" },
+                          { id: "30", label: "30 days" },
+                          { id: "day", label: "Day" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={infoMode === opt.id}
+                          className="gs-filter-option gs-float-btn flex w-full items-center justify-between text-left"
+                          onClick={() => {
+                            setInfoMode(opt.id);
+                            if (opt.id !== "day") setInfoFilterOpen(false);
+                          }}
+                        >
+                          <span>{opt.label}</span>
+                          {infoMode === opt.id ? (
+                            <span className="text-[10px] font-semibold text-brand-gold">
+                              Active
+                            </span>
+                          ) : null}
+                        </button>
+                      ))}
+                      {infoMode === "day" ? (
+                        <label className="gs-filter-day">
+                          <span>Pick a day</span>
+                          <input
+                            type="date"
+                            max={calendar.todayIso}
+                            value={infoDay}
+                            onChange={(e) =>
+                              setInfoDay(e.target.value || calendar.todayIso)
+                            }
+                            className="gs-float-btn w-full max-w-full border border-white/20 bg-white/10 text-white outline-none focus-visible:border-brand-gold/55"
+                          />
+                          <button
+                            type="button"
+                            className="gs-float-btn border border-brand-gold/45 bg-white/12 font-semibold text-white"
+                            onClick={() => setInfoFilterOpen(false)}
+                          >
+                            Apply
+                          </button>
+                        </label>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="cg-info-list min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5 [-webkit-overflow-scrolling:touch]">
+                  {infoStatus === "loading" ? (
+                    <p className="py-6 text-body-sm text-white/70">Loading…</p>
+                  ) : infoStatus === "error" ? (
+                    <p
+                      className="py-6 text-body-sm text-[#f87171]"
+                      role="alert"
+                    >
+                      Could not load contribution activity.
+                    </p>
+                  ) : infoItems.length === 0 ? (
+                    <p className="py-6 text-body-sm text-white/70">
+                      No contributions in this range yet.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col gap-2 text-left">
+                      {infoItems.map((item) => (
+                        <li
+                          key={item.id}
+                          className="gs-glass-inner rounded-[14px] px-3 py-2.5"
+                        >
+                          <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+                            <p className="min-w-0 text-ui-sm font-semibold break-words text-white">
+                              {item.title}
+                            </p>
+                            <span className="shrink-0 text-[11px] text-white/55">
+                              {formatInfoWhen(item.createdAt)}
+                            </span>
+                          </div>
+                          {item.detail ? (
+                            <p className="mt-0.5 text-caption break-words text-white/75">
+                              {item.detail}
+                            </p>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </figure>
   );
 });

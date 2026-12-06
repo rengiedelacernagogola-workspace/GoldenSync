@@ -24,6 +24,12 @@ import {
 import { db } from "@/lib/db";
 import { requireOwnedSubject } from "@/lib/db/ownership-guards";
 import { AppError, notFound } from "@/lib/http/errors";
+import { extractCalculatorScoresFromGrading } from "@/lib/domain/calculator-scores-storage";
+import { DEFAULT_STREAK_TIMEZONE } from "@/lib/domain/streak";
+import {
+  recordQualifyingActivity,
+  resolveActivityAt,
+} from "@/lib/services/streak";
 import {
   getSubjectDetailForUser,
   getSubjectForUser,
@@ -145,7 +151,15 @@ export async function createSubject(
   return mapSubject(row);
 }
 
-/** Patch owned subject; re-checks duplicate code when courseCode changes. */
+/** True when calculatorScores payload actually changed (not template-only preserve). */
+function calculatorScoresChanged(prevGrading: unknown, nextGrading: unknown): boolean {
+  const next = extractCalculatorScoresFromGrading(nextGrading);
+  if (!next) return false;
+  const prev = extractCalculatorScoresFromGrading(prevGrading);
+  if (!prev) return true;
+  return JSON.stringify(prev) !== JSON.stringify(next);
+}
+
 export async function updateSubject(
   userId: string,
   subjectId: string,
@@ -221,6 +235,20 @@ export async function updateSubject(
       ? { syllabusPermission: input.syllabusPermission }
       : {}),
   });
+
+  if (
+    input.grading !== undefined &&
+    calculatorScoresChanged(current.grading, input.grading)
+  ) {
+    const streakUser = await db.orm.public.User.where({ id: userId })
+      .select("timezone")
+      .first();
+    const at = resolveActivityAt(
+      input.clientActivityAt,
+      streakUser?.timezone || DEFAULT_STREAK_TIMEZONE,
+    );
+    await recordQualifyingActivity(userId, "score", at);
+  }
 
   return getSubjectForUser(userId, subjectId);
 }

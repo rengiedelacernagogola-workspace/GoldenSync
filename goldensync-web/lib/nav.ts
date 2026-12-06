@@ -4,7 +4,7 @@
 
 /**
  * Shell navigation helpers — map SidebarActiveId → routes.
- * FLOW: Sidebar / MobileDrawer onNav. Edit paths here when routes change.
+ * FLOW: Sidebar / MobileBottomDock onNav. Edit paths here when routes change.
  */
 
 import type { SidebarActiveId } from "@/components/core";

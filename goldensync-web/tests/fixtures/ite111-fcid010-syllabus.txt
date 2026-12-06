@@ -1,0 +1,592 @@
+COURSE SYLLABUS
+PART I: COURSE SPECIFICATION
+Course Code and Name 	: 	ITE 111 - COMPUTER PROGRAMMING LOGIC
+AND DESIGN
+Credit Units 	: Lecture: 1 unit 	Laboratory: 2 units
+Pre-requisite/ Co-requisite : 	Pre-req: NONE / Co-req: NONE 	Total Contact Hours 	: Lecture: 32 hours 	Laboratory: 96 hours
+Effectivity 	: 	1ST Semester A.Y. 2025-2026 	Learning Modality 	: Face-to-Face
+Learning Resources Needed : 	Classroom, Audio-visual, laptop, internet 	Outcomes-Based Evidence : At least 80% of the class attain > 60% on all CO
+Course Description: 	This course allows the student to learn and apply the art and style of procedural programming to solve computational problems
+adhering to the standards and guidelines of documentation. It includes discussion on I/O statements, loop and branching instructions, and
+creating functions and procedures.
+PART II: VISION, MISSION, Graduate Attributes, Institutional Outcomes, PEO, PO, CO
+Vision 	Mission
+A socially-engaged, digital, innovation, and entrepreneurial university excelling
+globally in science, engineering and the arts by 2028.
+As a transformative university, CSU is a responsible steward of problem-solvers and
+value creators who are driven to create a sustainable future for the region, the nation,
+and beyond.
+Graduate Attributes 	Institutional Outcomes
+Caraga State University graduates manifest the virtue of a CSUAN:
+Competent,
+Socially-engaged,
+Upright,
+Agile and Innovative, and
+Nurturing Leaders.
+The CSUAN graduate is globally competent, lifelong learner, visionary steward,
+sustainability-advocate, morally-upright, ethically critical, with integrity, adaptable to change,
+innovative, has entrepreneurial mindset, and a transformative leader.
+IO1. Transformative Leadership and Stewardship. A CSUAN applies advanced expertise in
+addressing complex societal challenges as a transformative leader and purpose-driven steward.
+IO2. Research, Innovation and Enterprise. A CSUAN produces quality research outputs,
+applies innovative thinking, and develops entrepreneurial solutions that address regional and
+global issues, in pursuit of sustainability and economic advancement.
+IO3. Lifelong Learning and Social Responsibility. A CSUAN continually enhances their
+knowledge and skills, and actively contributes to community development while exemplifying
+social responsibility, ethical standards, and the core values of Caraga State University.
+Program Educational Objectives (PEO) 	Program Outcomes (PO) aligned with this Course
+In 3-5 years, the graduates of BSCE program shall: 	IO
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 1 of 10
+
+-- 1 of 11 --
+
+PEO 1. Transformative Leadership and Stewardship
+Apply advanced civil engineering expertise in addressing complex
+infrastructure and societal challenges, serving as transformative leaders and
+responsible stewards.
+1
+PEO 2. Research, Innovation, and Entrepreneurship
+Engage in research-driven and innovative practices, applying entrepreneurial
+thinking and advanced civil engineering knowledge to develop sustainable
+and economically viable solutions that address regional and global issues.
+2
+PEO 3. Lifelong Learning and Social Responsibility
+Pursue lifelong learning and continuous professional growth in Construction
+Engineering and Management, Geotechnical, Structural, Transportation, and
+Water Resources Engineering while upholding ethical and social
+responsibility, and fostering sustainable community development.
+3
+After completion of the program, the graduates
+must have the:
+PEO
+1
+PEO
+2
+PEO
+3
+PO-A: Apply knowledge of mathematics and science to solve
+complex civil engineering problems.
+/
+PO-B: Design and conduct experiments, as well as to analyze
+and interpret data.
+/
+PO-C: Design a system, component, or process to meet
+desired needs within realistic constraints in accordance with
+standards.
+/ 	/
+PO-D: Function in multi-disciplinary and multi-cultural
+teams.
+/
+PO-E: Identify, formulate, and solve complex civil
+engineering problems.
+/
+PO-F: Understand professional and ethical responsibility. 	/ 	/
+PO-G: Communicate effectively civil engineering activities
+with the engineering community and with society at large.
+/ 	/
+PO-H: Understand the impact of civil engineering solutions
+in global, economic, environmental, and societal context.
+/ 	/
+PO-I: Recognize the need for, and engage in life-long
+learning.
+/
+PO-J: Know contemporary issues. 	/ 	/
+PO-K: Use techniques, skills, and modern engineering tools
+necessary for civil engineering practice.
+/
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 2 of 10
+
+-- 2 of 11 --
+
+PO-L: Know and understand engineering and management
+principles as a member and leader of a team, and to manage
+projects in a multidisciplinary environment.
+/
+PO-M: Understand at least one specialized field of civil
+engineering practice.
+/
+PO-N: Preserve and promote the Filipino historical and
+cultural heritage.
+/
+Course Outcomes (CO)
+After completing this course, the learner must be able to: at least 3 levels of
+learning domain
+PO-
+A
+PO-
+B
+PO-
+C
+PO-
+D
+PO-
+E
+PO-
+F
+PO-
+G
+PO-
+H
+PO-
+I
+PO-
+J
+PO-
+K
+PO-
+L
+PO-
+M
+PO-
+N
+1. Explain the concepts of: (1) the history and components of
+computers, computer networks, and the Internet, (2) computer ethics
+and the responsible use of technology, (3) number systems and
+conversions between decimal, binary, octal, and hexadecimal, (4)
+problem-solving methods, algorithm design, and introductory C
+programming concepts, (5) program elements, variables, arithmetic
+expressions, string formatting, and common programming errors,
+and (6) conditions, logical expressions, and selection control
+structures such as if, if-else, nested if-else, and switch-case
+statements.
+I 	E
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 3 of 10
+
+-- 3 of 11 --
+
+2. Demonstrate the ability to translate specifications into working
+software by designing, coding, testing, and debugging programs that
+incorporate fundamental programming concepts: (1) primitive data
+types, (2) basic Computation, (3) simple I/O, (4) conditional and
+iterative structures, (5) definition of functions and parameter
+passing, and (6) recursion.
+I 	I 	I 	E
+3. Evaluate another programmer's code and provide actionable
+recommendations for revisions in three key areas: (1) documentation
+and program style standards that contribute to software readability
+and maintainability, (2) the appropriateness of chosen conditional
+and iterative constructs for a given programming task, and (3) the
+thoroughness in applying procedural abstraction.
+I 	E
+Map CO with PO. Use I – Introductory, E – Enabling, D – Demonstrative
+21st Century skills: 1 – critical thinking, 2-creativity, 3-collaboration, 4-communication, 5-information literacy, 6-media literacy, 7-technology literacy, 8- flexibility, 9-leadership, 10-initiative, 11- productivity, 12-social skills
+6Cs:: 1 – critical thinking, 2-creativity, 3-collaboration, 4-communication, 5- citizenship/ culture, 6 – character/ compassion
+SDG: 1-No poverty, 2 -Zero Hunger, 3- Good Health and Well-being, 4 – Quality Education, 5- Gender Equality, 6-Clean water and sanitation, 7- Affordable and clean energy, 8- decent work and economic growth, 9-industry, innovation,
+and infrastructure, 10 – reduced inequalities, 11- sustainable cities and communities, 12- responsible consumption and production, 13- climate action, 14-life below water, 15- life on land, 16 – peace, justice and strong institutions, 17 –
+partnerships for the goals
+PART III: TEACHING AND LEARNING PLAN
+No of
+WEEKS/
+HOURS
+TOPIC LEARNING OUTCOME 	CO 	TOPIC
+TEACHING AND LEARNING ACTIVITIES 	ASSESSMENT
+ONSITE/ F2F OFFSITE
+(Online/Offline) ONSITE/ F2F OFFSITE
+(Online/Offline)
+1 Week
+• Recall the University Mission and Vision
+• Recall the college goals and objectives;
+• Explain the content of the course and recognize its
+importance including the rules, policy and grading
+system.
+Mission and Vision of the University and the
+College, Program Educational Objectives, Class
+Policies and Grading System, Student Code of
+Conduct, Leveling of Expectations
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 4 of 10
+
+-- 4 of 11 --
+
+PART III: TEACHING AND LEARNING PLAN
+No of
+WEEKS/
+HOURS
+TOPIC LEARNING OUTCOME 	CO 	TOPIC
+TEACHING AND LEARNING ACTIVITIES 	ASSESSMENT
+ONSITE/ F2F OFFSITE
+(Online/Offline) ONSITE/ F2F OFFSITE
+(Online/Offline)
+1 Week
+• Outline the history and evolution of computers;
+• Explain how computer networks work; and
+• Outline the history of the Web and Internet.
+1 Topic 1.1. The Computer and Its History
+a. Basic Components of a Computer
+b. History of Computers
+c. Categories of Computers
+Topic 1.2. Computer Networks and The
+Internet
+d. Computer Networks
+e. Types of Computer Networks
+f. The Internet and how it Works
+g. History of the Internet
+Midterm Exam
+Rubric
+[CO1]
+Summative Quiz 1
+1 Week
+• Apply Computer Ethics in day-to-day living. 	1 Topic 2.1. Computer Ethics
+a. 10 Commandments of Computer Ethics
+b. Responsible Use of Computer and the
+Internet
+Midterm Exam
+Rubric
+[CO1]
+Summative Quiz 1
+'• Distinguish the number systems used in computer
+systems;
+• Determine the process of number system
+conversion; and
+1, 2
+Topic 2.2. The Number Systems
+c. Decimal Number System
+d. Binary Number System
+e. Octal Number System
+f. Hexadecimal Number System
+g. Number System Conversion
+Interactive class
+discussion
+Online discussion with
+visual aids
+Midterm Exam
+Rubric
+[CO1]
+Summative Quiz 2
+1 Week 	• Apply programming development method in
+solving programming problems with flowcharts and
+algorithm;
+• Convert mathematical formula into algorithms and
+flowcharts; and
+• Examine errors and program flow.
+.
+1, 2 Topic 3. Overview of Computer
+Programming and Problem Solving
+a. Overview of Computer Languages
+b. History of C Programming Language
+c. The Programming Development Method
+d. Flowcharting and Pseudo-coding
+e. Designing Algorithm
+f. Introduction to C Programming
+Interactive class
+discussion
+Online discussion with
+visual aids
+Midterm Exam
+Rubric
+[CO1]
+Summative Quiz 2
+[CO1, CO2]
+Laboratory Activity
+1
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 5 of 10
+
+-- 5 of 11 --
+
+PART III: TEACHING AND LEARNING PLAN
+No of
+WEEKS/
+HOURS
+TOPIC LEARNING OUTCOME 	CO 	TOPIC
+TEACHING AND LEARNING ACTIVITIES 	ASSESSMENT
+ONSITE/ F2F OFFSITE
+(Online/Offline) ONSITE/ F2F OFFSITE
+(Online/Offline)
+2 Weeks 	Identify the elements of a C Program;
+• Use appropriate data type based on the given
+problem;
+• Determine how read data values into a program and
+display results; and
+• Compare and contrast the common programming
+errors.
+1, 2 Topic 4. C Programming Fundamentals
+a. The Elements of a Program
+b. Variables and Variable Declaration
+c. Executable Statements
+d. C Arithmetic Expressions
+e. String Formatter
+f. Common Programming Errors
+Interactive class
+discussion
+Online discussion with
+visual aids
+Midterm Exam
+Rubric
+[CO1]
+Summative Quiz 2
+[CO1, CO2]
+Laboratory 2
+2 Weeks 	• Explain the different conditional and logical
+expressions;
+• Utilize if Statement in a program;
+• Utilize nested if-else in a program;
+• Utilize switch statement in a program; and
+• Examine the programs with conditional statements.
+1, 2, 3 Topic 5. Conditions, Logical Expressions and
+Selection Control Structures
+a. Control Structures
+b. Conditions and Logical Expressions
+c. Decision steps in algorithm
+d. The if statement
+e. Nested If Statement
+f. The If Else statement
+g. Nested If Else statement
+h. Switch Case
+Interactive class
+discussion
+Online discussion with
+visual aids
+Midterm Exam
+Rubric
+[CO1]
+Summative Quiz 3
+[CO2, CO3]
+Laboratory Activity
+3
+3 Weeks 	• Identify the different parts of a loop;
+• Compare and contrast the different looping
+mechanisms in a C program;
+• Apply the while statement, do-while loop, and
+for loop in a program; and
+• Design a program that will implement the
+nested logic and loop.
+1, 2, 3 Topic 6. Looping
+a Phase of Loop Execution.
+b. The While Statement
+c. The Do-While Statement
+d. The For Statement
+e. Nested Loops
+f. Loops with conditional statements
+Interactive class
+discussion
+Online discussion with
+visual aids
+[CO2, CO3]
+Final Exam
+Rubric
+[CO1]
+Summative Quiz 3
+[CO1]
+Quiz 8
+[CO2, CO3]
+Laboratory Activity
+4
+2 Weeks 	• Know the importance of modularization;
+• Describe the basic concepts of functions;
+1, 2,3 Topic 7. Functions
+a. The concept of modularization
+b. An overview of User-Defined Functions
+c. Structured Design with Void Functions
+d. Syntax and Semantics of Void Functions
+Interactive class
+discussion
+Online discussion with
+visual aids
+[CO2, CO3]
+Final Exam
+Rubric
+[CO2, CO3]
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 6 of 10
+
+-- 6 of 11 --
+
+PART III: TEACHING AND LEARNING PLAN
+No of
+WEEKS/
+HOURS
+TOPIC LEARNING OUTCOME 	CO 	TOPIC
+TEACHING AND LEARNING ACTIVITIES 	ASSESSMENT
+ONSITE/ F2F OFFSITE
+(Online/Offline) ONSITE/ F2F OFFSITE
+(Online/Offline)
+• Apply the concept of modularization in a
+program; and
+• Create an operational program with
+parameter passing from one function to
+another (Pass by Value).
+e. Local, global, static variables
+f. Passing and Receiving values form a function
+g. Design and Application of Functions
+Laboratory Activity
+5 & 6
+2 Weeks • Describe the basic concepts of Array and
+Strings;
+• Relate array and string applications to
+real life problem;
+• Apply String/Array Manipulation in
+solving programming problem
+2,3 Topic 8. Array and String Manipulations
+a. One-Dimensional Array
+b. Working with Strings
+d. Basic String Manipulations and Functions
+Interactive class
+discussion
+Online discussion with
+visual aids
+[CO2, CO3]
+Final Exam
+Rubric
+[CO2, CO3]
+Laboratory 7
+2 Week 	Summative Assessment (Final Exam), Performance-based Assessment (Final Project)
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 7 of 10
+
+-- 7 of 11 --
+
+PART IV. GRADING SYSTEM
+Grading System
+The following table is used to assess student performance:
+Grade Status 	Disposition
+Grade in all course outcomes is
+greater than 60%
+Pass. Refer to the grading table for the
+equivalent numerical grade
+Average is greater than 60% but at
+least 1 of the course outcomes are
+with grade less than 60%
+Implement intervention/ conduct removal
+exam/ require additional assessment. The
+final grade is based on the original average.
+Average is lesser than 60% but
+50% or more of the outcomes are
+attained.
+Implement intervention/ conduct removal
+exam/ require additional assessment. The
+highest grade obtained after passing the
+outcome is 3.0
+Average is lesser than 60% and
+more than 50% of the number of
+course outcomes did not attain >
+60%
+Failed. 5.0
+CO Weight % 	Assessment Task 	Weight Weight F
+CO1 30.00%
+Summative Quiz 1 	6.67% 	2.00%
+Summative Quiz 2 	6.67% 	2.00%
+Numerical Grade Equivalent and descriptive interpretation
+Numerical
+Value
+%
+Equivalent
+Letter
+Equivalent
+Description (The learner…)
+1.0 	97 – 100 	A 	Exceeds expected learning outcomes with
+mastery	1.25 	93 – 96 	A-
+1.50 	89 – 92 	B+ 	Meets expected learning outcomes with
+good comprehension of the course, good
+command of the skills needed, and with full
+engagement with the course requirements
+and activities.
+1.75 	85 – 88 	B
+2.0 	80 – 84 	B-
+2.25 	75 – 79 	C+ 	Has adequate and satisfactory
+comprehension of the course and the skills
+needed and has met the basic requirements
+for completing assigned work and class
+activities
+2.5 	70 – 74 	C
+2.75 	65 – 69 	C-
+3.0 	60 – 64 	D 	Meets minimum expectation, needs
+improvement
+5.0 	60 below E 	Does not meet expected learning outcomes
+INC 	Pass but with lacking requirements
+DRP 	Dropped – did not attend the class and
+without approval
+W 	Withdrawn – did not attend the class with
+proper approval
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 8 of 10
+
+-- 8 of 11 --
+
+Summative Quiz 3 	6.67% 	2.00%
+Laboratory 1 	15.00% 4.50%
+Laboratory 2 	15.00% 4.50%
+Midterm
+(Written) 50.00% 15.00%
+Total 100.00% 30.00%
+CO2 35.00%
+Laboratory 1 	5.71% 	2.00%
+Laboratory 2 	5.71% 	2.00%
+Laboratory 3 	5.71% 	2.00%
+Laboratory 4 	5.71% 	2.00%
+Laboratory 5 	5.71% 	2.00%
+Laboratory 6 	5.71% 	2.00%
+Laboratory 7 	5.71% 	2.00%
+Midterm
+(Written) 20.00% 7.00%
+Final
+(Written) 20.00% 7.00%
+Final
+(Hands-on) 20.00% 7.00%
+Total 100.00% 35.00%
+CO3 35.00% Laboratory 3 	8.00% 	2.80%
+Laboratory 4 	8.00% 	2.80%
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 9 of 10
+
+-- 9 of 11 --
+
+Laboratory 5 	8.00% 	2.80%
+Laboratory 6 	8.00% 	2.80%
+Laboratory 7 	8.00% 	2.80%
+Midterm
+(Written) 20.00% 7.00%
+Final
+(Written) 20.00% 7.00%
+Final
+(Hands-on) 20.00% 7.00%
+Total 100.00% 35.00%
+Domain Evaluation (C-Cognitive, P-Psychomotor, A-Affective)
+Class Policies and Important Reminders
+● Rubrics are presented to the class or given together with the Instruction for a particular Assessment. You may ask your instructor the rubrics in case it was not given prior
+to giving a project-based assessment, essay, case study, etc.
+● Any student proven to have committed fraud, following due process, shall receive a failing grade for the course.
+● Refer to the student handbook for the code of conduct inside/ outside the classroom.
+References
+● Online Learning Management System (LMS) Course Webpage: https://masaolms.carsu.edu.ph
+● Textbook References:
+o Shelly Cashman, "Discovering Computers: Digital Technology, Data, and Devices", Cengage Learning, 2018.
+o Reynolds, "Ethics in Information Technology", 5th edition, Cengage., 2015.
+o Vince, "Foundation Mathematics for Computing Science: A Visual Approach", Springer International Publishing Switzerland, 2015.
+o King, K. N. (2008). C Programming: A Modern Approach (2nd ed.). W. W. Norton & Company.
+o Gustedt, J. (2020). Modern C (2nd ed.). Manning Publications.
+o Irv Englander, “The Architecture of Computer Hardware, Systems Software, & Networking - An Information Technology Approach 4th Edition”, 2009.
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 10 of 10
+
+-- 10 of 11 --
+
+● Online Resources:
+o TechNews. (n.d). Computer Networks Reference from https://www.techbusinessnews.com.au/
+o cppreference.com. (n.d.). C Reference. Retrieved from https://en.cppreference.com/w/c
+o TutorialsPoint. (n.d.). C Programming Tutorial. Retrieved from https://www.tutorialspoint.com/cprogramming/
+o GeeksforGeeks. (n.d.). C Programming Language. Retrieved from https://www.geeksforgeeks.org/c-programming-language/
+o Programiz. (n.d.). C Programming. Retrieved from https://www.programiz.com/c-programming
+Prepared by: 	Reviewed by: 	Checked by: 	Approved by:
+FRITZIE T. NUNEZ,
+KLINTH JERALD MATUGAS,
+JUNWARD MEGULLAS
+Faculty
+REGIEN B. NAKAZATU, MSc.
+CS Program Chairperson
+JAYRHOM R. ALMONTEROS, MSc.
+IS Program Chairperson
+ROLAND P. ABAO, PhD
+IT Program Chairperson
+MARY ROSE O. RAZ
+College QuAMS Coordinator
+JAYMER M. JAYOMA, DIT
+College Dean
+Date Signed: 	Date Signed: 	Date Signed: 	Date Signed:
+I am a CSUAN. Competent, Service-oriented, and Upright. I lead, I serve, I guide. Anchored in purpose, I bear the Golden Paddler’s light.
+F-CID-010 Rev.3, 03-21-2025 	Page 11 of 10
+
+-- 11 of 11 --

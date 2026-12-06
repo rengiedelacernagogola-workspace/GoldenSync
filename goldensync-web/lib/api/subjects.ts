@@ -8,6 +8,7 @@
 
 import { apiFetch } from "@/lib/api/client";
 import { type SubjectDto } from "@/lib/api/semesters";
+import { preserveCalculatorScoresOnTemplate } from "@/lib/domain/calculator-scores-storage";
 import {
   cloneGradingTemplate,
   DEFAULT_GRADING_TEMPLATE,
@@ -135,6 +136,7 @@ export function patchSubject(
     grading?: unknown;
     policies?: unknown;
     faculty?: unknown;
+    clientActivityAt?: string;
   },
 ) {
   return apiFetch<SubjectDto>(`/api/subjects/${id}`, {
@@ -169,7 +171,11 @@ export async function ensureSubjectGradingTemplate(
   const doc = serializeGradingTemplate(
     cloneGradingTemplate(DEFAULT_GRADING_TEMPLATE),
   );
-  await patchSubject(subjectId, { grading: doc });
+  const grading = preserveCalculatorScoresOnTemplate(
+    doc as unknown as Record<string, unknown>,
+    gradingRaw,
+  );
+  await patchSubject(subjectId, { grading });
   return doc;
 }
 

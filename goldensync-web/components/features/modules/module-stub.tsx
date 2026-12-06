@@ -16,7 +16,8 @@ import * as React from "react";
 import {
   AppShell,
   EmptyState,
-  MobileDrawer,
+  MobileBottomDock,
+  PageLoader,
   type SidebarActiveId,
 } from "@/components/core";
 import { appendixA } from "@/copy";
@@ -40,7 +41,6 @@ export function ModuleStub({ activeId, title, blurb }: ModuleStubProps) {
     goldenSyncSeed.subjects.find((s) => s.id === subjectId) ??
     goldenSyncSeed.subjects[0]!;
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
 
   function handleNav(id: SidebarActiveId) {
     const path = pathForNav(id, card.id);
@@ -61,7 +61,6 @@ export function ModuleStub({ activeId, title, blurb }: ModuleStubProps) {
           title,
           semesterLabel: goldenSyncSeed.semester.label,
           hideAddSubject: true,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         {blurb ? (
@@ -74,13 +73,11 @@ export function ModuleStub({ activeId, title, blurb }: ModuleStubProps) {
           />
         )}
       </AppShell>
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected
         activeId={activeId}
         subjectCode={card.code}
         subjectTitle={card.title}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
     </>
@@ -92,11 +89,7 @@ export function ModuleStub({ activeId, title, blurb }: ModuleStubProps) {
 export function ModuleStubPage(props: ModuleStubProps) {
   return (
     <React.Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-bg-base text-text-muted">
-          Loading…
-        </div>
-      }
+      fallback={<PageLoader fullScreen label="Loading…" />}
     >
       <ModuleStub {...props} />
     </React.Suspense>

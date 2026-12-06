@@ -6,7 +6,7 @@
 // EDIT: pathForSubjectSwitch rules for which page to open. RISK: Medium — wrong path confuses navigation.
 
 /**
- * Shared subject-switcher list + navigate-on-select for AppShell / MobileDrawer.
+ * Shared subject-switcher list + navigate-on-select for AppShell / MobileBottomDock.
  */
 
 import { useRouter } from "next/navigation";

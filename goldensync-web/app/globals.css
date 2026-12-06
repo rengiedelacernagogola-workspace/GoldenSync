@@ -291,19 +291,19 @@
   --primitive-yellow-400: var(--brand-gold);
   --primitive-red-400: var(--brand-error-soft);
 
-  /* Semantic — light (green + gold wash) */
+  /* Semantic — light ambient wash; elevated/overlay/glass stay dark-tinted for floating chrome */
   --bg-base: color-mix(in srgb, var(--brand-green-50) 70%, var(--brand-gold-50));
-  --bg-elevated: var(--primitive-white);
-  --bg-overlay: var(--primitive-white);
-  --bg-subtle: var(--brand-green-50);
-  --bg-muted: color-mix(in srgb, var(--brand-green-50) 55%, var(--brand-gold-50));
-  --surface-glass: color-mix(in srgb, var(--brand-emerald) 5%, transparent);
-  --surface-glass-md: color-mix(in srgb, var(--brand-emerald) 8%, transparent);
-  --surface-glass-lg: color-mix(in srgb, var(--brand-emerald) 12%, transparent);
-  --border-subtle: var(--brand-gray-200);
-  --border-default: var(--brand-gray-200);
-  --border-strong: var(--brand-gray-400);
-  --border-focus: var(--brand-emerald);
+  --bg-elevated: #1c1e22;
+  --bg-overlay: #1c1e22;
+  --bg-subtle: rgba(255, 255, 255, 0.08);
+  --bg-muted: rgba(255, 255, 255, 0.12);
+  --surface-glass: rgba(255, 255, 255, 0.08);
+  --surface-glass-md: rgba(255, 255, 255, 0.12);
+  --surface-glass-lg: rgba(255, 255, 255, 0.16);
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --border-default: rgba(255, 255, 255, 0.22);
+  --border-strong: rgba(255, 255, 255, 0.36);
+  --border-focus: var(--brand-gold);
   --text-primary: var(--brand-emerald);
   --text-secondary: var(--brand-gray);
   --text-muted: var(--brand-gray);
@@ -330,8 +330,8 @@
   --tint-error-hover: color-mix(in srgb, var(--brand-error) 20%, transparent);
   --tint-accent-bg: var(--brand-green-50);
   --tint-accent-border: color-mix(in srgb, var(--brand-green-700) 40%, transparent);
-  --accent-glass-bg: var(--brand-gold-50);
-  --accent-glass-border: color-mix(in srgb, var(--brand-gold) 55%, transparent);
+  --accent-glass-bg: rgba(249, 220, 7, 0.16);
+  --accent-glass-border: rgba(249, 220, 7, 0.45);
   --focus-ring-glow: color-mix(in srgb, var(--brand-emerald) 20%, transparent);
   --error-ring-glow: color-mix(in srgb, var(--brand-error) 20%, transparent);
 
@@ -365,14 +365,16 @@
   --radius-full-token: 999px;
   --radius: var(--radius-md-token);
 
-  /* WHAT: Floating tinted glass design system tokens (defined once, reused app-wide).
-   * HOW: Every glass card, header, sidebar, modal, table, and button reads these CSS variables (reusable values).
-   * SCREEN: Gives panels a frosted dark-tinted glass look with white text and soft shadows over the green background.
-   * EDIT: Change colors, blur strength, or corner roundness (24px panels, 14px buttons/inputs, 999px pills) here to update the whole app.
-   * KEEP: Variable names (--glass-*) because components and utility classes below depend on them.
-   * RISK: Low */
-  --glass-bg: linear-gradient(135deg, rgba(60, 62, 68, 0.72), rgba(32, 34, 38, 0.65));
-  --glass-bg-fallback: #2f3136;
+  /* WHAT: Floating tinted glass — denser dark tint on light ambient so cards stay solid.
+   * HOW: Every glass card, header, sidebar, modal, table, and button reads these CSS variables.
+   * SCREEN: Dark frosted panels with white text over the pale (light) or emerald (dark) page background.
+   * EDIT: Light values here; `.dark` softens opacity slightly over emerald. RISK: Low */
+  --glass-bg: linear-gradient(
+    135deg,
+    rgba(28, 30, 34, 0.94),
+    rgba(16, 18, 22, 0.9)
+  );
+  --glass-bg-fallback: #1c1e22;
   --glass-blur: blur(22px) saturate(160%) contrast(105%);
   --glass-border: 1px solid rgba(255, 255, 255, 0.22);
   --glass-shadow:
@@ -390,8 +392,8 @@
   --glass-inner-bg: rgba(255, 255, 255, 0.08);
   --glass-inner-bg-hover: rgba(255, 255, 255, 0.14);
   --glass-inner-border: rgba(255, 255, 255, 0.16);
-  --glass-input-bg: rgba(18, 20, 24, 0.58);
-  --glass-input-bg-hover: rgba(18, 20, 24, 0.68);
+  --glass-input-bg: rgba(12, 14, 18, 0.72);
+  --glass-input-bg-hover: rgba(12, 14, 18, 0.82);
   --glass-input-border: rgba(255, 255, 255, 0.28);
   --radius-glass-surface: 24px;
   --radius-glass-control: 14px;
@@ -422,70 +424,41 @@
   --chart-3: var(--brand-emerald);
   --chart-4: var(--brand-gold);
   --chart-5: var(--brand-gray);
-  /* Light sidebar — green + gold reaction, emerald text */
-  --sidebar: color-mix(in srgb, var(--brand-green-50) 65%, var(--brand-gold-50));
-  --sidebar-foreground: var(--brand-emerald);
+  /* Sidebar chrome — dark-tinted to match floating glass (both themes) */
+  --sidebar: var(--glass-bg-fallback);
+  --sidebar-foreground: var(--glass-text);
   --sidebar-primary: var(--brand-gold);
   --sidebar-primary-foreground: var(--brand-emerald);
-  --sidebar-accent: color-mix(in srgb, var(--brand-gold-50) 70%, var(--brand-green-50));
-  --sidebar-accent-foreground: var(--brand-emerald);
-  --sidebar-border: color-mix(in srgb, var(--brand-green) 22%, var(--brand-gray-200));
-  --sidebar-ring: var(--brand-green-700);
+  --sidebar-accent: rgba(255, 255, 255, 0.1);
+  --sidebar-accent-foreground: var(--glass-text);
+  --sidebar-border: rgba(255, 255, 255, 0.18);
+  --sidebar-ring: var(--brand-gold);
 }
 
-/* WHAT: Dark mode — emerald chrome only; white/gold text; red errors kept. RISK: Low */
+/*
+ * Theme toggle — page background (+ soft glass over emerald).
+ * Light mode: denser dark-tinted floating cards / system glass.
+ * Dark mode: same dark glass family, slightly more translucent over emerald.
+ * RISK: Low
+ */
 .dark {
   --bg-base: var(--brand-emerald);
-  --bg-elevated: var(--brand-emerald-90);
-  --bg-overlay: var(--brand-emerald-90);
-  --bg-subtle: var(--brand-emerald-90);
-  --bg-muted: var(--brand-emerald-90);
-  --surface-glass: color-mix(in srgb, var(--primitive-white) 6%, transparent);
-  --surface-glass-md: color-mix(in srgb, var(--primitive-white) 10%, transparent);
-  --surface-glass-lg: color-mix(in srgb, var(--primitive-white) 14%, transparent);
-  --border-subtle: color-mix(in srgb, var(--primitive-white) 14%, transparent);
-  --border-default: color-mix(in srgb, var(--primitive-white) 22%, transparent);
-  --border-strong: color-mix(in srgb, var(--primitive-white) 34%, transparent);
-  --border-focus: var(--brand-gold);
+  --background: var(--bg-base);
+  /* Loose page copy over dark ambient (cards remap their own text tokens). */
   --text-primary: #ffffff;
   --text-secondary: #ffffff;
   --text-muted: rgba(255, 255, 255, 0.88);
   --text-disabled: rgba(255, 255, 255, 0.5);
-  --text-inverse: var(--brand-emerald);
-  --accent-primary: var(--brand-green);
-  --accent-primary-hover: var(--brand-green-700);
-  --accent-primary-pressed: var(--brand-green-800);
-  --accent-secondary: var(--brand-gold);
-  --accent-tertiary: var(--brand-orange);
-  --status-success: var(--brand-green);
-  --status-warning: var(--brand-orange);
-  --status-error: var(--brand-error-soft);
-  --status-info: var(--brand-gold);
-  --tint-success-bg: color-mix(in srgb, var(--brand-green) 18%, transparent);
-  --tint-success-border: color-mix(in srgb, var(--brand-green) 40%, transparent);
-  --tint-warning-bg: color-mix(in srgb, var(--brand-orange) 18%, transparent);
-  --tint-warning-border: color-mix(in srgb, var(--brand-orange) 40%, transparent);
-  --tint-error-bg: color-mix(in srgb, var(--brand-error-soft) 16%, transparent);
-  --tint-error-border: color-mix(in srgb, var(--brand-error-soft) 40%, transparent);
-  --tint-error-hover: color-mix(in srgb, var(--brand-error-soft) 24%, transparent);
-  --tint-accent-bg: color-mix(in srgb, var(--brand-gold) 16%, transparent);
-  --tint-accent-border: color-mix(in srgb, var(--brand-gold) 40%, transparent);
-  --accent-glass-bg: color-mix(in srgb, var(--brand-gold) 18%, transparent);
-  --accent-glass-border: color-mix(in srgb, var(--brand-gold) 45%, transparent);
-  --focus-ring-glow: color-mix(in srgb, var(--brand-gold) 28%, transparent);
-  --error-ring-glow: color-mix(in srgb, var(--brand-error-soft) 28%, transparent);
-  --primary: var(--accent-primary);
-  --primary-foreground: var(--text-inverse);
-  --ring: var(--border-focus);
-  /* Dark sidebar stays emerald chrome */
-  --sidebar: var(--brand-emerald);
-  --sidebar-foreground: var(--primitive-white);
-  --sidebar-primary: var(--brand-gold);
-  --sidebar-primary-foreground: var(--brand-emerald);
-  --sidebar-accent: var(--brand-emerald-90);
-  --sidebar-accent-foreground: var(--primitive-white);
-  --sidebar-border: color-mix(in srgb, var(--primitive-white) 18%, transparent);
-  --sidebar-ring: var(--brand-gold);
+  --foreground: #ffffff;
+  /* Slightly softer dark glass over emerald — still dark-tinted, not light. */
+  --glass-bg: linear-gradient(
+    135deg,
+    rgba(47, 49, 54, 0.82),
+    rgba(28, 30, 34, 0.76)
+  );
+  --glass-bg-fallback: #2a2c31;
+  --bg-elevated: var(--glass-bg-fallback);
+  --bg-overlay: var(--glass-bg-fallback);
 }
 
 /* WHAT: Named text sizes (display, heading, body) as reusable classes. HOW: Use class text-heading-xl etc. on elements. EDIT: Sizes in @theme block above. RISK: Low */
@@ -611,45 +584,50 @@
  * Fill + stroke from semantic tokens; blur/shadow numbers from Figma.
  */
 /* WHAT: Glass blur panels (cards, sidebars). SCREEN: Frosted backgrounds. EDIT: blur px or border tokens. RISK: Low */
+/* Theme-invariant floating glass fills — same look in light and dark. */
 @utility glass-sm {
-  background-color: var(--surface-glass);
-  border: 1px solid var(--border-subtle);
+  background: var(--glass-bg);
+  background-color: var(--glass-bg-fallback);
+  border: var(--glass-border);
   border-radius: var(--radius-lg-token);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px) saturate(160%);
+  -webkit-backdrop-filter: blur(8px) saturate(160%);
+  color: var(--glass-text);
 }
 @utility glass-md {
-  background-color: var(--surface-glass);
-  border: 1px solid var(--border-default);
+  background: var(--glass-bg);
+  background-color: var(--glass-bg-fallback);
+  border: var(--glass-border);
   border-radius: var(--radius-lg-token);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow:
-    0 4px 24px #00000040,
-    inset 0 1px 0 #ffffff0f;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  color: var(--glass-text);
 }
 /* DEC-016 — Card Interactive Hover: glass-md blur/inner + shadow-hover (cannot stack two effect styles in Figma) */
 @utility glass-md-hover {
-  background-color: var(--surface-glass);
-  border: 1px solid var(--border-strong);
+  background: var(--glass-bg);
+  background-color: var(--glass-bg-fallback);
+  border: 1px solid rgba(255, 255, 255, 0.36);
   border-radius: var(--radius-lg-token);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow:
-    0 12px 48px #00000059,
-    inset 0 1px 0 #ffffff0f;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow-hover);
+  color: var(--glass-text);
 }
 /* Floating panels (Modal / AuthShell) — elevated solid fill so dialogs sit above dimmed chrome */
 @utility glass-lg {
-  background-color: var(--bg-muted);
-  border: 1px solid var(--border-strong);
+  background: var(--glass-bg);
+  background-color: var(--glass-bg-fallback);
+  border: 1px solid rgba(255, 255, 255, 0.36);
   border-radius: var(--radius-xl-token);
-  backdrop-filter: blur(32px);
-  -webkit-backdrop-filter: blur(32px);
+  backdrop-filter: blur(32px) saturate(160%);
+  -webkit-backdrop-filter: blur(32px) saturate(160%);
   box-shadow:
     0 16px 64px #00000099,
     0 0 0 1px #ffffff14,
     inset 0 1px 0 #ffffff1a;
+  color: var(--glass-text);
 }
 @utility glass-accent {
   background-color: var(--accent-glass-bg);
@@ -971,22 +949,30 @@
  * EDIT: Adjust look via the --glass-* variables in :root above.
  * KEEP: -webkit-backdrop-filter for Safari support.
  * RISK: Low */
+/* Shared theme-invariant token remaps for every floating glass surface. */
 .gs-glass,
-.gs-glass-chrome {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  color: var(--glass-text);
+.gs-glass-chrome,
+.glass-sm,
+.glass-md,
+.glass-md-hover,
+.glass-lg {
   --text-primary: var(--glass-text);
   --text-secondary: var(--glass-text-secondary);
   --text-muted: var(--glass-text-muted);
   --text-disabled: var(--glass-text-disabled);
+  --foreground: var(--glass-text);
+  --card-foreground: var(--glass-text);
+  --popover-foreground: var(--glass-text);
+  --muted-foreground: var(--glass-text-muted);
+  --secondary-foreground: var(--glass-text);
+  --accent-foreground: var(--glass-text);
   --border-subtle: rgba(255, 255, 255, 0.14);
   --border-default: rgba(255, 255, 255, 0.22);
   --border-strong: rgba(255, 255, 255, 0.36);
   --border-focus: var(--brand-gold);
+  --border: rgba(255, 255, 255, 0.22);
+  --input: rgba(255, 255, 255, 0.22);
+  --ring: var(--brand-gold);
   --focus-ring-glow: color-mix(in srgb, var(--brand-gold) 30%, transparent);
   --status-error: #f87171;
   --error-ring-glow: rgba(248, 113, 113, 0.32);
@@ -995,13 +981,35 @@
   --surface-glass-lg: rgba(255, 255, 255, 0.16);
   --bg-subtle: rgba(255, 255, 255, 0.08);
   --bg-muted: rgba(255, 255, 255, 0.12);
+  --bg-elevated: var(--glass-bg-fallback);
+  --bg-overlay: var(--glass-bg-fallback);
+  --card: var(--glass-bg-fallback);
+  --popover: var(--glass-bg-fallback);
+  --muted: rgba(255, 255, 255, 0.12);
   --accent-glass-bg: rgba(249, 220, 7, 0.16);
   --accent-glass-border: rgba(249, 220, 7, 0.45);
+  /* WHAT: Light green-50 tint washed out white glass text — use translucent gold instead. RISK: Low */
+  --tint-accent-bg: rgba(249, 220, 7, 0.18);
+  --tint-accent-border: rgba(249, 220, 7, 0.45);
+  /* WHAT: Accent text on gold glass tint — brand-green-700 fails AA; use bright gold. RISK: Low */
+  --accent-primary: var(--brand-gold);
+  --accent-primary-hover: #ffe566;
+  --accent-primary-pressed: #e6c606;
   --sidebar-foreground: var(--glass-text);
   --sidebar-border: rgba(255, 255, 255, 0.18);
   --sidebar-accent: rgba(255, 255, 255, 0.1);
   --sidebar-accent-foreground: var(--glass-text);
   --sidebar-ring: var(--brand-gold);
+}
+
+.gs-glass,
+.gs-glass-chrome {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--glass-text);
 }
 
 .gs-glass {
@@ -1014,6 +1022,97 @@
   border: 1px solid var(--glass-inner-border);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+/* WHAT: Shared compact floating filter-choice panel (black tint + blur) — used app-wide.
+ * SCREEN: Contribution info, Notes filter, Schedule filter, attendance filter selects, etc.
+ * KEEP: Opaque enough that underlying text never shows through. RISK: Low */
+.gs-filter-menu {
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  min-width: 9.75rem;
+  max-width: min(16rem, calc(100vw - 1.5rem));
+  max-height: min(50vh, 16rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-contain: contain;
+  padding: 0.35rem !important;
+  gap: 0.25rem !important;
+  border-radius: 12px !important;
+  background: rgba(8, 10, 12, 0.94) !important;
+  background-image: none !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.58),
+    0 2px 8px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  color: #fff;
+  /* Override rolling-wheel chrome when a filter menu reuses those classes. */
+  height: auto !important;
+  min-height: 0 !important;
+  --gs-wheel-height: auto;
+}
+
+.gs-filter-menu .gs-choice-row,
+.gs-filter-menu .gs-filter-option,
+.gs-filter-menu [data-slot="gs-menu-item"],
+.gs-filter-menu [data-slot="select-item"],
+.gs-filter-menu [data-slot="dropdown-menu-item"] {
+  min-height: 1.85rem;
+  height: auto;
+  padding: 0.3rem 0.55rem;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 600;
+  opacity: 1;
+  filter: none;
+  box-shadow: none !important;
+  transform: none !important;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.gs-filter-menu .gs-choice-row:is(
+  [data-highlighted],
+  [data-selected="true"],
+  [aria-selected="true"],
+  [aria-checked="true"],
+  :focus-visible,
+  :hover
+),
+.gs-filter-menu .gs-filter-option[aria-checked="true"],
+.gs-filter-menu [data-slot="gs-menu-item"][data-selected="true"],
+.gs-filter-menu [data-slot="select-item"][data-selected],
+.gs-filter-menu [data-slot="dropdown-menu-item"][data-highlighted] {
+  opacity: 1;
+  filter: none;
+  border-color: rgba(249, 220, 7, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.gs-filter-menu .gs-filter-day {
+  margin-top: 0.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.15rem 0.2rem 0.25rem;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.gs-filter-menu .gs-filter-day input,
+.gs-filter-menu .gs-filter-day button {
+  min-height: 1.85rem;
+  height: 1.85rem;
+  padding: 0 0.5rem;
+  border-radius: 8px;
+  font-size: 11px;
 }
 
 /* WHAT: Raised floating button inside glass chrome (Sidebar & TopBar) — depth + hover lift, zero nested blur.
@@ -1049,6 +1148,169 @@
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.22),
     0 3px 10px rgba(0, 0, 0, 0.24);
+}
+
+/* WHAT: Sidebar-only hover/active — darker glass tint + gold glowing label/icons (no gold fill pill).
+ * HOW: Used by NavItem, SubjectSwitcher, collapse/close control inside [data-slot=gs-sidebar].
+ * SCREEN: Desktop sidebar + phone drawer. RISK: Low */
+.gs-sidebar-action {
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out,
+    text-shadow 160ms ease-out,
+    box-shadow 160ms ease-out,
+    transform 180ms ease-out;
+}
+.gs-sidebar-action:is(:hover, [data-active="true"], [data-open="true"]):not(
+    :disabled
+  ):not([aria-disabled="true"]) {
+  background-color: rgba(0, 0, 0, 0.32) !important;
+  border-color: rgba(249, 220, 7, 0.35) !important;
+  color: var(--brand-gold) !important;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--brand-gold) 55%, transparent);
+}
+.gs-sidebar-action:is(:hover, [data-active="true"], [data-open="true"]):not(
+    :disabled
+  ):not([aria-disabled="true"])
+  svg {
+  color: var(--brand-gold) !important;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--brand-gold) 65%, transparent));
+}
+@media (hover: hover) and (pointer: fine) {
+  .gs-sidebar-action:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(-1px);
+  }
+}
+
+/* WHAT: System choice rows — visible outline, tinted until hover/press; no green/drop shadows (desktop + phone).
+ * HOW: Idle rows keep a readable border. Highlight via hover (fine pointer), data-highlighted, focus, :active (touch).
+ * SCREEN: Select, Menu, DropdownMenu, subject/semester/schedule/plan pickers.
+ * KEEP: No nested backdrop-filter. No box-shadow (avoids green glow over branded backdrops).
+ * RISK: Low */
+.gs-choice-row {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-glass-control);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: none !important;
+  opacity: 0.5;
+  filter: saturate(0.75);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform: none !important;
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out,
+    color 140ms ease-out,
+    opacity 140ms ease-out,
+    filter 140ms ease-out;
+}
+.gs-choice-row:is(
+  [data-highlighted],
+  [data-selected="true"],
+  [aria-selected="true"],
+  :focus-visible,
+  :active,
+  :has(:focus-visible),
+  :has(:active)
+):not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  opacity: 1;
+  filter: none;
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: none !important;
+  color: var(--text-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .gs-choice-row:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+    opacity: 1;
+    filter: none;
+    border-color: rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: none !important;
+    color: var(--text-primary);
+    transform: none !important;
+  }
+}
+
+/* WHAT: Shared floating choice wheel — fixed height so parent cards/modals never expand (phone + desktop).
+ * HOW: Locked 3-row viewport; snap pad uses rem (never % — % padding expands layout). Portal/fixed hosts float above.
+ * KEEP: Alias .gs-select-wheel* for Select.tsx. No drop/green shadow.
+ * RISK: Low */
+.gs-choice-wheel,
+.gs-select-wheel {
+  --gs-wheel-row: 2.25rem;
+  --gs-wheel-rows: 3;
+  --gs-wheel-gap: 0.375rem;
+  --gs-wheel-chrome: 0.75rem;
+  --gs-wheel-pad: calc(var(--gs-wheel-row) + var(--gs-wheel-gap));
+  --gs-wheel-height: calc(
+    var(--gs-wheel-row) * var(--gs-wheel-rows) + var(--gs-wheel-gap) * 2 +
+      var(--gs-wheel-chrome)
+  );
+  position: relative;
+  box-sizing: border-box;
+  height: var(--gs-wheel-height);
+  max-height: min(var(--gs-wheel-height), var(--available-height, 100vh));
+  min-height: var(--gs-wheel-height);
+  overflow: hidden;
+  padding: 0.375rem;
+  box-shadow: none !important;
+  flex-shrink: 0;
+}
+.gs-choice-wheel-list,
+.gs-select-wheel-list {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  height: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gs-wheel-gap);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scroll-padding-block: var(--gs-wheel-pad);
+  padding-block: var(--gs-wheel-pad);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+/* Combined shell+list (Menu/Popover) — still fixed height, scrolls inside */
+.gs-choice-wheel.gs-choice-wheel-list {
+  height: var(--gs-wheel-height);
+  max-height: min(var(--gs-wheel-height), var(--available-height, 100vh));
+  min-height: var(--gs-wheel-height);
+}
+.gs-choice-wheel-list::-webkit-scrollbar,
+.gs-select-wheel-list::-webkit-scrollbar {
+  display: none;
+}
+.gs-choice-wheel-list > .gs-choice-row,
+.gs-choice-wheel-list > [data-slot="select-item"],
+.gs-choice-wheel-list > [data-slot="dropdown-menu-item"],
+.gs-choice-wheel-list > [data-slot="gs-menu-item"],
+.gs-choice-wheel-list > [data-slot="gs-subject-switcher-item"],
+.gs-choice-wheel-list > [role="option"],
+.gs-choice-wheel-list > li,
+.gs-choice-wheel-list > li > .gs-choice-row,
+.gs-choice-wheel-list > li > [role="option"],
+.gs-select-wheel-list > [data-slot="select-item"] {
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  flex: 0 0 auto;
+  min-height: var(--gs-wheel-row);
+  box-sizing: border-box;
+  box-shadow: none !important;
+  transform: none !important;
+}
+@media (max-width: 767px) {
+  .gs-choice-wheel,
+  .gs-select-wheel {
+    --gs-wheel-row: 2.5rem;
+  }
 }
 
 /* WHAT: Enforce zero nested blur layers when a glass element sits inside another glass element. */
@@ -1115,11 +1377,8 @@
   .gs-flip-face--back {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background: linear-gradient(
-      135deg,
-      rgba(47, 49, 54, 0.9),
-      rgba(32, 34, 38, 0.88)
-    );
+    background: var(--glass-bg);
+    background-color: var(--glass-bg-fallback);
   }
 }
 
@@ -1148,6 +1407,24 @@
     border-color 180ms ease-out;
 }
 
+/* WHAT: Force float on calculator capsule cards (desktop only — phone float overlapped stacks).
+ * HOW: Same bob as .gs-glass-float; bypasses :has(form/input/table) opt-out; md+ only.
+ * SCREEN: Target grade planner · CO score cards · Overall grade summary. RISK: Low */
+@media (min-width: 768px) {
+  .gs-glass-float-force {
+    animation: gs-glass-float 6s ease-in-out infinite;
+    animation-delay: var(--gs-float-delay, 0s);
+    transition:
+      transform 220ms ease-out,
+      box-shadow 220ms ease-out,
+      border-color 180ms ease-out;
+  }
+  .gs-glass-float-force:hover {
+    translate: 0 -4px;
+    box-shadow: var(--glass-shadow-hover);
+  }
+}
+
 .gs-glass-float:nth-child(3n + 2) {
   --gs-float-delay: -1.5s;
 }
@@ -1170,10 +1447,17 @@
 @media (prefers-reduced-motion: reduce) {
   .gs-glass-float,
   .gs-glass-float:hover,
+  .gs-glass-float-force,
+  .gs-glass-float-force:hover,
   .gs-float-btn,
-  .gs-float-btn:hover {
+  .gs-float-btn:hover,
+  .gs-choice-row,
+  .gs-choice-row:hover,
+  .gs-sidebar-action,
+  .gs-sidebar-action:hover {
     animation: none !important;
     transform: none !important;
+    translate: none !important;
     transition: none !important;
   }
 }
@@ -1339,22 +1623,23 @@
 /* WHAT: Resting (front) face. HOW: Explicit rotateY(0deg) keeps backface-visibility reliable on Safari/iOS. RISK: Low */
 .gs-flip-face--front {
   transform: rotateY(0deg);
-  background: linear-gradient(
-    135deg,
-    rgba(60, 62, 68, 0.86),
-    rgba(32, 34, 38, 0.82)
-  );
+  background: var(--glass-bg);
+  background-color: var(--glass-bg-fallback);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
 }
 /* WHAT: Back face. HOW: Pre-rotated 180deg so it appears cleanly after the 3D flip. RISK: Low */
 .gs-flip-face--back {
   transform: rotateY(180deg);
-  background: linear-gradient(
-    135deg,
-    rgba(60, 62, 68, 0.86),
-    rgba(32, 34, 38, 0.82)
-  );
+  background: var(--glass-bg);
+  background-color: var(--glass-bg-fallback);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+/* WHAT: Only the visible face receives clicks so double-click flips open and closed reliably. RISK: Low */
+.gs-flip-card:not([data-flipped="true"]) .gs-flip-face--back {
+  pointer-events: none;
+}
+.gs-flip-card[data-flipped="true"] .gs-flip-face--front {
+  pointer-events: none;
 }
 
 /* WHAT: Press ripple container (rings sit inside it). HOW: SubjectCard sets --ripple-x/--ripple-y and data-splash="true" on every mouse, pen or touch press. EDIT: Ring size in gs-ring-grow. RISK: Low — pointer-events are off. */
@@ -1490,7 +1775,8 @@
  */
 /* WHAT: Scoped 3x3 ripple grid loader styles (renamed from generic .loader/.cell to avoid collisions). RISK: Low */
 .gs-ripple-loader {
-  --cell-size: 20px;
+  /* WHAT: 3x3 loading grid size. EDIT: --cell-size to grow/shrink. RISK: Low */
+  --cell-size: 12px;
   --cell-spacing: 1px;
   --cells: 3;
   --total-size: calc(var(--cells) * (var(--cell-size) + 2 * var(--cell-spacing)));
@@ -1505,7 +1791,7 @@
   margin: var(--cell-spacing);
   background-color: transparent;
   box-sizing: border-box;
-  border-radius: 3px;
+  border-radius: 2px;
   animation: 1.5s gs-ripple-cell-wave ease infinite;
 }
 

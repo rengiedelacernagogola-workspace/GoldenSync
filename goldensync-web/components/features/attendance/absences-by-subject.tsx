@@ -10,6 +10,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 
 import { Button, Modal } from "@/components/core";
+import { PageLoader } from "@/components/ui/peg-top-loader";
 import {
   Select,
   SelectContent,
@@ -198,14 +199,10 @@ export function AbsencesBySubject({
                 </SelectTrigger>
                 <SelectContent
                   alignItemWithTrigger={false}
-                  className="glass-md border border-border-default bg-bg-overlay text-text-primary shadow-xl"
+                  className="gs-filter-menu !shadow-none"
                 >
                   {bySubject.map((s) => (
-                    <SelectItem
-                      key={s.subject_id}
-                      value={s.subject_id}
-                      className="min-h-10 cursor-pointer text-body-sm text-text-primary focus:bg-accent-primary/15 focus:text-text-primary"
-                    >
+                    <SelectItem key={s.subject_id} value={s.subject_id}>
                       {s.code}
                     </SelectItem>
                   ))}
@@ -304,7 +301,7 @@ export function AbsencesBySubject({
                 }
               >
         {detailLoading ? (
-          <p className="text-body-sm text-text-muted">Loading absence log…</p>
+          <PageLoader label="Loading absence log…" className="min-h-[8rem]" />
         ) : detailError ? (
           <p className="text-body-sm text-status-error">{detailError}</p>
         ) : detailData ? (

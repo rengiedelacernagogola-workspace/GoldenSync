@@ -10,10 +10,15 @@
  * Table 3 — Course Outcome Assessment Tasks (grouped by CO, rowspan).
  */
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Button, Card } from "@/components/core";
+import {
+  CALCULATOR_TABLE_HEAD,
+  GRADING_CARD_TITLE,
+  GRADING_SECTION_LABEL,
+} from "@/components/features/calculator/calculator-chrome";
 import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import {
   coWeightTotal,
@@ -129,28 +134,11 @@ export function CoAssessmentTable({
     <Card
       title="Course Outcome (CO) Assessment Tasks"
       hasHeader
-      hasHeaderBadge
-      className="w-full min-w-0"
-      headerBadge={
-        <div className="flex flex-wrap items-center justify-end gap-space-2">
-          <span
-            className={cn(
-              "text-caption font-medium",
-              totalOk ? "text-status-success" : "text-status-error",
-            )}
-          >
-            CO Weight % total: {total.toFixed(total % 1 === 0 ? 0 : 2)}%
-            {totalOk ? "" : " (must be 100%)"}
-          </span>
-          <Button variant="Ghost" size="sm" onClick={reset}>
-            Reset to Default
-          </Button>
-          <Button variant="Secondary" size="sm" onClick={addGroup}>
-            <Plus className="size-3.5" aria-hidden />
-            Add CO
-          </Button>
-        </div>
-      }
+      floating={false}
+      className={cn(
+        "gs-glass-float-force w-full min-w-0",
+        GRADING_CARD_TITLE,
+      )}
     >
       <div className="flex w-full min-w-0 flex-col gap-space-4">
         <div className="w-full min-w-0 overflow-x-auto">
@@ -171,7 +159,8 @@ export function CoAssessmentTable({
                   <th
                     key={col.full || `a-${i}`}
                     className={cn(
-                      "px-space-2 py-space-2 text-overline font-semibold whitespace-nowrap text-text-muted",
+                      "px-space-2 py-space-2 whitespace-nowrap",
+                      CALCULATOR_TABLE_HEAD,
                       (i === 0 || i === 1) &&
                         "w-[72px] px-space-1 text-center",
                       i === 2 && "min-w-0",
@@ -366,19 +355,53 @@ export function CoAssessmentTable({
           }}
         />
 
-        <label className="flex w-full min-w-0 flex-col gap-space-1">
-          <span className="text-caption text-text-muted">Domain note</span>
-          <input
+        {/* WHAT: Domain Note capsule + weight total under the note field. */}
+        <div className="flex w-full min-w-0 flex-col items-center gap-space-2">
+          <p className={GRADING_SECTION_LABEL}>Domain Note</p>
+          <label className="flex w-full min-w-0 flex-col gap-space-1">
+            <span className="sr-only">Domain note</span>
+            <input
+              className={cn(
+                cellInput,
+                "rounded-md border border-border-subtle px-space-2 py-space-2 italic",
+              )}
+              value={domainNote}
+              placeholder={FIELD_PLACEHOLDERS.domainNote}
+              onChange={(e) => onChangeDomainNote(e.target.value)}
+              aria-label="Domain evaluation note"
+            />
+          </label>
+          <p
             className={cn(
-              cellInput,
-              "rounded-md border border-border-subtle px-space-2 py-space-2 italic",
+              "w-full text-center text-caption font-semibold",
+              totalOk ? "text-status-success" : "text-status-error",
             )}
-            value={domainNote}
-            placeholder={FIELD_PLACEHOLDERS.domainNote}
-            onChange={(e) => onChangeDomainNote(e.target.value)}
-            aria-label="Domain evaluation note"
-          />
-        </label>
+          >
+            Weight % total: {total.toFixed(total % 1 === 0 ? 0 : 2)}%
+            {totalOk ? "" : " (must be 100%)"}
+          </p>
+        </div>
+
+        <div className="flex w-full items-center justify-end gap-space-2">
+          <Button
+            variant="IconOnly"
+            size="md"
+            aria-label="Reset to default"
+            title="Reset to default"
+            onClick={reset}
+          >
+            <RotateCcw className="size-5" aria-hidden />
+          </Button>
+          <Button
+            variant="IconOnly"
+            size="md"
+            aria-label="Add CO"
+            title="Add CO"
+            onClick={addGroup}
+          >
+            <Plus className="size-5" aria-hidden />
+          </Button>
+        </div>
       </div>
     </Card>
   );

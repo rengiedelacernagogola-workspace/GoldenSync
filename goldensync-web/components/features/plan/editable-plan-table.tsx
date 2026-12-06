@@ -22,11 +22,11 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/core/button";
-import { WeekTableHeader } from "@/components/core/week-row";
 import { Table } from "@/components/core/table";
 import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
 import { FieldTooltip } from "@/components/ui/tooltip";
+import { postActivity } from "@/lib/api/activity";
 import { replacePlan } from "@/lib/api/subjects";
 import {
   computeEffectiveWeekStatus,
@@ -37,6 +37,7 @@ import {
   type TrackerWeekStatus,
   type WeekTrackerStore,
 } from "@/lib/domain/weekly-topic-tracker";
+import { limits } from "@/lib/config/limits";
 import { replacePlanSchema } from "@/lib/validation/plan";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
@@ -52,18 +53,34 @@ type TrackerDisplayStatus = PlanDraftStatus | "Skip";
 
 export type PlanDraftRow = {
   key: string;
-  weekNumber: number;
+  /** Empty string while the user clears the field; otherwise 0–MAX_PLAN_WEEKS. */
+  weekNumber: number | "";
   topic: string;
   outcome: string;
   activities: string;
   status: PlanDraftStatus;
 };
 
-// WHAT: Only user-choosable statuses in the dropdown. "In progress" and "Done" are auto-labeled by the system from subtopic progress; "Skip" is removed. RISK: Low.
+// WHAT: User-choosable statuses. Done / In progress stay auto from subtopics; Skip + No class override them. RISK: Low.
 const TRACKER_STATUSES: TrackerDisplayStatus[] = [
   "Not started",
+  "Skip",
   "No class",
 ];
+
+const WEEK_ORDER_MSG =
+  "Week numbers must stay in order from top to bottom (each week ≥ the one above).";
+
+/** WHAT: Non-decreasing week numbers by row order; blank weeks skipped for live typing. */
+function weekOrderError(rows: PlanDraftRow[]): string | null {
+  let prev: number | null = null;
+  for (const r of rows) {
+    if (r.weekNumber === "") continue;
+    if (prev != null && r.weekNumber < prev) return WEEK_ORDER_MSG;
+    prev = r.weekNumber;
+  }
+  return null;
+}
 
 function toTrackerStatus(s: TrackerDisplayStatus): TrackerWeekStatus {
   if (s === "Done") return "DONE";
@@ -81,16 +98,38 @@ function fromTrackerStatus(s: TrackerWeekStatus): TrackerDisplayStatus {
   return "Not started";
 }
 
-// WHAT: Shared desktop column template for the plan header and rows. Last column is fixed 17.25rem so Subtopics, Status/Locked, Undo, and Trash align vertically across every row. RISK: Low.
+// WHAT: Desktop columns — Week · Topic · Outcome · Activities · actions (Subs/Status/…). RISK: Low.
 const PLAN_GRID_CLASS =
-  "min-w-[840px] grid-cols-[minmax(3rem,0.7fr)_minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_17.25rem]";
+  "w-full min-w-[900px] grid-cols-[minmax(3.5rem,0.55fr)_minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(16rem,1.35fr)]";
+const ACTIONS_GRID_CLASS =
+  "grid w-full grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-1.5";
+const planHeadLabel =
+  "text-ui-sm font-bold uppercase tracking-wide text-[#dc2626]";
+const planWeekHeadLabel =
+  "text-sm font-bold uppercase tracking-wide text-[#dc2626]";
 
-const cellInput =
-  "w-full min-w-0 min-h-11 rounded-sm border border-transparent bg-transparent px-2 py-2 text-base font-medium leading-snug text-text-primary outline-none transition-[border-color,background-color] placeholder:text-text-muted hover:border-border-subtle focus:border-border-focus focus:bg-bg-subtle md:min-h-0 md:px-1 md:py-0.5 md:text-ui";
+/* WHAT: Compact Subs-style capsule — soft border, tinted fill, tight padding. RISK: Low */
+const infoPill =
+  "rounded-full border border-white/15 bg-white/8 transition-[border-color,background-color] hover:border-white/30 hover:bg-white/12";
+
+const cellInput = cn(
+  "w-full min-w-0 min-h-7 border-0 bg-transparent px-2.5 py-1 text-sm font-medium leading-tight text-text-primary outline-none placeholder:text-text-muted md:min-h-0 md:px-2 md:py-1 md:text-ui",
+  infoPill,
+);
 
 // WHAT: Red outline highlight applied to empty plan inputs when the user tries to save. RISK: Low.
 const emptyCellInput =
   "border-[#f87171] bg-[#f87171]/10 ring-1 ring-[#f87171]/60 focus:border-[#f87171]";
+
+/** Phone: red label + field packed into one compact capsule. */
+const phoneInfoPill = cn(
+  "flex h-7 w-full min-w-0 items-center gap-1.5 px-2.5",
+  infoPill,
+);
+const phoneInfoLabel =
+  "shrink-0 text-[9px] font-bold uppercase tracking-wide text-[#dc2626]";
+const phoneInfoInput =
+  "min-w-0 flex-1 border-0 bg-transparent py-0 text-sm font-medium leading-tight text-text-primary outline-none placeholder:text-text-muted";
 
 type EditablePlanTableProps = {
   subjectId: string;
@@ -100,7 +139,8 @@ type EditablePlanTableProps = {
   onSaved?: () => void;
 };
 
-const MAX_PLAN_ENTRIES = 90;
+const MAX_PLAN_ENTRIES = limits.MAX_PLAN_ENTRIES;
+const WEEK_RANGE_MSG = `Week must be between ${limits.MIN_PLAN_WEEK} and ${limits.MAX_PLAN_WEEKS}.`;
 // KEEP: Cap enforced on Add Week and the Add Templates button.
 
 function nextKey() {
@@ -121,7 +161,7 @@ function statusPillClass(status: TrackerDisplayStatus) {
   if (status === "No class") {
     return "border-orange-400/50 bg-orange-500/15 text-orange-300";
   }
-  return "border-border-default bg-surface-glass-md text-text-secondary";
+  return "border-white/15 bg-white/8 text-white/85";
 }
 
 function StatusIndicator({ status }: { status: TrackerDisplayStatus }) {
@@ -155,12 +195,16 @@ function StatusIndicator({ status }: { status: TrackerDisplayStatus }) {
   );
 }
 
-// WHAT: Dropdown for row status — portals menu to document.body for z-index.
-// HOW: Closes on outside click, Escape, scroll, or resize.
+function statusTriggerLabel(s: TrackerDisplayStatus) {
+  if (s === "Not started") return "Not start";
+  if (s === "In progress") return "Progress";
+  return s;
+}
+
+// WHAT: Status dropdown — one capsule trigger; menu lists Not started / Skip / No class. RISK: Low.
 function StatusPicker({
   value,
   weekNumber,
-  hasSubtopics,
   onChange,
   disabled,
 }: {
@@ -185,10 +229,10 @@ function StatusPicker({
     const el = triggerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const menuWidth = 152;
+    const menuWidth = 148;
     const pad = 8;
     const left = Math.min(
-      Math.max(pad, rect.right - menuWidth),
+      Math.max(pad, rect.left),
       window.innerWidth - menuWidth - pad,
     );
     const top = Math.min(rect.bottom + 4, window.innerHeight - pad);
@@ -227,36 +271,51 @@ function StatusPicker({
           <ul
             ref={menuRef}
             role="listbox"
-            className="gs-glass gs-glass-overlay fixed z-[80] flex min-w-[9.5rem] flex-col gap-1.5 overflow-hidden rounded-[20px] p-space-2 shadow-[0_18px_48px_rgba(0,0,0,0.55)] ring-1 ring-white/15"
+            aria-label={`Week ${weekNumber} status choices`}
+            className="gs-glass gs-glass-overlay fixed z-[200] flex w-[9.25rem] flex-col gap-0.5 rounded-[16px] p-1.5 ring-1 ring-white/15 bg-[color-mix(in_srgb,var(--bg-overlay)_78%,transparent)] ![backdrop-filter:blur(18px)_saturate(140%)] ![-webkit-backdrop-filter:blur(18px)_saturate(140%)] !shadow-none"
             style={{ top: menuPos.top, left: menuPos.left }}
           >
-            {TRACKER_STATUSES.map((s) => (
-              <li key={s} role="option" aria-selected={s === value}>
-                <button
-                  type="button"
-                  className={cn(
-                    "gs-float-btn flex w-full items-center gap-1.5 rounded-[12px] bg-white/[0.06] px-3 py-2 text-left text-ui font-medium leading-none",
-                    s === value
-                      ? "!border-brand-gold/55 bg-accent-glass-bg text-text-primary"
-                      : "text-text-secondary hover:bg-surface-glass hover:text-text-primary",
-                  )}
-                  onClick={() => {
-                    onChange(s);
-                    setOpen(false);
-                  }}
-                >
-                  <StatusIndicator status={s} />
-                  <span className="leading-none">{s}</span>
-                </button>
-              </li>
-            ))}
+            {TRACKER_STATUSES.map((s) => {
+              const selected = s === value;
+              return (
+                <li key={s} role="presentation">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    className={cn(
+                      "flex w-full items-center gap-1.5 rounded-full border px-2 py-1.5 text-left text-[11px] font-medium leading-none",
+                      statusPillClass(s),
+                      selected ? "opacity-100" : "opacity-80",
+                    )}
+                    onClick={() => {
+                      onChange(s);
+                      setOpen(false);
+                    }}
+                  >
+                    <StatusIndicator status={s} />
+                    <span className="min-w-0 flex-1 truncate">{s}</span>
+                    {selected ? (
+                      <Check
+                        aria-hidden
+                        className="size-3.5 shrink-0 text-status-success"
+                        strokeWidth={3}
+                      />
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
           </ul>,
           document.body,
         )
       : null;
 
   return (
-    <div ref={rootRef} className="relative shrink-0 md:w-full">
+    <div
+      ref={rootRef}
+      className="relative min-w-0 flex-1 md:w-full md:flex-none"
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -265,17 +324,27 @@ function StatusPicker({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          "inline-flex min-h-11 items-center gap-1 rounded-full border px-space-2 md:h-6 md:min-h-0 md:w-full md:justify-center md:px-2",
-          "text-ui font-medium leading-none antialiased",
+          "inline-flex h-6 w-full min-h-6 items-center justify-center gap-0.5 rounded-full border px-1.5 text-[10px] font-medium leading-none antialiased md:h-6 md:text-xs",
           "outline-none focus-visible:ring-1 focus-visible:ring-border-focus",
           statusPillClass(value),
+          disabled && "cursor-not-allowed opacity-50",
         )}
         onClick={() => setOpen((o) => !o)}
       >
         <StatusIndicator status={value} />
-        <span className="leading-none">
-          {value === "No class" ? "No class" : value}
+        <span className="min-w-0 truncate leading-none md:hidden">
+          {statusTriggerLabel(value)}
         </span>
+        <span className="hidden min-w-0 truncate leading-none md:inline">
+          {value}
+        </span>
+        <ChevronDown
+          className={cn(
+            "size-3 shrink-0 opacity-70 transition-transform duration-150",
+            open && "rotate-180",
+          )}
+          aria-hidden
+        />
       </button>
       {menu}
     </div>
@@ -313,6 +382,41 @@ export function EditablePlanTable({
     setOkMsg(null);
   }
 
+  /** WHAT: Allow clearing; reject out-of-range or out-of-order week numbers. */
+  function setWeekNumber(key: string, raw: string) {
+    if (raw.trim() === "") {
+      updateRow(key, { weekNumber: "" });
+      return;
+    }
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return;
+    const week = Math.trunc(n);
+    if (week < limits.MIN_PLAN_WEEK || week > limits.MAX_PLAN_WEEKS) {
+      setError(WEEK_RANGE_MSG);
+      toast.add({
+        title: "Invalid week number",
+        description: WEEK_RANGE_MSG,
+        type: "error",
+      });
+      return;
+    }
+    const nextRows = rows.map((r) =>
+      r.key === key ? { ...r, weekNumber: week } : r,
+    );
+    const orderErr = weekOrderError(nextRows);
+    if (orderErr) {
+      setError(orderErr);
+      toast.add({
+        title: "Week order invalid",
+        description: orderErr,
+        type: "error",
+      });
+      return;
+    }
+    updateRow(key, { weekNumber: week });
+    setError(null);
+  }
+
   function addTemplate() {
     setRows((prev) => {
       if (prev.length >= MAX_PLAN_ENTRIES) return prev;
@@ -321,7 +425,8 @@ export function EditablePlanTable({
         ...prev,
         {
           key: nextKey(),
-          weekNumber: last?.weekNumber ?? 1,
+          weekNumber:
+            typeof last?.weekNumber === "number" ? last.weekNumber : 1,
           topic: "",
           outcome: "",
           activities: "",
@@ -531,9 +636,31 @@ export function EditablePlanTable({
       return;
     }
 
+    const emptyWeek = rows.some((r) => r.weekNumber === "");
+    if (emptyWeek) {
+      setError(WEEK_RANGE_MSG);
+      toast.add({
+        title: "Invalid week number",
+        description: WEEK_RANGE_MSG,
+        type: "error",
+      });
+      return;
+    }
+
+    const orderErr = weekOrderError(rows);
+    if (orderErr) {
+      setError(orderErr);
+      toast.add({
+        title: "Week order invalid",
+        description: orderErr,
+        type: "error",
+      });
+      return;
+    }
+
     // HOW: Same replacePlanSchema the server uses; the first message is shown in the status line.
     const weeks = rows.map((r, index) => ({
-      weekNumber: r.weekNumber,
+      weekNumber: r.weekNumber as number,
       position: index,
       topic: r.topic.trim() || null,
       outcome: r.outcome.trim() || null,
@@ -542,7 +669,13 @@ export function EditablePlanTable({
     }));
     const check = replacePlanSchema.safeParse({ weeks });
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "Check the plan.");
+      const msg = check.error.issues[0]?.message ?? "Check the plan.";
+      setError(msg);
+      toast.add({
+        title: "Invalid week number",
+        description: msg,
+        type: "error",
+      });
       return;
     }
     setSaving(true);
@@ -567,6 +700,17 @@ export function EditablePlanTable({
         description: `${next.length} week row${next.length === 1 ? "" : "s"} updated.`,
         type: "success",
       });
+      const doneCount = next.filter((r) => r.status === "Done").length;
+      void postActivity({
+        kind: "system",
+        title: "Learning plan updated",
+        detail:
+          doneCount > 0
+            ? `${next.length} week${next.length === 1 ? "" : "s"} saved · ${doneCount} done`
+            : `${next.length} week${next.length === 1 ? "" : "s"} saved`,
+        entity: "Subject",
+        entityId: subjectId,
+      }).catch(() => {});
       onSaved?.();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not save plan.";
@@ -589,55 +733,23 @@ export function EditablePlanTable({
     <span className="text-ui text-status-error">{error}</span>
   ) : okMsg ? (
     <span className="text-ui text-status-success">{okMsg}</span>
-  ) : dirty ? (
-    <span className="text-ui text-text-muted">Unsaved changes</span>
   ) : null;
 
   return (
     <div className="flex w-full flex-col gap-space-3">
-      {/* WHAT: Single progress card (merged with the old page-level card) showing completed weeks (Done, Skip, No class), a bar, the helper note, and the Add Week / Save plan actions. RISK: Low. */}
+      {/* WHAT: Progress card — title, count, bar, helper only. RISK: Low. */}
       <div className="gs-glass flex w-full flex-col gap-space-3 rounded-[24px] p-space-4 sm:p-space-6">
-        <div className="flex flex-wrap items-center justify-between gap-space-2">
-          {/* WHAT: Header and gold progress count share one line, centered on the same axis. RISK: Low. */}
-          <div className="flex min-w-0 flex-wrap items-center gap-x-space-2 gap-y-space-1">
-            <span className="text-sm font-semibold text-white">
-              Weekly Syllabus Progress
-            </span>
-            {/* WHAT: Bold arrow between the header and the progress count. RISK: Low. */}
-            <span aria-hidden className="text-sm font-bold text-white">
-              -&gt;
-            </span>
-            <span className="text-sm font-semibold text-brand-gold">
-              {completedWeeksCount} of {rows.length} week
-              {rows.length === 1 ? "" : "s"} completed ({progressPercent}%)
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-space-2">
-            {statusMsg}
-            {!readOnly ? (
-              <>
-                <Button
-                  type="button"
-                  variant="Secondary"
-                  size="sm"
-                  onClick={addTemplate}
-                  disabled={saving || rows.length >= MAX_PLAN_ENTRIES}
-                >
-                  <Plus className="size-3.5" aria-hidden />
-                  Add Week
-                </Button>
-                <Button
-                  type="button"
-                  variant="Primary"
-                  size="sm"
-                  onClick={() => void save()}
-                  disabled={saving || !dirty}
-                >
-                  {saving ? "Saving…" : "Save plan"}
-                </Button>
-              </>
-            ) : null}
-          </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-space-2 gap-y-space-1">
+          <span className="text-[10px] font-bold uppercase tracking-wide text-[#dc2626]">
+            Weekly Syllabus Progress
+          </span>
+          <span aria-hidden className="text-sm font-bold text-white">
+            -&gt;
+          </span>
+          <span className="text-sm font-semibold text-brand-gold">
+            {completedWeeksCount} Week Done
+          </span>
+          {statusMsg}
         </div>
         <div
           role="progressbar"
@@ -661,11 +773,66 @@ export function EditablePlanTable({
       <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
         <Table
           header={
-            // WHAT: Same column template as the rows below so headers line up; last column sizes to its content so the actions never spill into Activities. RISK: Low.
-            <WeekTableHeader
-              showDone={false}
-              className={PLAN_GRID_CLASS}
-            />
+            // WHAT: Capsule only on Weekly Topics Plan title; buttons centered below. RISK: Low.
+            <div className="flex w-full flex-col items-center gap-2">
+              <span
+                className={cn(
+                  "inline-flex px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-[#dc2626]",
+                  infoPill,
+                )}
+              >
+                Weekly Topics Plan
+              </span>
+              {!readOnly ? (
+                <div className="flex shrink-0 flex-nowrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    variant="Secondary"
+                    size="sm"
+                    onClick={addTemplate}
+                    disabled={saving || rows.length >= MAX_PLAN_ENTRIES}
+                    className="h-7 min-h-7 rounded-full px-2.5 text-[11px]"
+                  >
+                    <Plus className="size-3" aria-hidden />
+                    Add Week
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="Primary"
+                    size="sm"
+                    onClick={() => void save()}
+                    disabled={saving || !dirty}
+                    className="h-7 min-h-7 rounded-full px-2.5 text-[11px]"
+                  >
+                    {saving ? "Saving…" : "Save plan"}
+                  </Button>
+                </div>
+              ) : null}
+              <div
+                role="row"
+                className={cn(
+                  "hidden h-8 items-center gap-x-space-3 border-b border-border-default bg-bg-subtle px-space-3 md:grid",
+                  PLAN_GRID_CLASS,
+                )}
+              >
+                <div className="flex min-w-0 items-center">
+                  <span className={planWeekHeadLabel}>Week</span>
+                </div>
+                <div className="flex min-w-0 items-center">
+                  <span className={planHeadLabel}>Topic</span>
+                </div>
+                <div className="flex min-w-0 items-center">
+                  <span className={planHeadLabel}>Outcome</span>
+                </div>
+                <div className="flex min-w-0 items-center">
+                  <span className={planHeadLabel}>Activities</span>
+                </div>
+                <div className={ACTIONS_GRID_CLASS}>
+                  <span className={cn(planHeadLabel, "text-center")}>Subs</span>
+                  <span className={cn(planHeadLabel, "pl-1")}>Status</span>
+                </div>
+              </div>
+            </div>
           }
           className="min-w-0 md:min-w-[640px]"
         >
@@ -690,87 +857,105 @@ export function EditablePlanTable({
               const subDoneCount = subtopics.filter((s) => s.done).length;
               const isExpanded = activeSubtopicsKey === row.key && isUnlocked;
 
+              function subtopicsButton(className?: string) {
+                return (
+                  <button
+                    type="button"
+                    disabled={isLocked}
+                    aria-expanded={isExpanded}
+                    aria-label={`Open subtopics for week ${row.weekNumber}`}
+                    onClick={() =>
+                      setActiveSubtopicsKey((prev) =>
+                        prev === row.key ? null : row.key,
+                      )
+                    }
+                    className={cn(
+                      "inline-flex items-center justify-center gap-1 text-xs font-medium text-white/85",
+                      infoPill,
+                      isLocked
+                        ? "cursor-not-allowed opacity-50"
+                        : null,
+                      className,
+                    )}
+                  >
+                    <span className="min-w-0 truncate text-center">
+                      {subtopics.length > 0
+                        ? `${subDoneCount}/${subtopics.length}`
+                        : "Subs"}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "size-3 shrink-0 transition-transform duration-150",
+                        isExpanded && "rotate-180",
+                      )}
+                      aria-hidden
+                    />
+                  </button>
+                );
+              }
+
+              function statusOrLocked() {
+                return isLocked ? (
+                  <span
+                    title="Complete or mark the previous week No Class to unlock"
+                    className={cn(
+                      "inline-flex h-7 min-h-7 flex-1 items-center justify-center gap-0.5 px-2 text-[10px] font-medium text-white/60 md:h-6 md:min-h-0 md:w-full md:flex-none md:text-xs",
+                      infoPill,
+                    )}
+                  >
+                    <Lock className="size-3 shrink-0" aria-hidden />
+                    Locked
+                  </span>
+                ) : (
+                  <StatusPicker
+                    value={displayStatus}
+                    weekNumber={
+                      typeof row.weekNumber === "number" ? row.weekNumber : 0
+                    }
+                    hasSubtopics={subtopics.length > 0}
+                    disabled={readOnly || saving || isLocked}
+                    onChange={(nextStatus) =>
+                      handleStatusChange(row, nextStatus)
+                    }
+                  />
+                );
+              }
+
               function rowActions() {
                 return (
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 md:grid md:w-full md:grid-cols-[5.75rem_7.25rem_1.5rem_1.5rem] md:items-center md:gap-1.5">
-                    {/* WHAT: Opens the floating glass Subtopics panel for this week so the table never stretches. RISK: Low. */}
-                    <button
-                      type="button"
-                      disabled={isLocked}
-                      aria-expanded={isExpanded}
-                      aria-label={`Open subtopics for week ${row.weekNumber}`}
-                      onClick={() =>
-                        setActiveSubtopicsKey((prev) =>
-                          prev === row.key ? null : row.key,
-                        )
-                      }
-                      className={cn(
-                        "inline-flex min-h-11 shrink-0 items-center justify-between gap-1 rounded-full border border-white/15 bg-white/8 px-3 text-xs font-medium text-white/85 transition-colors md:h-6 md:min-h-0 md:w-full md:px-2",
-                        isLocked
-                          ? "cursor-not-allowed opacity-50"
-                          : "hover:border-white/30 hover:bg-white/15",
-                      )}
-                    >
-                      <span className="truncate">
-                        {subtopics.length > 0
-                          ? `${subDoneCount}/${subtopics.length}`
-                          : "Subtopics"}
-                      </span>
-                      <ChevronDown
-                        className={cn(
-                          "size-3 shrink-0 transition-transform duration-150",
-                          isExpanded && "rotate-180",
-                        )}
-                        aria-hidden
-                      />
-                    </button>
-
-                    {isLocked ? (
-                      <span
-                        title="Complete or mark the previous week No Class to unlock"
-                        className="inline-flex h-6 items-center justify-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 text-xs font-medium text-white/60 md:w-full"
-                      >
-                        <Lock className="size-3 shrink-0" aria-hidden />
-                        Locked
-                      </span>
-                    ) : (
-                      <StatusPicker
-                        value={displayStatus}
-                        weekNumber={row.weekNumber}
-                        hasSubtopics={subtopics.length > 0}
-                        disabled={readOnly || saving || isLocked}
-                        onChange={(nextStatus) =>
-                          handleStatusChange(row, nextStatus)
-                        }
-                      />
+                  <div className={cn("hidden md:grid", ACTIONS_GRID_CLASS)}>
+                    {subtopicsButton(
+                      "h-6 min-h-0 w-full px-2",
                     )}
-
-                    {/* WHAT: Undo button appears when a week is marked Skip or No Class; empty slot keeps Trash aligned on desktop. RISK: Low. */}
-                    {!readOnly && !isLocked && (isSkipped || isNoClass) ? (
-                      <button
-                        type="button"
-                        aria-label={`Undo ${displayStatus} for week ${row.weekNumber}`}
-                        title="Undo Skip / No Class"
-                        onClick={() => handleUndoSkipOrNoClass(row)}
-                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-white/75 transition-colors hover:bg-white/10 hover:text-white md:size-6 md:rounded-sm"
-                      >
-                        <RotateCcw className="size-4 md:size-3.5" aria-hidden />
-                      </button>
-                    ) : (
-                      <span className="hidden md:block" aria-hidden />
-                    )}
-
-                    {!readOnly ? (
-                      <button
-                        type="button"
-                        aria-label={`Remove week ${row.weekNumber}`}
-                        className="pointer-events-auto inline-flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-bg-subtle hover:text-status-error disabled:opacity-40 md:size-6 md:rounded-sm"
-                        onClick={() => setPendingDeleteKey(row.key)}
-                        disabled={saving}
-                      >
-                        <Trash2 className="size-4 md:size-3.5 text-status-error" aria-hidden />
-                      </button>
-                    ) : null}
+                    {/* WHAT: Trash sits beside the status capsule (In progress / Done / …). RISK: Low */}
+                    <div className="flex min-w-0 items-center gap-1">
+                      {statusOrLocked()}
+                      {!readOnly && !isLocked && (isSkipped || isNoClass) ? (
+                        <button
+                          type="button"
+                          aria-label={`Undo ${displayStatus} for week ${row.weekNumber}`}
+                          title="Undo Skip / No Class"
+                          onClick={() => handleUndoSkipOrNoClass(row)}
+                          className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                        >
+                          <RotateCcw className="size-3.5" aria-hidden />
+                        </button>
+                      ) : null}
+                      {!readOnly ? (
+                        <button
+                          type="button"
+                          aria-label={`Remove week ${row.weekNumber}`}
+                          className="pointer-events-auto inline-flex size-6 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-bg-subtle hover:text-status-error disabled:opacity-40"
+                          onClick={() => setPendingDeleteKey(row.key)}
+                          disabled={saving}
+                        >
+                          <Trash2
+                            className="size-3.5 text-status-error"
+                            aria-hidden
+                          />
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                 );
               }
@@ -784,41 +969,81 @@ export function EditablePlanTable({
                     isLocked && "pointer-events-none opacity-50",
                   )}
                 >
-                  {/* SCREEN: Phone stack — duplicate field blocks vs desktop grid below. */}
-                  <div className="flex w-full flex-col gap-space-2 px-space-3 py-space-3 md:hidden">
-                    <div className="flex w-full items-center justify-between gap-space-2">
-                      <label className="flex min-w-0 items-center gap-space-1">
-                        <span className="shrink-0 text-overline text-text-muted">
+                  {/* SCREEN: Phone — one compact row: Week · Subs · Done · trash. RISK: Low */}
+                  <div className="flex w-full flex-col gap-1 px-space-3 py-space-2 md:hidden">
+                    <div className="flex w-full min-w-0 items-center gap-1">
+                      <label
+                        className={cn(
+                          "inline-flex h-7 shrink-0 items-center gap-0.5 px-2",
+                          infoPill,
+                          attemptedSave &&
+                            row.weekNumber === "" &&
+                            emptyCellInput,
+                        )}
+                      >
+                        <span className="text-[9px] font-bold uppercase tracking-wide text-[#dc2626]">
                           Week
                         </span>
-                        <FieldTooltip tip="Week number (1–30)" className="w-14">
+                        <FieldTooltip
+                          tip={`Week number (${limits.MIN_PLAN_WEEK}–${limits.MAX_PLAN_WEEKS})`}
+                          className="w-7"
+                        >
                           <input
                             type="number"
-                            min={1}
-                            max={30}
+                            min={limits.MIN_PLAN_WEEK}
+                            max={limits.MAX_PLAN_WEEKS}
                             aria-label="Week number"
                             readOnly={readOnly}
                             disabled={readOnly}
-                            className={cn(
-                              cellInput,
-                              "w-14 font-mono tabular-nums text-text-secondary",
-                            )}
                             value={row.weekNumber}
                             onChange={(e) =>
-                              updateRow(row.key, {
-                                weekNumber: Number(e.target.value) || 1,
-                              })
+                              setWeekNumber(row.key, e.target.value)
                             }
+                            className="h-6 w-7 min-h-0 border-0 bg-transparent px-0 text-center font-mono text-xs font-bold tabular-nums text-[#dc2626] outline-none"
                           />
                         </FieldTooltip>
                       </label>
-                      {rowActions()}
+                      {subtopicsButton(
+                        "h-7 min-h-7 min-w-0 flex-1 px-2 text-[10px]",
+                      )}
+                      {statusOrLocked()}
+                      {!readOnly && !isLocked && (isSkipped || isNoClass) ? (
+                        <button
+                          type="button"
+                          aria-label={`Undo ${displayStatus} for week ${row.weekNumber}`}
+                          title="Undo Skip / No Class"
+                          onClick={() => handleUndoSkipOrNoClass(row)}
+                          className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white"
+                        >
+                          <RotateCcw className="size-3" aria-hidden />
+                        </button>
+                      ) : null}
+                      {!readOnly ? (
+                        <button
+                          type="button"
+                          aria-label={`Remove week ${row.weekNumber}`}
+                          className="pointer-events-auto inline-flex size-7 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-bg-subtle hover:text-status-error disabled:opacity-40"
+                          onClick={() => setPendingDeleteKey(row.key)}
+                          disabled={saving}
+                        >
+                          <Trash2
+                            className="size-3 text-status-error"
+                            aria-hidden
+                          />
+                        </button>
+                      ) : null}
                     </div>
-                    <label className="flex w-full min-w-0 flex-col gap-0.5">
-                      <span className="text-overline text-text-muted">
-                        Topic
-                      </span>
-                      <FieldTooltip tip={`Week ${row.weekNumber} topic`}>
+                    <label
+                      className={cn(
+                        phoneInfoPill,
+                        topicEmpty && emptyCellInput,
+                      )}
+                    >
+                      <span className={phoneInfoLabel}>Topic</span>
+                      <FieldTooltip
+                        tip={`Week ${row.weekNumber} topic`}
+                        className="min-w-0 flex-1"
+                      >
                         <input
                           type="text"
                           aria-label={`Week ${row.weekNumber} topic`}
@@ -826,10 +1051,9 @@ export function EditablePlanTable({
                           disabled={readOnly || isNoClass || isLocked}
                           aria-invalid={topicEmpty || undefined}
                           className={cn(
-                            cellInput,
+                            phoneInfoInput,
                             "font-semibold",
                             isNoClass && "text-text-muted",
-                            topicEmpty && emptyCellInput,
                           )}
                           value={isNoClass ? "No class" : row.topic}
                           onChange={(e) =>
@@ -838,11 +1062,17 @@ export function EditablePlanTable({
                         />
                       </FieldTooltip>
                     </label>
-                    <label className="flex w-full min-w-0 flex-col gap-0.5">
-                      <span className="text-overline text-text-muted">
-                        Outcome
-                      </span>
-                      <FieldTooltip tip={`Week ${row.weekNumber} learning outcome`}>
+                    <label
+                      className={cn(
+                        phoneInfoPill,
+                        outcomeEmpty && emptyCellInput,
+                      )}
+                    >
+                      <span className={phoneInfoLabel}>Outcome</span>
+                      <FieldTooltip
+                        tip={`Week ${row.weekNumber} learning outcome`}
+                        className="min-w-0 flex-1"
+                      >
                         <input
                           type="text"
                           aria-label={`Week ${row.weekNumber} outcome`}
@@ -850,9 +1080,8 @@ export function EditablePlanTable({
                           disabled={readOnly || isNoClass || isLocked}
                           aria-invalid={outcomeEmpty || undefined}
                           className={cn(
-                            cellInput,
+                            phoneInfoInput,
                             "font-mono tabular-nums text-text-secondary",
-                            outcomeEmpty && emptyCellInput,
                           )}
                           value={isNoClass ? "" : row.outcome}
                           onChange={(e) =>
@@ -861,11 +1090,17 @@ export function EditablePlanTable({
                         />
                       </FieldTooltip>
                     </label>
-                    <label className="flex w-full min-w-0 flex-col gap-0.5">
-                      <span className="text-overline text-text-muted">
-                        Activities
-                      </span>
-                      <FieldTooltip tip={`Week ${row.weekNumber} activities`}>
+                    <label
+                      className={cn(
+                        phoneInfoPill,
+                        activitiesEmpty && emptyCellInput,
+                      )}
+                    >
+                      <span className={phoneInfoLabel}>Activities</span>
+                      <FieldTooltip
+                        tip={`Week ${row.weekNumber} activities`}
+                        className="min-w-0 flex-1"
+                      >
                         <input
                           type="text"
                           aria-label={`Week ${row.weekNumber} activities`}
@@ -873,9 +1108,8 @@ export function EditablePlanTable({
                           disabled={readOnly || isNoClass || isLocked}
                           aria-invalid={activitiesEmpty || undefined}
                           className={cn(
-                            cellInput,
+                            phoneInfoInput,
                             "text-text-secondary",
-                            activitiesEmpty && emptyCellInput,
                           )}
                           value={isNoClass ? "" : row.activities}
                           onChange={(e) =>
@@ -889,25 +1123,28 @@ export function EditablePlanTable({
                   {/* Desktop grid */}
                   <div className={cn("hidden items-center gap-x-space-3 px-space-3 py-space-1 md:grid", PLAN_GRID_CLASS)}>
                     <div className="min-w-0">
-                      <FieldTooltip tip="Week number (1–30)">
+                      <FieldTooltip
+                        tip={`Week number (${limits.MIN_PLAN_WEEK}–${limits.MAX_PLAN_WEEKS})`}
+                      >
                         <input
                           type="number"
-                          min={1}
-                          max={30}
+                          min={limits.MIN_PLAN_WEEK}
+                          max={limits.MAX_PLAN_WEEKS}
                           aria-label="Week number"
                           placeholder={FIELD_PLACEHOLDERS.weekNumber}
                           readOnly={readOnly}
                           disabled={readOnly}
-                          className={cn(
-                            cellInput,
-                            "font-mono tabular-nums text-text-secondary",
-                          )}
                           value={row.weekNumber}
                           onChange={(e) =>
-                            updateRow(row.key, {
-                              weekNumber: Number(e.target.value) || 1,
-                            })
+                            setWeekNumber(row.key, e.target.value)
                           }
+                          className={cn(
+                            cellInput,
+                            "font-mono text-sm font-bold tabular-nums text-[#dc2626] sm:text-base",
+                            attemptedSave &&
+                              row.weekNumber === "" &&
+                              emptyCellInput,
+                          )}
                         />
                       </FieldTooltip>
                     </div>
@@ -972,7 +1209,7 @@ export function EditablePlanTable({
                         />
                       </FieldTooltip>
                     </div>
-                    <div className="flex min-w-0 items-center justify-end gap-1">
+                    <div className="flex min-w-0 items-center">
                       {rowActions()}
                     </div>
                   </div>
@@ -1011,7 +1248,7 @@ export function EditablePlanTable({
             >
               <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate font-display text-base font-semibold text-white">
+                  <h3 className="truncate font-display text-sm font-bold uppercase tracking-wide text-[#dc2626]">
                     Week {activeRow.weekNumber} Subtopics
                   </h3>
                   <p className="truncate text-xs text-white/65">

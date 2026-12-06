@@ -18,6 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  detectSyllabusForm,
   extractAssessmentsFromText,
   extractClassPolicies,
   extractCourseCode,
@@ -33,6 +34,7 @@ import {
 import {
   extractCsuOneWeekBlocks,
   extractPlanWeeksFromText,
+  extractWeekRangeLines,
 } from "../../lib/domain/syllabus-plan.ts";
 
 const FIXTURE_DIR = join(
@@ -420,4 +422,105 @@ test("F-CID-010 CSC 103: plan uses CO-digit topics not LO bullets", () => {
   assert.ok(weeks.some((w) => /Automata.*Grammars/i.test(w.topic)));
   assert.ok(weeks.some((w) => /Summative Assessment \(Midterm/i.test(w.topic)));
   assert.ok(weeks.some((w) => /Intervention/i.test(w.topic)));
+});
+
+test("template ARTAPP: alpha-only code + Laboratory None + COs", () => {
+  const text = readFileSync(
+    join(FIXTURE_DIR, "artapp-fcid010-syllabus.txt"),
+    "utf8",
+  );
+  assert.equal(detectSyllabusForm(text), "fcid");
+  const fields = extractSyllabusFields(text);
+  assert.equal(fields.courseCode, "ARTAPP");
+  assert.match(fields.title ?? "", /ART APPRECIATION/i);
+  assert.equal(fields.units, "3");
+  const cos = fields.outcomes.filter((o) => o.kind === "CO");
+  assert.ok(cos.length >= 5);
+  assert.ok((fields.classPolicies?.length ?? 0) > 40);
+  assert.match(fields.classPolicies ?? "", /Rubrics/i);
+  const weeks = extractPlanWeeksFromText(text);
+  assert.ok(weeks.length >= 10);
+});
+
+test("template ITE111: wrapped title + plan weeks", () => {
+  const text = readFileSync(
+    join(FIXTURE_DIR, "ite111-fcid010-syllabus.txt"),
+    "utf8",
+  );
+  const fields = extractSyllabusFields(text);
+  assert.equal(fields.courseCode, "ITE 111");
+  assert.match(fields.title ?? "", /COMPUTER PROGRAMMING LOGIC AND DESIGN/i);
+  assert.equal(fields.units, "3");
+  assert.ok(fields.outcomes.some((o) => o.kind === "CO"));
+  const weeks = extractPlanWeeksFromText(text);
+  assert.ok(weeks.length >= 10);
+});
+
+test("template ITE14 PDF dump matches Part I extract", () => {
+  const text = readFileSync(
+    join(FIXTURE_DIR, "ite14-template-fcid009-syllabus.txt"),
+    "utf8",
+  );
+  const fields = extractSyllabusFields(text);
+  assert.equal(fields.courseCode, "ITE 14");
+  assert.match(fields.title ?? "", /Data Structures/i);
+  assert.equal(fields.units, "3");
+  assert.ok(extractPlanWeeksFromText(text).length >= 10);
+});
+
+test("template LWR: CILO→CO PILO→PO + lesson weeks + policies", () => {
+  const text = readFileSync(
+    join(FIXTURE_DIR, "lwr-legacy-ge-syllabus.txt"),
+    "utf8",
+  );
+  assert.equal(detectSyllabusForm(text), "legacy_ge");
+  const fields = extractSyllabusFields(text);
+  assert.equal(fields.courseCode, "LWR");
+  assert.match(fields.title ?? "", /LIFE AND WORKS OF RIZAL/i);
+  assert.equal(fields.units, "3");
+  assert.match(fields.effectivity ?? "", /February 15, 2023/);
+  assert.doesNotMatch(fields.effectivity ?? "", /Total Contact/i);
+  const pos = fields.outcomes.filter((o) => o.kind === "PO");
+  const cos = fields.outcomes.filter((o) => o.kind === "CO");
+  assert.ok(pos.length >= 10);
+  assert.ok(pos.some((p) => p.code === "POa"));
+  assert.ok(cos.length >= 5);
+  assert.ok(cos.some((c) => c.code === "CO1"));
+  assert.ok((fields.classPolicies?.length ?? 0) > 40);
+  assert.match(fields.classPolicies ?? "", /Blended Learning/i);
+  assert.ok(fields.assessments.some((a) => /Class Standing/i.test(a.label)));
+  assert.ok(fields.assessments.some((a) => /Terms?\s*Exam/i.test(a.label)));
+  const weeks = extractPlanWeeksFromText(text);
+  assert.ok(weeks.length >= 15);
+  assert.match(weeks[0]?.topic ?? "", /Introduction/i);
+  const grade = extractGradingTemplateFromText(text);
+  assert.ok(grade);
+  assert.ok((grade?.coGroups[0]?.tasks.length ?? 0) >= 2);
+});
+
+test("template Math 17: student summary ranges + flat grading", () => {
+  const text = readFileSync(
+    join(FIXTURE_DIR, "math17-student-summary-syllabus.txt"),
+    "utf8",
+  );
+  assert.equal(detectSyllabusForm(text), "student_summary");
+  const fields = extractSyllabusFields(text);
+  assert.equal(fields.courseCode, "Math 17");
+  assert.match(fields.title ?? "", /Calculus 1/i);
+  assert.equal(fields.units, "3");
+  assert.equal(fields.outcomes.filter((o) => o.kind === "CO").length, 3);
+  assert.ok(fields.assessments.some((a) => /Problem Sets/i.test(a.label)));
+  const ranges = extractWeekRangeLines(text);
+  assert.ok(ranges.length >= 15);
+  assert.equal(ranges[0]?.weekNumber, 1);
+  assert.match(ranges[0]?.topic ?? "", /Functions, Limits and Continuity/i);
+  assert.equal(ranges[3]?.weekNumber, 4);
+  assert.equal(ranges[3]?.topic, ranges[0]?.topic);
+  const weeks = extractPlanWeeksFromText(text);
+  assert.equal(weeks.length, ranges.length);
+  const grade = extractGradingTemplateFromText(text);
+  assert.ok(grade);
+  assert.ok(
+    grade?.coGroups[0]?.tasks.some((t) => /Major Exams/i.test(t.task)),
+  );
 });

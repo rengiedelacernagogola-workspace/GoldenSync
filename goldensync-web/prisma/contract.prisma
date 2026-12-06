@@ -55,17 +55,43 @@ model User {
   ageBand               String?
   /// Optional product-updates consent timestamp (null = declined / withdrawn).
   optionalUpdatesAt     DateTime?
+  /// IANA timezone for streak "today" (server-side). DB default Asia/Manila via SQL.
+  timezone              String
+  /// Consecutive qualifying activity days (server SSOT; not localStorage). DB default 0 via SQL.
+  currentStreak         Int
+  longestStreak         Int
+  /// Calendar day of last qualifying activity (UTC noon of user TZ date).
+  lastActiveDate        DateTime?
   createdAt             DateTime           @default(now()) @onCreate(now())
   updatedAt             temporal.UpdatedAt
   semesters             Semester[]
   ingestJobs            IngestJob[]
   drafts                Draft[]
   activities            ActivityEvent[]
+  activityLogs          ActivityLog[]
   idempotency           IdempotencyKey[]
   scheduleClasses       ScheduleClass[]
   attendanceRecords     AttendanceRecord[]
   attendanceEvents      AttendanceEvent[]
   consentRecords        ConsentRecord[]
+}
+
+/// One qualifying streak day per user (unique activityDate). Distinct from ActivityEvent (notifications).
+model ActivityLog {
+  id           String             @id @onCreate(cuid(2))
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Calendar day key (store UTC noon of user's TZ date).
+  activityDate DateTime
+  /// Qualifying action kind, e.g. "score" (wired in a later step).
+  type         String
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+  deletedAt    DateTime?
+
+  @@unique([userId, activityDate])
+  @@index([userId])
+  @@index([deletedAt])
 }
 
 model Semester {
@@ -78,11 +104,15 @@ model Semester {
   startDate    DateTime
   endDate      DateTime
   skippedWeeks Json
+  /// Soft-archive; hidden from active picker; listed in Account → Recently deleted (view-only).
+  archivedAt   DateTime?
   subjects     Subject[]
   createdAt    DateTime           @default(now()) @onCreate(now())
   updatedAt    temporal.UpdatedAt
 
   @@index([userId])
+  @@index([userId, archivedAt])
+  @@index([archivedAt])
 }
 
 model Subject {
@@ -195,16 +225,22 @@ model PlanNote {
 }
 
 model Assessment {
-  id        String  @id @onCreate(cuid(2))
+  id        String             @id @onCreate(cuid(2))
   subjectId String
   label     String
   maxScore  Decimal
   position  Int
-  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+  /// Soft-delete for offline/sync LWW; hard-purge later. Null = active.
+  deletedAt DateTime?
+  subject   Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   score     Score?
   outcomes  AssessmentOutcome[]
 
   @@index([subjectId])
+  @@index([subjectId, deletedAt])
+  @@index([deletedAt])
 }
 
 model AssessmentOutcome {
@@ -223,8 +259,13 @@ model Score {
   score        Decimal?
   max          Decimal
   version      Int
+  createdAt    DateTime           @default(now()) @onCreate(now())
   updatedAt    temporal.UpdatedAt
+  /// Soft-delete for offline/sync LWW; hard-purge later. Null = active.
+  deletedAt    DateTime?
   assessment   Assessment         @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([deletedAt])
 }
 
 model ChecklistItem {
@@ -250,9 +291,13 @@ model ManualChecklistItem {
   dueAt     DateTime?
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
+  /// Soft-delete for offline/sync LWW; hard-purge later. Null = active.
+  deletedAt DateTime?
 
   @@index([subjectId, position])
   @@index([subjectId, dueAt])
+  @@index([subjectId, deletedAt])
+  @@index([deletedAt])
 }
 
 model ActivityEvent {

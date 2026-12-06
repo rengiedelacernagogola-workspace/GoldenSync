@@ -17,11 +17,11 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   SquareCheck,
   StickyNote,
   TableProperties,
   Target,
-  User,
   Users,
   X,
 } from "lucide-react";
@@ -129,7 +129,7 @@ const MODULE_ITEMS: ModuleNavItem[] = [
 ];
 
 const ACCOUNT_ITEMS: ModuleNavItem[] = [
-  { id: "account", label: "Account", icon: <User /> },
+  { id: "account", label: "Settings", icon: <Settings /> },
   { id: "logout", label: "Log out", icon: <LogOut /> },
 ];
 
@@ -178,7 +178,10 @@ export function Sidebar({
   const renderModuleItem = (item: ModuleNavItem) => (
     <SidebarMenuItem
       key={item.id}
-      className={collapsed ? "justify-center" : undefined}
+      className={cn(
+        "w-full min-w-0",
+        collapsed ? "justify-center" : undefined,
+      )}
     >
       <NavItem
         label={item.label}
@@ -202,13 +205,14 @@ export function Sidebar({
       data-variant={variant}
       data-state={collapsed ? "collapsed" : "expanded"}
       className={cn(
-        "gap-space-4 text-ui antialiased",
+        "gap-space-3 text-ui antialiased",
         /* WHAT: Drawer is fluid under --gs-drawer-max; desktop floats as a 24px glass island. RISK: Low */
         isDrawer
           ? "h-full w-full max-w-[min(100%,var(--gs-drawer-max))] items-stretch rounded-none rounded-r-[24px] p-space-4 sm:p-space-6"
           : collapsed
-            ? "h-full w-[72px] items-center px-space-2 py-space-4"
-            : "h-full w-60 items-stretch px-space-4 py-space-4 sm:p-space-5",
+            ? "h-full w-[72px] items-center px-space-2 py-space-3"
+            : /* WHAT: Tight even inset so nav rows fill the content column. RISK: Low */
+              "h-full w-60 items-stretch p-space-3",
         className,
       )}
       {...props}
@@ -232,7 +236,7 @@ export function Sidebar({
           size="md"
           aria-label={toggleLabel}
           className={cn(
-            "gs-float-btn border-sidebar-border bg-sidebar-accent text-sidebar-foreground hover:border-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-foreground",
+            "gs-float-btn gs-sidebar-action border-white/12 bg-white/8 text-sidebar-foreground/90",
             collapsed
               ? "relative"
               : "absolute top-1/2 right-0 -translate-y-1/2",
@@ -253,7 +257,8 @@ export function Sidebar({
       <SidebarContent
         data-slot="gs-sidebar-nav"
         className={cn(
-          isDrawer ? "gap-0" : "justify-between",
+          /* WHAT: Stack nav tightly (no justify-between gap); keep divider above Settings. RISK: Low */
+          isDrawer ? "gap-0" : "gap-1.5",
           collapsed ? "items-center" : "items-stretch",
         )}
       >
@@ -310,7 +315,7 @@ export function Sidebar({
 
             <SidebarGroup className="pb-space-2">
               <SidebarGroupLabel data-slot="gs-sidebar-section-header">
-                Account
+                Settings
               </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu className="gap-0">
@@ -332,19 +337,24 @@ export function Sidebar({
           </>
         ) : (
           <>
-            <SidebarGroup>
+            <SidebarGroup className="min-w-0 w-full">
               <SidebarGroupContent
                 className={cn(
-                  collapsed ? "items-center gap-space-1" : "items-stretch gap-space-1",
+                  "w-full min-w-0",
+                  collapsed ? "items-center gap-1.5" : "items-stretch gap-1.5",
                 )}
               >
                 <SidebarMenu
                   className={cn(
+                    "w-full min-w-0 gap-1.5",
                     collapsed ? "items-center" : "items-stretch",
                   )}
                 >
                   <SidebarMenuItem
-                    className={collapsed ? "justify-center" : undefined}
+                    className={cn(
+                      "w-full min-w-0",
+                      collapsed ? "justify-center" : undefined,
+                    )}
                   >
                     <NavItem
                       label="Home"
@@ -355,7 +365,10 @@ export function Sidebar({
                     />
                   </SidebarMenuItem>
                   <SidebarMenuItem
-                    className={collapsed ? "justify-center" : undefined}
+                    className={cn(
+                      "w-full min-w-0",
+                      collapsed ? "justify-center" : undefined,
+                    )}
                   >
                     <SubjectSwitcher
                       code={subjectCode}
@@ -375,22 +388,28 @@ export function Sidebar({
               </SidebarGroupContent>
             </SidebarGroup>
 
-            <div aria-hidden className="h-px w-full shrink-0" />
+            <div aria-hidden className="mx-0.5 h-px w-auto shrink-0 bg-sidebar-border" />
 
             <SidebarFooter
               data-slot="gs-sidebar-bottom"
               className={cn(
-                "border-t border-sidebar-border pt-space-2",
+                "w-full min-w-0 border-0 p-0 pt-0",
                 collapsed ? "items-center" : "items-stretch",
               )}
             >
               <SidebarMenu
-                className={cn(collapsed ? "items-center" : "items-stretch")}
+                className={cn(
+                  "w-full min-w-0 gap-1.5",
+                  collapsed ? "items-center" : "items-stretch",
+                )}
               >
                 {ACCOUNT_ITEMS.map((item) => (
                   <SidebarMenuItem
                     key={item.id}
-                    className={collapsed ? "justify-center" : undefined}
+                    className={cn(
+                      "w-full min-w-0",
+                      collapsed ? "justify-center" : undefined,
+                    )}
                   >
                     <NavItem
                       label={item.label}

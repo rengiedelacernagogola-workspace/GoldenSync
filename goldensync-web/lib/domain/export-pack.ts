@@ -1,16 +1,14 @@
 // WHAT: Pure helpers to shape export pack rows / meta (no I/O).
 // HOW: Used by export-subject service; unit-tested for empty notes/plan.
 // SCREEN: Export download CSV/JSON.
-// KEEP: Document calculator scores as excluded — never invent server scores.
+// KEEP: Live calculator scores ride inside Subject.grading.calculatorScores (exported with grading).
 // RISK: Low.
 
 /**
  * Export pack shaping — CSV rows + documented includes/excludes.
  */
 
-export const EXPORT_PACK_EXCLUDES = [
-  "Grade Calculator scores (stored only in this browser / device)",
-] as const;
+export const EXPORT_PACK_EXCLUDES = [] as const;
 
 export const EXPORT_PACK_INCLUDES = [
   "subject",
@@ -19,6 +17,7 @@ export const EXPORT_PACK_INCLUDES = [
   "assessments",
   "checklist",
   "gradingTemplate",
+  "calculatorScores",
   "notes",
   "policies",
   "faculty",
@@ -78,8 +77,8 @@ export function buildExportCsvRows(
     {
       section: "meta",
       key: "excludes",
-      value: "calculator_scores",
-      extra: EXPORT_PACK_EXCLUDES[0],
+      value: EXPORT_PACK_EXCLUDES.length ? EXPORT_PACK_EXCLUDES.join("|") : "none",
+      extra: "",
     },
     {
       section: "subject",
@@ -167,7 +166,7 @@ export function buildExportJsonPack(
       includes: [...EXPORT_PACK_INCLUDES],
       excludes: [...EXPORT_PACK_EXCLUDES],
       note:
-        "Grade Calculator scores live only in the browser and are not included. Re-enter scores after import if needed.",
+        "Live Grade Calculator scores are stored on Subject.grading.calculatorScores and are included with the grading JSON.",
     },
     subject: detail,
     notes,

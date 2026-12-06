@@ -1,15 +1,14 @@
 "use client";
 
-// WHAT: Donut chart made of tick marks — shows % progress through the term.
-// SCREEN: SubjectCard on dashboard (center percent + optional label).
-// HOW: value 0–100 maps to filled segment count; gradient across filled ticks.
-// KEEP: Default 18 segments = weeks; parent supplies value only.
-// EDIT: size, segments, and label prop — not card layout in subject-card.tsx.
+// WHAT: Continuous donut progress ring for SubjectCard (center %).
+// SCREEN: Dashboard subject tiles.
+// HOW: SVG track + arc; color by band ≤50 dark red, 51–99 light gold, 100 dark gold.
+// KEEP: Export name SegmentedRingProgress — subject-card already imports it.
+// EDIT: Color thresholds / stroke weight here only.
 // RISK: Low
 
 /**
- * SegmentedRingProgress — circular segmented week progress (dashboard SubjectCard).
- * 18 ticks by default; gold when 100%, red when not passed.
+ * SegmentedRingProgress — continuous circular week progress (dashboard SubjectCard).
  */
 
 import * as React from "react";
@@ -19,7 +18,7 @@ import { cn } from "@/lib/utils";
 export interface SegmentedRingProgressProps {
   /** 0–100 progress. */
   value: number;
-  /** Segment count (default 18 weeks). */
+  /** Kept for callers; unused (continuous ring). */
   segments?: number;
   /** Outer size in px. */
   size?: number;
@@ -33,29 +32,28 @@ function clampPercent(value: number) {
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
-/** Gold when fully passed; red while incomplete. */
-function segmentColor(percent: number) {
-  return percent >= 100 ? "var(--brand-gold)" : "var(--status-error)";
+/** ≤50 dark red · 51–99 light gold · 100 dark gold */
+function progressStroke(percent: number) {
+  if (percent >= 100) return "#a67c00";
+  if (percent >= 51) return "#e8d056";
+  return "#991b1b";
 }
 
-/** Interactive circular progress — percent + label in the center. */
+/** Continuous circular progress — percent (+ optional label) in the center. */
 export function SegmentedRingProgress({
   value,
-  segments = 18,
   size = 120,
   className,
-  label = "progress",
+  label,
 }: SegmentedRingProgressProps) {
   const percent = clampPercent(value);
-  const filled = Math.round((percent / 100) * segments);
-  const stroke = Math.max(7, Math.round(size * 0.09));
+  const stroke = Math.max(10, Math.round(size * 0.12));
   const r = (size - stroke) / 2;
   const cx = size / 2;
   const cy = size / 2;
   const circumference = 2 * Math.PI * r;
-  const segLen = circumference / segments;
-  const gap = segLen * 0.28;
-  const dash = Math.max(1, segLen - gap);
+  const dashOffset = circumference * (1 - percent / 100);
+  const strokeColor = progressStroke(percent);
 
   return (
     <div
@@ -66,45 +64,51 @@ export function SegmentedRingProgress({
       )}
       style={{ width: size, height: size }}
       role="img"
-      aria-label={`${percent}% ${label}`}
+      aria-label={`${percent}%${label ? ` ${label}` : ""}`}
     >
       <svg
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
-        className="drop-shadow-[0_6px_10px_rgba(0,0,0,0.28)]"
+        className="drop-shadow-[0_4px_12px_rgba(0,0,0,0.35)]"
         aria-hidden
       >
-        {Array.from({ length: segments }, (_, i) => {
-          const active = i < filled;
-          return (
-            <circle
-              key={i}
-              cx={cx}
-              cy={cy}
-              r={r}
-              fill="none"
-              stroke={active ? segmentColor(percent) : "var(--border-strong)"}
-              strokeWidth={stroke}
-              strokeLinecap="round"
-              strokeDasharray={`${dash} ${circumference - dash}`}
-              strokeDashoffset={-i * segLen}
-              transform={`rotate(-90 ${cx} ${cy})`}
-              className={cn(
-                "transition-[stroke,opacity] duration-300 ease-out",
-                !active && "opacity-45",
-              )}
-            />
-          );
-        })}
+        {/* Recessed track */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="none"
+          stroke="color-mix(in srgb, var(--text-primary) 12%, transparent)"
+          strokeWidth={stroke}
+        />
+        {/* Progress arc */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={dashOffset}
+          transform={`rotate(-90 ${cx} ${cy})`}
+          className="transition-[stroke-dashoffset,stroke] duration-300 ease-out"
+          style={{
+            filter: `drop-shadow(0 0 4px color-mix(in srgb, ${strokeColor} 45%, transparent))`,
+          }}
+        />
       </svg>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-[18px] font-semibold leading-none tracking-tight text-text-primary tabular-nums antialiased">
           {percent}%
         </span>
-        <span className="mt-0.5 text-[10px] font-medium lowercase leading-none tracking-tight text-text-muted antialiased">
-          {label}
-        </span>
+        {label ? (
+          <span className="mt-0.5 text-[10px] font-medium lowercase leading-none tracking-tight text-text-muted antialiased">
+            {label}
+          </span>
+        ) : null}
       </div>
     </div>
   );

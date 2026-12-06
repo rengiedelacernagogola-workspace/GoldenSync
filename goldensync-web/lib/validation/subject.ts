@@ -11,8 +11,14 @@
 
 import { z } from "zod";
 
+import { limits } from "../config/limits.ts";
+
 const createPlanWeekSchema = z.object({
-  weekNumber: z.number().int().min(1).max(30),
+  weekNumber: z
+    .number()
+    .int()
+    .min(limits.MIN_PLAN_WEEK)
+    .max(limits.MAX_PLAN_WEEKS),
   topic: z.string().trim().max(500).nullable().optional(),
 });
 
@@ -197,6 +203,8 @@ export const patchSubjectSchema = z
     syllabusSource: z.string().trim().max(200).nullable().optional(),
     syllabusAuthor: z.string().trim().max(200).nullable().optional(),
     syllabusPermission: z.string().trim().max(200).nullable().optional(),
+    /** Offline queue original time for streak day (calculator score writes). */
+    clientActivityAt: z.string().min(1).max(40).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, {
     message: "At least one field is required.",

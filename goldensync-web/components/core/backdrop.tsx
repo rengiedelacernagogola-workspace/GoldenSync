@@ -3,7 +3,7 @@
 // WHAT: Semi-transparent full-screen layer behind modals and mobile drawer.
 // SCREEN: Tap outside to dismiss when onDismiss is passed.
 // HOW: Fixed inset div; opacity via layer token (DEC-041), not arbitrary rgba.
-// KEEP: Share one Backdrop for Modal and MobileDrawer — do not duplicate overlays.
+// KEEP: Share one Backdrop for Modal overlays — do not duplicate overlays.
 // EDIT: Opacity class here only.
 // RISK: Low
 

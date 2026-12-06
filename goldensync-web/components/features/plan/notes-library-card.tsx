@@ -13,7 +13,6 @@
 
 import {
   Archive,
-  Check,
   Clock3,
   Filter,
   History,
@@ -388,23 +387,21 @@ export function NotesLibraryCard({
           ? createPortal(
               <div
                 data-slot="gs-notes-filter-menu"
-                className="fixed z-50"
+                className="fixed z-[200]"
                 style={{
                   top: filterMenuPos.top,
                   left: filterMenuPos.left,
                 }}
               >
-                <Popover aria-label="Filter notes by subject" className="w-56">
+                <Popover
+                  variant="filter"
+                  aria-label="Filter notes by subject"
+                  className="min-w-[10.5rem]"
+                >
                   <MenuItem
                     label="All subjects"
                     selected={filterSubjectId === "all"}
-                    icon={
-                      filterSubjectId === "all" ? (
-                        <Check className="size-4" aria-hidden />
-                      ) : (
-                        <span className="size-4" aria-hidden />
-                      )
-                    }
+                    className="px-2"
                     onClick={() => {
                       onFilterSubjectChange?.("all");
                       setFilterOpen(false);
@@ -415,13 +412,7 @@ export function NotesLibraryCard({
                       key={s.id}
                       label={s.courseCode}
                       selected={filterSubjectId === s.id}
-                      icon={
-                        filterSubjectId === s.id ? (
-                          <Check className="size-4" aria-hidden />
-                        ) : (
-                          <span className="size-4" aria-hidden />
-                        )
-                      }
+                      className="px-2"
                       onClick={() => {
                         onFilterSubjectChange?.(s.id);
                         setFilterOpen(false);

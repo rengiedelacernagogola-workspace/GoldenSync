@@ -2,7 +2,7 @@
 
 // WHAT: Personal tasks storage — not tied to plan week rows or grades.
 // SCREEN: Bottom of Checklist Plan when subject.live.
-// HOW: loadManualChecklist / CRUD in lib/checklist/manual-items (local or API).
+// HOW: TanStack Query + optimistic mutations via useManualChecklist.
 
 /**
  * ManualChecklistCard — user-added checklist items beside week ticks.
@@ -17,14 +17,9 @@ import { Card } from "@/components/core/card";
 import { Input } from "@/components/core/input";
 import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { FieldTooltip } from "@/components/ui/tooltip";
+import { useManualChecklist } from "@/hooks/use-manual-checklist";
 import { pushActivity } from "@/lib/activity/activity-log";
-import {
-  addManualChecklistItem,
-  deleteManualChecklistItem,
-  loadManualChecklist,
-  updateManualChecklistItem,
-  type ManualChecklistItem,
-} from "@/lib/checklist/manual-items";
+import type { ManualChecklistItem } from "@/lib/checklist/manual-items";
 import { createManualChecklistSchema } from "@/lib/validation/manual-checklist";
 import { FIELD_PLACEHOLDERS } from "@/lib/ui/field-placeholders";
 import { cn } from "@/lib/utils";
@@ -44,7 +39,8 @@ export function ManualChecklistCard({
   readOnly = false,
   className,
 }: ManualChecklistCardProps) {
-  const [items, setItems] = React.useState<ManualChecklistItem[]>([]);
+  const { items, add, update, remove, isMutating } =
+    useManualChecklist(subjectId);
   const [title, setTitle] = React.useState("");
   const [detail, setDetail] = React.useState("");
   const [dueDate, setDueDate] = React.useState("");
@@ -53,20 +49,7 @@ export function ManualChecklistCard({
   const [editTitle, setEditTitle] = React.useState("");
   const [editDetail, setEditDetail] = React.useState("");
   const [editDueDate, setEditDueDate] = React.useState("");
-  const [busy, setBusy] = React.useState(false);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    const handle = window.setTimeout(() => {
-      void loadManualChecklist(subjectId).then((next) => {
-        if (!cancelled) setItems(next);
-      });
-    }, 0);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(handle);
-    };
-  }, [subjectId]);
+  const busy = isMutating;
 
   // WHAT: Add row — logs activity; skips UI update if API returns unchanged length.
   const [addError, setAddError] = React.useState<string | null>(null);
@@ -84,15 +67,14 @@ export function ManualChecklistCard({
       return;
     }
     setAddError(null);
-    setBusy(true);
+    const before = items.length;
     try {
-      const next = await addManualChecklistItem(subjectId, {
+      const next = await add({
         title,
         detail,
         dueDate: dueDate.trim() || null,
       });
-      if (next.length === items.length) return;
-      setItems(next);
+      if (next.length === before) return;
       const savedTitle = title.trim();
       setTitle("");
       setDetail("");
@@ -104,14 +86,28 @@ export function ManualChecklistCard({
         entity: "Subject",
         entityId: subjectId,
       });
-    } finally {
-      setBusy(false);
+    } catch {
+      /* mutation rolled back / toast optional later */
     }
   }
 
   async function toggleDone(id: string, done: boolean) {
     if (readOnly) return;
-    setItems(await updateManualChecklistItem(subjectId, id, { done }));
+    const item = items.find((i) => i.id === id);
+    try {
+      await update({ itemId: id, patch: { done } });
+      if (done) {
+        void pushActivity({
+          kind: "system",
+          title: "Topic finished",
+          detail: `${item?.title ?? "Checklist item"}${subjectCode ? ` (${subjectCode})` : ""}`,
+          entity: "Subject",
+          entityId: subjectId,
+        });
+      }
+    } catch {
+      /* optimistic rollback via hook */
+    }
   }
 
   function startEdit(item: ManualChecklistItem) {
@@ -125,21 +121,26 @@ export function ManualChecklistCard({
 
   async function saveEdit() {
     if (!editingId || !editTitle.trim()) return;
-    setItems(
-      await updateManualChecklistItem(subjectId, editingId, {
-        title: editTitle,
-        detail: editDetail,
-        dueDate: editDueDate.trim() || null,
-      }),
-    );
-    void pushActivity({
-      kind: "system",
-      title: "Checklist item updated",
-      detail: editTitle.trim(),
-      entity: "Subject",
-      entityId: subjectId,
-    });
-    setEditingId(null);
+    try {
+      await update({
+        itemId: editingId,
+        patch: {
+          title: editTitle,
+          detail: editDetail,
+          dueDate: editDueDate.trim() || null,
+        },
+      });
+      void pushActivity({
+        kind: "system",
+        title: "Checklist item updated",
+        detail: editTitle.trim(),
+        entity: "Subject",
+        entityId: subjectId,
+      });
+      setEditingId(null);
+    } catch {
+      /* optimistic rollback via hook */
+    }
   }
 
   function cancelEdit() {
@@ -153,16 +154,20 @@ export function ManualChecklistCard({
   async function handleDelete(id: string) {
     if (readOnly) return;
     const removed = items.find((i) => i.id === id);
-    setItems(await deleteManualChecklistItem(subjectId, id));
-    setOpenId(null);
-    if (editingId === id) setEditingId(null);
-    void pushActivity({
-      kind: "system",
-      title: "Checklist item deleted",
-      detail: removed?.title ?? "Item removed",
-      entity: "Subject",
-      entityId: subjectId,
-    });
+    try {
+      await remove(id);
+      setOpenId(null);
+      if (editingId === id) setEditingId(null);
+      void pushActivity({
+        kind: "system",
+        title: "Checklist item deleted",
+        detail: removed?.title ?? "Item removed",
+        entity: "Subject",
+        entityId: subjectId,
+      });
+    } catch {
+      /* optimistic rollback via hook */
+    }
   }
 
   const doneCount = items.filter((i) => i.done).length;

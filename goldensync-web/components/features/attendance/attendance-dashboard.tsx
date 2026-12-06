@@ -1,23 +1,17 @@
 "use client";
 
-// WHAT: Main layout wrapper composing all 4 Attendance sections + Log Attendance button.
+// WHAT: Main layout wrapper composing all 4 Attendance sections; Log attendance lives in the records card footer.
 // HOW: Fetches /api/attendance/holidays and /api/attendance/summary on mount and refreshes after logging.
 // SCREEN: Content area of /attendance (responsive from 320px phone to 2560px+ desktop).
 // RISK: Low — coordinates child components and API fetches.
 
-import { Plus, SlidersHorizontal } from "lucide-react";
+import { Check, Plus, SlidersHorizontal } from "lucide-react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
-import { Banner, Button, Modal } from "@/components/core";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Banner, Button, Menu } from "@/components/core";
 import { AbsencesBySubject } from "@/components/features/attendance/absences-by-subject";
+import { cn } from "@/lib/utils";
 import {
   ContributionGraph,
   type ContributionGraphHandle,
@@ -50,6 +44,23 @@ export interface AttendanceDashboardProps {
   onToast: (message: string, variant?: "Success" | "Error") => void;
 }
 
+type FloatPos = { top: number; left: number; width: number };
+
+function placeFilterMenu(anchor: HTMLElement): FloatPos {
+  const rect = anchor.getBoundingClientRect();
+  const width = Math.min(168, Math.max(148, Math.min(rect.width + 48, window.innerWidth - 24)));
+  // Prefer under the filter trigger; flip up only if the viewport runs out of room.
+  let left = rect.right - width;
+  left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+  const below = rect.bottom + 6;
+  const spaceBelow = window.innerHeight - below - 12;
+  const top =
+    spaceBelow >= 160
+      ? below
+      : Math.max(12, rect.top - 6 - Math.min(280, rect.top - 12));
+  return { top, left, width };
+}
+
 export function AttendanceDashboard({
   signedIn,
   subjects,
@@ -68,14 +79,18 @@ export function AttendanceDashboard({
   const [selectedSubjectId, setSelectedSubjectId] = React.useState<
     string | null
   >(null);
-  // WHAT: Subject + Month filter for the combined Last Absent / Last Subject Attended card (configured via popup modal). RISK: Low.
+  // WHAT: Subject + Month filter for the combined Last Absent / Last Subject Attended card (floating menu). RISK: Low.
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [filterSubjectId, setFilterSubjectId] = React.useState<string>("all");
   const [filterMonth, setFilterMonth] = React.useState<string>("all");
   const [draftSubjectId, setDraftSubjectId] = React.useState<string>("all");
   const [draftMonth, setDraftMonth] = React.useState<string>("all");
+  const [filterPos, setFilterPos] = React.useState<FloatPos | null>(null);
   // WHAT: Ref to ContributionGraph so logging attendance updates today's cell without full re-fetch.
   const graphRef = React.useRef<ContributionGraphHandle | null>(null);
+  const logBtnRef = React.useRef<HTMLButtonElement | null>(null);
+  const filterBtnRef = React.useRef<HTMLButtonElement | null>(null);
+  const filterMenuRef = React.useRef<HTMLDivElement | null>(null);
 
   const currentYear = React.useMemo(() => new Date().getFullYear(), []);
   const monthOptions = React.useMemo(
@@ -100,7 +115,9 @@ export function AttendanceDashboard({
     [currentYear],
   );
 
-  const activeFilterLabel = React.useMemo(() => {
+  const hasActiveFilter = filterSubjectId !== "all" || filterMonth !== "all";
+
+  const activeFilterHint = React.useMemo(() => {
     const parts: string[] = [];
     if (filterSubjectId !== "all") {
       const found = subjects.find((s) => s.id === filterSubjectId);
@@ -110,10 +127,8 @@ export function AttendanceDashboard({
       const found = monthOptions.find((m) => m.value === filterMonth);
       if (found) parts.push(found.label.slice(0, 3));
     }
-    return parts.length > 0 ? parts.join(" · ") : "Filter";
+    return parts.length > 0 ? parts.join(" · ") : null;
   }, [filterSubjectId, filterMonth, subjects, monthOptions]);
-
-  const hasActiveFilter = filterSubjectId !== "all" || filterMonth !== "all";
 
   const loadAll = React.useCallback(async () => {
     setLoading(true);
@@ -145,28 +160,74 @@ export function AttendanceDashboard({
     void loadAll();
   }, [loadAll]);
 
+  const updateFilterPos = React.useCallback(() => {
+    if (!filterBtnRef.current) return;
+    setFilterPos(placeFilterMenu(filterBtnRef.current));
+  }, []);
+
+  React.useEffect(() => {
+    if (!filterOpen) return;
+    updateFilterPos();
+    const onResize = () => updateFilterPos();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onResize, true);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onResize, true);
+    };
+  }, [filterOpen, updateFilterPos]);
+
+  React.useEffect(() => {
+    if (!filterOpen) return;
+    // Use click (not mousedown/touchstart) so Log attendance can receive the same tap.
+    function onDocClick(e: MouseEvent) {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (filterMenuRef.current?.contains(target)) return;
+      if (filterBtnRef.current?.contains(target)) return;
+      if (logBtnRef.current?.contains(target)) return;
+      setFilterOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setFilterOpen(false);
+    }
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [filterOpen]);
+
+  function openFilter() {
+    setDraftSubjectId(filterSubjectId);
+    setDraftMonth(filterMonth);
+    setLogOpen(false);
+    setFilterOpen(true);
+  }
+
+  function openLog() {
+    if (!signedIn) {
+      onToast("Sign in to log attendance.", "Error");
+      return;
+    }
+    if (subjects.length === 0) {
+      onToast("Add a subject first, then log attendance.", "Error");
+      return;
+    }
+    setFilterOpen(false);
+    setLogOpen(true);
+  }
+
   return (
     <div className="gs-fade-up flex w-full min-w-0 flex-1 flex-col gap-space-6">
-      <div className="gs-glass flex flex-col gap-space-4 rounded-[24px] px-space-4 py-space-4 sm:flex-row sm:items-center sm:justify-between sm:px-space-6 sm:py-space-5">
-        <div className="flex flex-col gap-space-1">
-          <h2 className="text-heading-md text-text-primary">
-            Attendance overview
-          </h2>
-          <p className="text-body-sm text-text-secondary">
-            Upcoming holidays, recent classes, and absences by subject.
-          </p>
-        </div>
-
-        <Button
-          variant="Primary"
-          size="md"
-          className="w-full shrink-0 sm:w-fit"
-          disabled={!signedIn || subjects.length === 0}
-          onClick={() => setLogOpen(true)}
-        >
-          <Plus className="size-4" aria-hidden />
-          Log attendance
-        </Button>
+      <div className="gs-glass flex flex-col gap-space-1 rounded-[24px] px-space-4 py-space-4 sm:px-space-6 sm:py-space-5">
+        <h2 className="text-heading-md text-text-primary">
+          Attendance overview
+        </h2>
+        <p className="text-body-sm text-text-secondary">
+          Upcoming holidays, recent classes, and absences by subject.
+        </p>
       </div>
 
       {!signedIn ? (
@@ -189,36 +250,18 @@ export function AttendanceDashboard({
 
       <div className="grid w-full grid-cols-1 items-stretch gap-space-4 md:grid-cols-2 lg:grid-cols-4">
         <HolidayBanner holidays={holidays} loading={loading} />
-        {/* WHAT: Combined card split horizontally — top half holds Filter + Last Absent & Last Subject Attended side-by-side; bottom half stays empty. RISK: Low. */}
+        {/* WHAT: Combined card — Absent Logs | Last attended; bottom-left Log attendance + Attendance Records filter. RISK: Low. */}
         <div className="gs-glass flex min-h-56 w-full flex-col overflow-hidden rounded-[24px] p-space-3 sm:p-space-4">
-          <div className="flex flex-1 flex-col justify-center gap-2 pb-2">
-            <div className="flex w-full items-center justify-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setDraftSubjectId(filterSubjectId);
-                  setDraftMonth(filterMonth);
-                  setFilterOpen(true);
-                }}
-                className={`gs-float-btn inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                  hasActiveFilter
-                    ? "!border-brand-gold/55 bg-accent-glass-bg text-brand-gold"
-                    : "text-text-secondary hover:text-text-primary"
-                }`}
-              >
-                <SlidersHorizontal className="size-3" aria-hidden />
-                <span>{activeFilterLabel}</span>
-              </button>
-            </div>
-            <div className="grid w-full grid-cols-2 divide-x divide-border-subtle">
-              <div className="min-w-0 pr-2">
+          <div className="flex flex-1 flex-col justify-center py-1">
+            <div className="grid w-full grid-cols-1 divide-y divide-border-subtle min-[380px]:grid-cols-2 min-[380px]:divide-x min-[380px]:divide-y-0">
+              <div className="min-w-0 pb-2 min-[380px]:pb-0 min-[380px]:pr-2">
                 <LastAbsentBox
                   lastAbsent={summary?.last_absent ?? null}
                   loading={loading}
                   embedded
                 />
               </div>
-              <div className="min-w-0 pl-2">
+              <div className="min-w-0 pt-2 min-[380px]:pl-2 min-[380px]:pt-0">
                 <LastSubjectAttended
                   lastAttended={summary?.last_attended ?? null}
                   loading={loading}
@@ -229,7 +272,65 @@ export function AttendanceDashboard({
             </div>
           </div>
           <div className="h-px w-full shrink-0 bg-border-subtle" aria-hidden />
-          <div className="min-h-20 flex-1" aria-hidden="true" />
+          <div className="relative z-10 flex items-center justify-start gap-2 pt-3">
+            <Button
+              ref={logBtnRef}
+              type="button"
+              variant="Primary"
+              size="sm"
+              className="relative z-10 min-w-0 flex-1 !px-2.5 !text-[12px] sm:flex-none sm:!px-3 sm:!text-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (logOpen) {
+                  setLogOpen(false);
+                } else {
+                  openLog();
+                }
+              }}
+              aria-expanded={logOpen}
+              aria-haspopup="dialog"
+            >
+              <Plus className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">Log attendance</span>
+            </Button>
+            <button
+              ref={filterBtnRef}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (filterOpen) {
+                  setFilterOpen(false);
+                } else {
+                  openFilter();
+                }
+              }}
+              className={cn(
+                "gs-float-btn relative z-10 inline-flex max-w-[48%] min-w-0 shrink items-center justify-center gap-1 rounded-full bg-white/[0.06] px-2 py-1.5 text-[10px] font-semibold transition-colors sm:max-w-none sm:gap-1.5 sm:px-3 sm:text-[11px]",
+                hasActiveFilter || filterOpen
+                  ? "!border-brand-gold/55 bg-accent-glass-bg text-brand-gold"
+                  : "text-text-secondary hover:text-text-primary",
+              )}
+              aria-label={
+                activeFilterHint
+                  ? `Attendance Records, filtered by ${activeFilterHint}`
+                  : "Attendance Records"
+              }
+              aria-expanded={filterOpen}
+              aria-haspopup="menu"
+              title={
+                activeFilterHint
+                  ? `Attendance Records · ${activeFilterHint}`
+                  : "Attendance Records"
+              }
+            >
+              <SlidersHorizontal className="size-3 shrink-0 sm:size-3.5" aria-hidden />
+              <span className="truncate">
+                {activeFilterHint
+                  ? `Attendance Records · ${activeFilterHint}`
+                  : "Attendance Records"}
+              </span>
+            </button>
+          </div>
         </div>
         <EventTrackerCard
           events={events}
@@ -261,6 +362,7 @@ export function AttendanceDashboard({
       <LogAttendanceModal
         open={logOpen}
         subjects={subjects}
+        anchorRef={logBtnRef}
         onClose={() => setLogOpen(false)}
         onSaved={() => {
           onToast("Attendance logged.");
@@ -270,104 +372,159 @@ export function AttendanceDashboard({
         onError={(msg) => onToast(msg, "Error")}
       />
 
-      {filterOpen && typeof document !== "undefined"
+      {filterOpen && filterPos && typeof document !== "undefined"
         ? createPortal(
             <div
-              className="gs-overlay-backdrop fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto p-space-4"
-              onClick={(e) => {
-                if (e.target === e.currentTarget) setFilterOpen(false);
+              ref={filterMenuRef}
+              className="fixed z-[200]"
+              style={{
+                top: filterPos.top,
+                left: filterPos.left,
+                width: filterPos.width,
               }}
             >
-              <Modal
-                title="Filter attendance"
-                description="Filter by subject and month."
-                onClose={() => setFilterOpen(false)}
-                className="max-w-md"
-                footer={
-                  <>
-                    <Button
-                      variant="Secondary"
-                      size="md"
-                      onClick={() => {
-                        setDraftSubjectId("all");
-                        setDraftMonth("all");
-                        setFilterSubjectId("all");
-                        setFilterMonth("all");
-                        setFilterOpen(false);
-                      }}
-                    >
-                      Reset
-                    </Button>
-                    <Button
-                      variant="Primary"
-                      size="md"
-                      onClick={() => {
-                        setFilterSubjectId(draftSubjectId);
-                        setFilterMonth(draftMonth);
-                        setFilterOpen(false);
-                      }}
-                    >
-                      Apply
-                    </Button>
-                  </>
-                }
+              <Menu
+                variant="filter"
+                aria-label="Attendance Records filter"
+                className="!max-h-[min(52vh,16rem)] !min-w-0 !w-full !gap-1 !p-1.5"
               >
-                <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <span className="text-caption leading-none font-medium text-text-secondary">
-                      Subject
-                    </span>
-                    <Select
-                      value={draftSubjectId}
-                      onValueChange={(val) => setDraftSubjectId(val ?? "all")}
+                <p className="px-1 py-0.5 text-[9px] font-semibold tracking-wide text-white/50 uppercase">
+                  Subject
+                </p>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={draftSubjectId === "all"}
+                  data-selected={draftSubjectId === "all" ? "true" : undefined}
+                  className={cn(
+                    "gs-choice-row relative flex !min-h-7 w-full items-center justify-center !rounded-md !px-5 !py-1 text-center !text-[10px] leading-none",
+                    draftSubjectId === "all"
+                      ? "font-semibold text-text-primary"
+                      : "text-text-secondary/85",
+                  )}
+                  onClick={() => {
+                    setDraftSubjectId("all");
+                    setFilterSubjectId("all");
+                  }}
+                >
+                  All subjects
+                  {draftSubjectId === "all" ? (
+                    <Check
+                      aria-hidden
+                      className="pointer-events-none absolute right-1.5 size-3 text-status-success"
+                      strokeWidth={3}
+                    />
+                  ) : null}
+                </button>
+                {subjects.map((s) => {
+                  const active = draftSubjectId === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      data-selected={active ? "true" : undefined}
+                      className={cn(
+                        "gs-choice-row relative flex !min-h-7 w-full items-center justify-center !rounded-md !px-5 !py-1 text-center !text-[10px] leading-none",
+                        active
+                          ? "font-semibold text-text-primary"
+                          : "text-text-secondary/85",
+                      )}
+                      onClick={() => {
+                        setDraftSubjectId(s.id);
+                        setFilterSubjectId(s.id);
+                      }}
                     >
-                      <SelectTrigger className="h-9 min-h-9 w-full rounded-[12px]">
-                        <SelectValue placeholder="All subjects">
-                          {draftSubjectId === "all"
-                            ? "All subjects"
-                            : (subjects.find((s) => s.id === draftSubjectId)
-                                ?.code ?? "All subjects")}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All subjects</SelectItem>
-                        {subjects.map((s) => (
-                          <SelectItem key={s.id} value={s.id}>
-                            {s.code}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                      <span className="min-w-0 truncate font-mono tabular-nums">
+                        {s.code}
+                      </span>
+                      {active ? (
+                        <Check
+                          aria-hidden
+                          className="pointer-events-none absolute right-1.5 size-3 text-status-success"
+                          strokeWidth={3}
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
 
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <span className="text-caption leading-none font-medium text-text-secondary">
-                      Month ({currentYear})
-                    </span>
-                    <Select
-                      value={draftMonth}
-                      onValueChange={(val) => setDraftMonth(val ?? "all")}
+                <p className="mt-0.5 border-t border-white/10 px-1 pt-1.5 pb-0.5 text-[9px] font-semibold tracking-wide text-white/50 uppercase">
+                  Month
+                </p>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={draftMonth === "all"}
+                  data-selected={draftMonth === "all" ? "true" : undefined}
+                  className={cn(
+                    "gs-choice-row relative flex !min-h-7 w-full items-center justify-center !rounded-md !px-5 !py-1 text-center !text-[10px] leading-none",
+                    draftMonth === "all"
+                      ? "font-semibold text-text-primary"
+                      : "text-text-secondary/85",
+                  )}
+                  onClick={() => {
+                    setDraftMonth("all");
+                    setFilterMonth("all");
+                  }}
+                >
+                  All months
+                  {draftMonth === "all" ? (
+                    <Check
+                      aria-hidden
+                      className="pointer-events-none absolute right-1.5 size-3 text-status-success"
+                      strokeWidth={3}
+                    />
+                  ) : null}
+                </button>
+                {monthOptions.map((m) => {
+                  const active = draftMonth === m.value;
+                  return (
+                    <button
+                      key={m.value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      data-selected={active ? "true" : undefined}
+                      className={cn(
+                        "gs-choice-row relative flex !min-h-7 w-full items-center justify-center !rounded-md !px-5 !py-1 text-center !text-[10px] leading-none",
+                        active
+                          ? "font-semibold text-text-primary"
+                          : "text-text-secondary/85",
+                      )}
+                      onClick={() => {
+                        setDraftMonth(m.value);
+                        setFilterMonth(m.value);
+                      }}
                     >
-                      <SelectTrigger className="h-9 min-h-9 w-full rounded-[12px]">
-                        <SelectValue placeholder="All months">
-                          {draftMonth === "all"
-                            ? "All months"
-                            : (monthOptions.find((m) => m.value === draftMonth)
-                                ?.label ?? "All months")}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All months</SelectItem>
-                        {monthOptions.map((m) => (
-                          <SelectItem key={m.value} value={m.value}>
-                            {m.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </Modal>
+                      {m.label.slice(0, 3)}
+                      {active ? (
+                        <Check
+                          aria-hidden
+                          className="pointer-events-none absolute right-1.5 size-3 text-status-success"
+                          strokeWidth={3}
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="gs-choice-row relative mt-0.5 flex !min-h-7 w-full items-center justify-center !rounded-md !px-5 !py-1 text-center !text-[10px] leading-none text-text-secondary/85"
+                  onClick={() => {
+                    setDraftSubjectId("all");
+                    setDraftMonth("all");
+                    setFilterSubjectId("all");
+                    setFilterMonth("all");
+                    setFilterOpen(false);
+                  }}
+                >
+                  Reset
+                </button>
+              </Menu>
             </div>,
             document.body,
           )

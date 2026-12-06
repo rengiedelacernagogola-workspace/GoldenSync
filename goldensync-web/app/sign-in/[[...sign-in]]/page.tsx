@@ -6,6 +6,7 @@ import { SignIn } from "@clerk/nextjs";
 
 import { SignInResume } from "@/components/auth/sign-in-resume";
 import { SignInBrandHeader } from "@/components/auth/sign-in-brand-header";
+import { InstallBanner } from "@/components/install-banner";
 import { LegalFooterLinks } from "@/components/legal/legal-footer-links";
 import { PageLoader } from "@/components/ui/peg-top-loader";
 
@@ -19,14 +20,13 @@ export default function SignInPage() {
   return (
     <div className="bg-ambient flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden bg-bg-base">
       <div className="flex w-full min-w-0 flex-1 items-center justify-center px-space-4 py-space-8 sm:px-space-8 sm:py-space-10">
-        <Suspense
-          fallback={
-            <PageLoader label="Loading sign in…" className="min-h-[260px]" />
-          }
-        >
-          <div className="flex w-full max-w-md flex-col gap-space-4">
-            {/* WHAT: Branded Sign-In header ("Sign in to GoldenSync" with BrandWordmark) overlaid in the exact placement of Clerk's header inside the card. RISK: High — auth. */}
-            <SignInResume>
+        <Suspense fallback={<PageLoader fullScreen label="Loading sign in…" />}>
+          {/* WHAT: Branded Sign-In header ("Sign in to GoldenSync" with BrandWordmark) overlaid in the exact placement of Clerk's header inside the card. RISK: High — auth. */}
+          <div className="flex w-full max-w-[400px] flex-col gap-space-4">
+            <InstallBanner className="mx-auto" />
+            <SignInResume
+              footer={<LegalFooterLinks showDisclaimer={false} />}
+            >
               <div className="relative mx-auto w-full max-w-[400px]">
                 <SignInBrandHeader />
                 <SignIn
@@ -49,8 +49,6 @@ export default function SignInPage() {
                 />
               </div>
             </SignInResume>
-            {/* Disclaimer removed on sign-in; Privacy / Terms links remain. */}
-            <LegalFooterLinks showDisclaimer={false} />
           </div>
         </Suspense>
       </div>

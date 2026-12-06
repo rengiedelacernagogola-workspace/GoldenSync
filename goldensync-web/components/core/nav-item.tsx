@@ -2,7 +2,7 @@
 
 /**
  * NavItem — one sidebar link (Figma `19:222`, UI-021).
- * Polish: emerald sidebar — white/muted labels; active = gold fill + emerald text.
+ * Polish: default muted glass; hover/active = darker tint + gold glowing text (sidebar only).
  * Drawer density: Messenger-style squircle icon tile + larger label (phone POV).
  */
 
@@ -51,7 +51,7 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
     );
 
     const buttonEl = (
-      /* WHAT: One floating sidebar navigation button. HOW: Uses .gs-float-btn for raised depth and hover lift; active page turns gold. RISK: Low */
+      /* WHAT: Sidebar nav control — darker glass + gold glow on hover/active (no gold fill). RISK: Low */
       <button
         ref={ref}
         type={type}
@@ -64,46 +64,28 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
         aria-label={collapsed ? label : undefined}
         aria-disabled={disabled || undefined}
         className={cn(
-          "gs-float-btn relative flex items-center rounded-[14px]",
-          "antialiased",
-          "outline-none select-none",
+          "gs-float-btn gs-sidebar-action relative flex items-center rounded-[14px]",
+          "antialiased outline-none select-none",
           isDrawer
             ? "w-full justify-start gap-space-3 px-space-2 py-space-3 text-base font-normal"
             : cn(
                 "text-ui",
                 collapsed
                   ? "size-11 shrink-0 justify-center gap-0 px-0"
-                  : /* Expanded: room for size-9 icon tile (same as drawer) */
-                    "box-border w-full min-h-11 justify-start gap-space-2 px-space-2 py-space-2",
+                  : "box-border w-full min-h-11 justify-start gap-space-2 px-2.5 py-2",
               ),
-          /* Default floating button on glass sidebar */
-          !active &&
-            !disabled &&
-            "bg-white/8 text-sidebar-foreground/90 [&_svg]:text-sidebar-foreground",
-          /* Hover → brighter floating tint */
-          !active &&
-            !disabled &&
-            "hover:bg-white/16 hover:text-sidebar-foreground",
-          /* Active — gold fill, emerald text. Hovering the sidebar drops the gold look (same as inactive). */
-          active &&
-            !disabled &&
-            "border-brand-gold/60 bg-sidebar-primary text-sidebar-primary-foreground [&_svg]:text-sidebar-primary-foreground group-hover/sidebar:border-transparent group-hover/sidebar:bg-white/8 group-hover/sidebar:text-sidebar-foreground/90 group-hover/sidebar:[&_svg]:text-sidebar-foreground",
-          /* Focus — gold ring on dark chrome */
+          !disabled &&
+            "border-white/12 bg-white/8 text-sidebar-foreground/90 [&_svg]:text-sidebar-foreground",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
-          /* Disabled */
           disabled &&
             "pointer-events-none bg-white/5 text-sidebar-foreground/40 shadow-none [&_svg]:text-sidebar-foreground/40",
           className,
         )}
         {...props}
       >
-        {/* WHAT: size-9 squircle tile — same hit size for drawer + expanded + collapsed. */}
         <span
           className={cn(
-            "relative flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sidebar-accent [&_svg]:size-5 [&_svg]:text-inherit",
-            active &&
-              !disabled &&
-              "bg-sidebar-primary-foreground/15 group-hover/sidebar:bg-sidebar-accent",
+            "relative flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-black/20 [&_svg]:size-5 [&_svg]:text-inherit",
             disabled && "opacity-60",
           )}
         >
@@ -123,10 +105,7 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
           <span
             aria-hidden
             data-slot="gs-nav-item-active-indicator"
-            className={cn(
-              "absolute top-1/2 left-0 -translate-y-1/2 rounded-full bg-sidebar-primary-foreground group-hover/sidebar:hidden",
-              isDrawer ? "h-5 w-0.5" : "h-5 w-0.5",
-            )}
+            className="absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-brand-gold shadow-[0_0_8px_color-mix(in_srgb,var(--brand-gold)_70%,transparent)]"
           />
         ) : null}
       </button>
@@ -136,7 +115,6 @@ export const NavItem = React.forwardRef<HTMLButtonElement, NavItemProps>(
       return buttonEl;
     }
 
-    // WHAT: Show the nav item label in a side="right" tooltip when the sidebar is collapsed to icons. RISK: Low.
     return (
       <Tooltip>
         <TooltipTrigger render={buttonEl} />

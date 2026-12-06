@@ -77,7 +77,7 @@ export async function exportAccount(userId: string) {
       clerkHeldFields:
         "Profile photo, password, and optional birthday live in Clerk (unsafeMetadata.birthday), not in this JSON.",
       localStorageHint:
-        "Grade calculator scores may exist only in browser localStorage and are not included.",
+        "Live calculator scores are stored on each subject as grading.calculatorScores (included in subject export). Demo/local cache keys may still exist in the browser.",
     },
     user: {
       id: user.id,

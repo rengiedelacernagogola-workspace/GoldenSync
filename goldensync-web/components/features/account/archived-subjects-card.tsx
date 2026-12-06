@@ -1,14 +1,14 @@
 "use client";
 
-// WHAT: Account section listing soft-deleted subjects with Restore.
-// SCREEN: Account → Recently deleted (days left before purge).
-// HOW: fetchArchivedSubjects + restoreSubject; parent can refresh live data.
-// KEEP: Only subjects still inside ARCHIVE_RESTORE_DAYS are restorable via API.
+// WHAT: Account section listing soft-archived semesters (view-only) + soft-deleted subjects (Restore).
+// SCREEN: Account → Recently deleted.
+// HOW: fetchArchivedSemesters + fetchArchivedSubjects; View toast for semesters; restoreSubject for subjects.
+// KEEP: Semester archives have no Restore/Delete — View only.
 // RISK: Medium — restore can fail on duplicate course code or semester cap.
 
 /**
- * ArchivedSubjectsSection — restore soft-deleted subjects.
- * FLOW: load list → Restore → refresh live subjects / re-fetch list.
+ * ArchivedSubjectsSection — recently deleted / archived academic history.
+ * FLOW: load semesters + subjects → View semester toast · Restore subject → refresh.
  */
 
 import * as React from "react";
@@ -17,7 +17,9 @@ import { Button } from "@/components/core/button";
 import { toast } from "@/components/ui/toast";
 import { limits } from "@/lib/config/limits";
 import {
+  fetchArchivedSemesters,
   fetchArchivedSubjects,
+  type ArchivedSemesterDto,
   type ArchivedSubjectDto,
 } from "@/lib/api/account";
 import { ApiClientError } from "@/lib/api/client";
@@ -52,6 +54,7 @@ export function ArchivedSubjectsSection({
   enabled = true,
   onRestored,
 }: ArchivedSubjectsSectionProps) {
+  const [semesters, setSemesters] = React.useState<ArchivedSemesterDto[]>([]);
   const [items, setItems] = React.useState<ArchivedSubjectDto[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -59,19 +62,24 @@ export function ArchivedSubjectsSection({
 
   const reload = React.useCallback(async () => {
     if (!enabled) {
+      setSemesters([]);
       setItems([]);
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const rows = await fetchArchivedSubjects();
-      setItems(rows);
+      const [semesterRows, subjectRows] = await Promise.all([
+        fetchArchivedSemesters(),
+        fetchArchivedSubjects(),
+      ]);
+      setSemesters(semesterRows);
+      setItems(subjectRows);
     } catch (err) {
       setError(
         err instanceof ApiClientError
           ? err.message
-          : "Could not load deleted subjects.",
+          : "Could not load archived items.",
       );
     } finally {
       setLoading(false);
@@ -82,6 +90,16 @@ export function ArchivedSubjectsSection({
     void reload();
   }, [reload]);
 
+  function handleViewSemester(row: ArchivedSemesterDto) {
+    /* WHAT: View-only — notify that archived semester content is loaded for Browse. */
+    toast.add({
+      title: `"${row.label}" is loaded`,
+      description:
+        "Check Browse the System Features to view the details.",
+      type: "info",
+    });
+  }
+
   async function handleRestore(row: ArchivedSubjectDto) {
     if (busyId) return;
     setBusyId(row.id);
@@ -89,7 +107,6 @@ export function ArchivedSubjectsSection({
     try {
       await restoreSubject(row.id);
       setItems((prev) => prev.filter((r) => r.id !== row.id));
-      /* WHAT: Confirm restored subject with a floating glass toast. RISK: Low */
       toast.add({
         title: "Subject restored",
         description: row.courseCode,
@@ -112,17 +129,20 @@ export function ArchivedSubjectsSection({
     }
   }
 
+  const empty = semesters.length === 0 && items.length === 0;
+
   return (
     <section
       data-slot="gs-archived-subjects"
       className="flex w-full flex-col gap-space-3"
-      aria-label="Recently deleted subjects"
+      aria-label="Recently deleted"
     >
       <div className="flex w-full flex-col gap-space-1">
         <h3 className="text-heading-md text-text-primary">Recently deleted</h3>
         <p className="text-body-sm text-text-muted">
-          Soft-deleted subjects can be restored for{" "}
-          {limits.ARCHIVE_RESTORE_DAYS} days, then they are permanently removed.
+          Archived semesters (semester and year level) are view-only. Soft-deleted
+          subjects can be restored for {limits.ARCHIVE_RESTORE_DAYS} days, then
+          they are permanently removed.
         </p>
       </div>
 
@@ -134,16 +154,41 @@ export function ArchivedSubjectsSection({
 
       {loading ? (
         <p className="text-body-sm text-text-muted">Loading…</p>
-      ) : items.length === 0 ? (
-        <p className="text-body-sm text-text-muted">No deleted subjects.</p>
+      ) : empty ? (
+        <p className="text-body-sm text-text-muted">
+          No archived semesters or deleted subjects.
+        </p>
       ) : (
         <ul className="flex w-full flex-col gap-space-2">
+          {semesters.map((row) => (
+            <li
+              key={`sem-${row.id}`}
+              className="flex w-full flex-col gap-space-2 border-b border-border-subtle py-space-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0 flex flex-col gap-space-1">
+                <p className="truncate text-ui font-medium text-text-primary">
+                  {row.label} · {row.yearLevelName}
+                </p>
+                <p className="text-ui text-text-muted">
+                  Archived semester · {formatArchivedAt(row.archivedAt)}
+                </p>
+              </div>
+              <Button
+                variant="Secondary"
+                size="sm"
+                className="w-full shrink-0 sm:w-auto"
+                onClick={() => handleViewSemester(row)}
+              >
+                View
+              </Button>
+            </li>
+          ))}
           {items.map((row) => {
             const left = daysLeft(row.archivedAt);
             return (
               <li
                 key={row.id}
-                className="gs-glass-inner flex w-full flex-col gap-space-2 rounded-[14px] px-space-3 py-space-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex w-full flex-col gap-space-2 border-b border-border-subtle py-space-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 flex flex-col gap-space-1">
                   <p className="truncate text-ui font-medium text-text-primary">

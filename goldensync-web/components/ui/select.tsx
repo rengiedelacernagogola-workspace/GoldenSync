@@ -1,10 +1,10 @@
 "use client"
 
-// WHAT: Dropdown select (trigger + listbox) built on Base UI Select.
-// SCREEN: Kit/demo pages — product may use custom pickers in features/.
-// HOW: Compound exports: Select, SelectTrigger, SelectContent, SelectItem, etc.
-// KEEP: Client-only because of popup positioning.
-// EDIT: Visual chrome in this file — options from parent children.
+// WHAT: Dropdown select (trigger + rolling wheel listbox) built on Base UI Select.
+// SCREEN: All form Selects — desktop + phone (shared system choice-wheel).
+// HOW: Compound exports; SelectContent uses gs-select-wheel + snap list; centered outlined rows.
+// KEEP: Client-only because of popup positioning. Green check via ItemIndicator when selected.
+// EDIT: Wheel chrome in globals.css (.gs-choice-wheel / .gs-select-wheel*); item styles here.
 // RISK: Low
 
 import * as React from "react"
@@ -84,15 +84,25 @@ function SelectContent({
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate z-[150]"
+        positionMethod="fixed"
+        className="isolate z-[200]"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
-          className={cn("gs-glass gs-glass-overlay relative isolate z-50 max-h-[min(7.5rem,var(--available-height))] w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-[18px] p-1.5 text-popover-foreground shadow-[0_18px_48px_rgba(0,0,0,0.55)] ring-1 ring-white/15 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className )}
+          className={cn(
+            "gs-glass gs-glass-overlay gs-select-wheel relative isolate z-[200] w-(--anchor-width) min-w-36 origin-(--transform-origin) text-popover-foreground ring-1 ring-white/15 duration-100",
+            /* WHAT: Fixed-height floating wheel — portals above cards/modals so parents never expand. */
+            "bg-[color-mix(in_srgb,var(--bg-overlay)_78%,transparent)] ![backdrop-filter:blur(18px)_saturate(140%)] ![-webkit-backdrop-filter:blur(18px)_saturate(140%)] !shadow-none",
+            "rounded-[18px] shrink-0",
+            "data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            className,
+          )}
           {...props}
         >
-          <SelectPrimitive.List className="flex flex-col gap-1.5">{children}</SelectPrimitive.List>
+          <SelectPrimitive.List className="gs-select-wheel-list">
+            {children}
+          </SelectPrimitive.List>
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>
     </SelectPrimitive.Portal>
@@ -121,20 +131,27 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "gs-float-btn relative flex w-full cursor-default items-center gap-1.5 rounded-[12px] bg-white/[0.06] py-2 pr-8 pl-3 text-sm outline-hidden select-none focus:bg-surface-glass data-selected:!border-brand-gold/55 data-selected:bg-accent-glass-bg data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "gs-choice-row relative flex w-full cursor-default items-center justify-center gap-1.5 rounded-[12px] py-0 px-8 text-sm outline-hidden select-none",
+        "text-center text-text-secondary/85 data-highlighted:text-text-primary",
+        "data-disabled:pointer-events-none data-disabled:opacity-50",
+        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
     >
-      <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
+      <SelectPrimitive.ItemText className="flex flex-1 justify-center gap-2 whitespace-nowrap text-center">
         {children}
       </SelectPrimitive.ItemText>
       <SelectPrimitive.ItemIndicator
         render={
-          <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
+          <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center text-status-success" />
         }
       >
-        <CheckIcon className="pointer-events-none" />
+        <CheckIcon
+          className="pointer-events-none size-4 text-status-success"
+          strokeWidth={3}
+          aria-hidden
+        />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
   )

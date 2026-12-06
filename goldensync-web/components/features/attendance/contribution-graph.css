@@ -188,14 +188,30 @@
   justify-content: space-between;
   align-items: center;
   margin-top: 12px;
+  gap: 12px;
+}
+
+.cg-footer-links {
+  display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
 }
 
 .cg-footer-link {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
   font-size: 12px;
   color: var(--cg-text-muted);
   text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
 }
 
 .cg-footer-link:hover {
@@ -203,12 +219,75 @@
   text-decoration: underline;
 }
 
+.cg-footer-link:focus-visible {
+  outline: 2px solid var(--brand-gold, #f9dc07);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Phone: stack links then legend — no staggered wrap. */
+@media (max-width: 639px) {
+  .cg-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .cg-footer-links {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .cg-footer-link {
+    font-size: 11px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  .cg-legend {
+    width: 100%;
+    justify-content: flex-start;
+    padding-top: 2px;
+  }
+}
+
+/* WHAT: Floating Learn-how explanation card (portaled over the page). RISK: Low */
+.cg-how-card {
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+}
+
+.cg-how-list {
+  margin: 0;
+}
+
+/* WHAT: Contribution info dialog — keep filter menu above list; phone sheets sit near bottom. */
+.cg-info-card {
+  isolation: isolate;
+}
+
+/* WHAT: Contribution filter menu uses shared .gs-filter-menu; keep compact width under the icon. */
+.cg-info-card .gs-filter-menu {
+  width: 9.75rem;
+  max-width: min(9.75rem, calc(100% - 0.5rem));
+  transform: translateY(2px);
+}
+
+/* Contribution info dialog stays centered on phone and desktop. */
+
 .cg-legend {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 4px;
   font-size: 12px;
   color: var(--cg-text-muted);
+}
+
+.cg-info-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 
 .cg-lcell {

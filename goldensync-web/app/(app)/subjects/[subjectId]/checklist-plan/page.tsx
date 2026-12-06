@@ -15,7 +15,7 @@ import * as React from "react";
 
 import {
   AppShell,
-  MobileDrawer,
+  MobileBottomDock,
   ProgressBar,
   Table,
   WeekRow,
@@ -77,7 +77,6 @@ function ChecklistPlanBody() {
   const blocked = isAccountContentBlocked(gate);
   const isEmpty = searchParams.get("empty") === "1";
   const [collapsed, setCollapsed] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
 
   const liveWeeks = subject.detail?.planWeeks ?? [];
   const draftRows = React.useMemo(
@@ -106,7 +105,6 @@ function ChecklistPlanBody() {
           semesterLabel: subjectSelected ? subject.semesterLabel : "",
           hideAddSubject: true,
           hideSemester: true,
-          onMenuClick: () => setDrawerOpen(true),
         }}
       >
         {gate === "loading" || (!blocked && !isEmpty && !subject.ready) ? (
@@ -200,14 +198,12 @@ function ChecklistPlanBody() {
           </div>
         )}
       </AppShell>
-      <MobileDrawer
-        open={drawerOpen}
+      <MobileBottomDock
         subjectSelected={subjectSelected}
         activeId="checklist-plan"
         activeSubjectId={subjectSelected ? subject.id : null}
         subjectCode={subjectSelected ? subject.code : undefined}
         subjectTitle={subjectSelected ? subject.title : undefined}
-        onClose={() => setDrawerOpen(false)}
         onNav={handleNav}
       />
     </>

@@ -2,7 +2,7 @@
 
 /**
  * AppShell — authenticated layout (Figma P2 Dashboard shell, UI-051).
- * FLOW: Sidebar Expanded|Collapsed (md+) + TopBar + main. MobileDrawer is separate.
+ * FLOW: Sidebar Expanded|Collapsed (md+) + TopBar + main. MobileBottomDock is separate (phone).
  * RULE: Expanded 240 / Collapsed 64 (Figma); ambient bg on outer.
  * Subject switcher lists live subjects and navigates to the same module on select.
  * Semester switcher lives in TopBar (beside Add Subject) on every screen.
@@ -45,7 +45,7 @@ export interface AppShellProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Desktop shell — wrap page body as children; pair MobileDrawer on small screens.
+ * Desktop shell — wrap page body as children; pair MobileBottomDock on small screens.
  */
 // WHAT: Main logged-in frame — sidebar + top bar + scrollable main. SCREEN: Dashboard chrome around page content. HOW: Subject switcher hook drives popover. RISK: Medium
 export function AppShell({
@@ -162,19 +162,17 @@ export function AppShell({
               />
             )
           }
-          /* Menu button only below md — drawer owns nav on phone */
-          showMenuButton
-          className={cn(
-            "z-20 shrink-0 [&_[data-slot=gs-top-bar-menu]]:md:hidden",
-            topBar?.className,
-          )}
+          /* Phone uses bottom dock — hide hamburger menu. */
+          showMenuButton={false}
+          className={cn("z-20 shrink-0", topBar?.className)}
         />
         {/* SCREEN: Page-specific content (dashboard, modules) scrolls here. EDIT: padding/gap classes. RISK: Low */}
+        {/* WHAT: Extra bottom padding on phone so content clears the floating dock. RISK: Low */}
         <main
           id="main-content"
           tabIndex={-1}
           data-slot="gs-app-shell-main"
-          className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-8 overflow-x-hidden overflow-y-auto overscroll-y-contain px-space-1 pt-space-2 pb-space-10 outline-none sm:gap-space-10 sm:px-space-2 sm:pt-space-2 sm:pb-space-12 lg:gap-space-12 lg:px-space-4"
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-space-8 overflow-x-hidden overflow-y-auto overscroll-y-contain px-space-1 pt-space-2 pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] outline-none sm:gap-space-10 sm:px-space-2 sm:pt-space-2 md:pb-space-12 lg:gap-space-12 lg:px-space-4"
         >
           {/* WHAT: Centered fluid content column — grows with viewport up to --gs-content-max, or the full screen when fullWidth is set. HOW: mx-auto + w-full. EDIT: --gs-content-max in globals.css. RISK: Low */}
           <div

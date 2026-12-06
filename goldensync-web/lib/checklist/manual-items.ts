@@ -37,26 +37,28 @@ function fromDto(row: ManualChecklistItemDto): ManualChecklistItem {
   };
 }
 
-/** Load manual checklist items for a subject. */
+/** Load manual checklist items for a subject (throws so callers can fall back to Dexie). */
 export async function loadManualChecklist(
   subjectId: string,
 ): Promise<ManualChecklistItem[]> {
-  try {
-    const rows = await fetchManualChecklist(subjectId);
-    return rows.map(fromDto).sort((a, b) => a.createdAt - b.createdAt);
-  } catch {
-    return [];
-  }
+  const rows = await fetchManualChecklist(subjectId);
+  return rows.map(fromDto).sort((a, b) => a.createdAt - b.createdAt);
 }
 
 /** Add a manual item. */
 export async function addManualChecklistItem(
   subjectId: string,
-  input: { title: string; detail?: string; dueDate?: string | null },
+  input: {
+    id?: string;
+    title: string;
+    detail?: string;
+    dueDate?: string | null;
+  },
 ): Promise<ManualChecklistItem[]> {
   const title = input.title.trim();
   if (!title) return loadManualChecklist(subjectId);
   await apiCreate(subjectId, {
+    ...(input.id ? { id: input.id } : {}),
     title,
     detail: (input.detail ?? "").trim(),
     dueDate: input.dueDate ?? null,

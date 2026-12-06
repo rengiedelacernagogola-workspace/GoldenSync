@@ -8,12 +8,14 @@
  * KEEP: Duration/status computed — never stored. RISK: Medium
  */
 
-import { ChevronDown, Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
+import { createPortal } from "react-dom";
 
 import { Button } from "@/components/core/button";
 import { EmptyState } from "@/components/core/empty-state";
 import { Menu } from "@/components/core/menu";
+import { PageLoader } from "@/components/ui/peg-top-loader";
 import { DeleteConfirmDialog } from "@/components/ui/alert-dialog";
 import { normalizeCourseCode } from "@/lib/domain/course-code";
 import {
@@ -93,6 +95,45 @@ export function SchedulePanel({
     React.useState<ScheduleClassDto | null>(null);
   const actionsRootRef = React.useRef<HTMLDivElement | null>(null);
   const filterRootRef = React.useRef<HTMLDivElement | null>(null);
+  const filterMenuRef = React.useRef<HTMLDivElement | null>(null);
+  const [filterMenuPos, setFilterMenuPos] = React.useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+  const [filterMounted, setFilterMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setFilterMounted(true);
+  }, []);
+
+  const placeFilterMenu = React.useCallback(() => {
+    const el = filterRootRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    setFilterMenuPos({
+      top: r.bottom + 6,
+      left: r.left,
+      width: Math.max(r.width, 152),
+    });
+  }, []);
+
+  React.useEffect(() => {
+    if (!filterOpen) {
+      setFilterMenuPos(null);
+      return;
+    }
+    placeFilterMenu();
+    function onReposition() {
+      placeFilterMenu();
+    }
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
+    return () => {
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
+    };
+  }, [filterOpen, placeFilterMenu]);
 
   React.useEffect(() => {
     setSelectedDay(todayDow);
@@ -122,7 +163,9 @@ export function SchedulePanel({
       if (
         filterOpen &&
         filterRootRef.current &&
-        !filterRootRef.current.contains(t)
+        !filterRootRef.current.contains(t) &&
+        filterMenuRef.current &&
+        !filterMenuRef.current.contains(t)
       ) {
         setFilterOpen(false);
       }
@@ -205,9 +248,7 @@ export function SchedulePanel({
     subjectOptions.find((o) => o.norm === filterCourseCode)?.code ?? null;
 
   if (loading) {
-    return (
-      <p className="text-body-sm text-text-muted">Loading schedule…</p>
-    );
+    return <PageLoader label="Loading schedule…" />;
   }
 
   return (
@@ -270,68 +311,101 @@ export function SchedulePanel({
                 aria-hidden
               />
             </button>
-            {filterOpen ? (
-              <Menu
-                role="listbox"
-                aria-label="Filter by course code"
-                className="absolute right-0 top-full z-40 mt-space-1 w-full min-w-[9.5rem] p-space-1"
-              >
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={!filterCourseCode}
-                  className={cn(
-                    "flex w-full items-center gap-space-2 rounded-md px-space-2 py-space-2 text-left text-ui",
-                    !filterCourseCode
-                      ? "bg-bg-muted font-semibold text-text-primary"
-                      : "text-text-secondary hover:bg-bg-muted/70 hover:text-text-primary",
-                  )}
-                  onClick={() => {
-                    setFilterCourseCode("");
-                    setFilterOpen(false);
-                  }}
-                >
-                  All subjects
-                </button>
-                {subjectOptions.map((o) => {
-                  const match = classes.find(
-                    (c) => normalizeCourseCode(c.courseCode) === o.norm,
-                  );
-                  const color = resolveScheduleColor(
-                    match?.colorKey,
-                    o.code,
-                  );
-                  const selected = filterCourseCode === o.norm;
-                  return (
-                    <button
-                      key={o.norm}
-                      type="button"
-                      role="option"
-                      aria-selected={selected}
-                      className={cn(
-                        "flex w-full items-center gap-space-2 rounded-md px-space-2 py-space-2 text-left",
-                        selected
-                          ? "bg-tint-accent-bg font-semibold text-text-primary"
-                          : "text-text-secondary hover:bg-bg-muted/70 hover:text-text-primary",
-                      )}
-                      onClick={() => {
-                        setFilterCourseCode(o.norm);
-                        setFilterOpen(false);
-                      }}
+            {filterOpen &&
+            filterMounted &&
+            filterMenuPos
+              ? createPortal(
+                  <div
+                    ref={filterMenuRef}
+                    className="fixed z-[200]"
+                    style={{
+                      top: filterMenuPos.top,
+                      left: filterMenuPos.left,
+                      width: filterMenuPos.width,
+                    }}
+                  >
+                    <Menu
+                      role="listbox"
+                      variant="filter"
+                      aria-label="Filter by course code"
+                      className="w-full min-w-[9.5rem]"
                     >
-                      <span
-                        className="size-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: color.swatchCss }}
-                        aria-hidden
-                      />
-                      <span className="min-w-0 truncate font-mono text-ui tabular-nums">
-                        {o.code}
-                      </span>
-                    </button>
-                  );
-                })}
-              </Menu>
-            ) : null}
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={!filterCourseCode}
+                        data-selected={!filterCourseCode ? "true" : undefined}
+                        className={cn(
+                          "gs-choice-row relative flex w-full items-center justify-center gap-space-2 rounded-[12px] px-8 py-space-2 text-center text-ui",
+                          !filterCourseCode
+                            ? "font-semibold text-text-primary"
+                            : "text-text-secondary/85",
+                        )}
+                        onClick={() => {
+                          setFilterCourseCode("");
+                          setFilterOpen(false);
+                        }}
+                      >
+                        All subjects
+                        {!filterCourseCode ? (
+                          <Check
+                            aria-hidden
+                            className="pointer-events-none absolute right-2 size-4 text-status-success"
+                            strokeWidth={3}
+                          />
+                        ) : null}
+                      </button>
+                      {subjectOptions.map((o) => {
+                        const match = classes.find(
+                          (c) =>
+                            normalizeCourseCode(c.courseCode) === o.norm,
+                        );
+                        const color = resolveScheduleColor(
+                          match?.colorKey,
+                          o.code,
+                        );
+                        const selected = filterCourseCode === o.norm;
+                        return (
+                          <button
+                            key={o.norm}
+                            type="button"
+                            role="option"
+                            aria-selected={selected}
+                            data-selected={selected ? "true" : undefined}
+                            className={cn(
+                              "gs-choice-row relative flex w-full items-center justify-center gap-space-2 rounded-[12px] px-8 py-space-2 text-center",
+                              selected
+                                ? "font-semibold text-text-primary"
+                                : "text-text-secondary/85",
+                            )}
+                            onClick={() => {
+                              setFilterCourseCode(o.norm);
+                              setFilterOpen(false);
+                            }}
+                          >
+                            <span
+                              className="size-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: color.swatchCss }}
+                              aria-hidden
+                            />
+                            <span className="min-w-0 truncate font-mono text-ui tabular-nums">
+                              {o.code}
+                            </span>
+                            {selected ? (
+                              <Check
+                                aria-hidden
+                                className="pointer-events-none absolute right-2 size-4 text-status-success"
+                                strokeWidth={3}
+                              />
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </Menu>
+                  </div>,
+                  document.body,
+                )
+              : null}
           </div>
           <Button
             variant="Primary"

@@ -266,9 +266,9 @@ export {
 export { AppShell, type AppShellProps } from "@/components/core/app-shell";
 
 export {
-  MobileDrawer,
-  type MobileDrawerProps,
-} from "@/components/core/mobile-drawer";
+  MobileBottomDock,
+  type MobileBottomDockProps,
+} from "@/components/core/mobile-bottom-dock";
 
 export {
   SubjectSwitcherPopover,

@@ -1,18 +1,18 @@
-// WHAT: Dashboard card preview of grade % from template + local calculator scores.
-// HOW: resolveGradingTemplate + loadCalculatorScores + computeCalculatorSnapshot.
+// WHAT: Dashboard card preview of grade % from template + calculator scores.
+// HOW: resolveGradingTemplate + resolveCalculatorScores (grading JSON, then local cache) + snapshot.
 // SCREEN: Home / semester subject cards showing percent and scale label.
 // EDIT: allowDefault flag and clamp logic for display.
-// KEEP: Uses browser storage — estimate may differ from server-backed checklist grades.
+// KEEP: Live subjects prefer Subject.grading.calculatorScores (server SSOT).
 // RISK: Low.
 
 /**
  * Per-subject estimated grade for dashboard cards.
- * Combines Subject.grading template + localStorage calculator scores.
+ * Combines Subject.grading template + server/cache calculator scores.
  */
 
 import {
-  loadCalculatorScores,
   mergeScoresOntoTemplate,
+  resolveCalculatorScores,
   templateTaskIds,
 } from "@/lib/domain/calculator-scores-storage";
 import {
@@ -78,7 +78,7 @@ export function estimateSubjectGrade(
 
   const empty = emptyYourScores(template);
   const defaults = defaultMaxScores(template);
-  const saved = loadCalculatorScores(subjectId);
+  const saved = resolveCalculatorScores(subjectId, gradingRaw);
   const { yourScores, maxScores } = mergeScoresOntoTemplate(
     templateTaskIds(template),
     empty,
@@ -122,7 +122,7 @@ export function estimateCoProgress(
 
   const empty = emptyYourScores(template);
   const defaults = defaultMaxScores(template);
-  const saved = loadCalculatorScores(subjectId);
+  const saved = resolveCalculatorScores(subjectId, gradingRaw);
   const { yourScores, maxScores } = mergeScoresOntoTemplate(
     templateTaskIds(template),
     empty,
